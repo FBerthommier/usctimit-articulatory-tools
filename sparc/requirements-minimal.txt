@@ -1,0 +1,9 @@
+torch>=1.13
+torchaudio
+transformers>=4.30
+librosa
+soundfile
+tqdm
+einops
+numpy
+scipy

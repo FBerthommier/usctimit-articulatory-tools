@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+dist/
+build/
+
+# Environnements
+.venv/
+venv/
+
+# Sorties des pipelines (régénérables)
+outputs/
+results/
+*.npy
+*.avi
+*.mp4
+*.gif
+*.wav
+!tests/*.wav
+!tests/*.avi
+!sparc/sample_audio/*.wav
+
+# Base USC-TIMIT (8,3 Go) : jamais dans le dépôt
+USC-TIMIT/
+usctimit*.zip
+
+# Modèles volumineux (voir models/README.md)
+models/*.ckpt
+models/*.pkl
+models/*.pt
+
+# Fichiers temporaires / OS
+*.tmp
+Thumbs.db
+.DS_Store
