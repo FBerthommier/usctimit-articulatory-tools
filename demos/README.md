@@ -10,6 +10,7 @@ Cinq démonstrations indépendantes, exécutables **sans la base USC-TIMIT**
 | (c) | `python demo_c_video_realign.py` | warping temporel d'une vidéo IRM sur l'audio EMA | `outputs/demo_c/` : vidéo `.mp4` réalignée |
 | (d) | `demo_d_view3d.md` (à lire) | vues 3D interactives EMA/IRM/VLAM | fenêtre matplotlib (nécessite données amont ou base) |
 | (e) | `python demo_e_ema2polar.py` | EMA → ellipses → coordonnées polaires (ema2polar) | `outputs/demo_e/` : GIF animé par capteur |
+| (f) | `python ../realign/video_ema_irm.py` | vidéo composite EMA/IRM : CTW IRM→EMA (SPARC), PCA/ellipse + projection IRM, ralenti 4×, MP4 avec bande son | `outputs/video_ema_irm/<stem>/` : MP4 + AVI + chemin CTW |
 
 ## Prérequis
 

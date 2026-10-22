@@ -104,6 +104,19 @@ python realign/batch_ctw2video.py --speaker F1 --usc-timit-root /chemin/...
 python realign/batch_estimEMA.py --speaker F1
 ```
 
+## Exemple : vidéo composite EMA/IRM (CTW, ralenti, avec bande son)
+
+Production d'un MP4 d'une phrase : réalignement de la vidéo IRM (25 Hz)
+sur la timeline EMA via SPARC + CTW, ralenti 4×, panneau gauche
+EMA + PCA + projection sur ellipse, panneau droite EMA projetée sur l'IRM,
+bande son = audio EMA ralenti :
+
+```bash
+python realign/video_ema_irm.py                      # phrase de tests/ (F1 001_005)
+python realign/video_ema_irm.py --speaker F1 --fname 006_010 \
+    --usc-timit-root /chemin/OneDrive_1_16-06-2025 --slowdown 4
+```
+
 ## Licences et crédits
 
 - **SPARC** : MIT © Berkeley Speech Group (Cheol Jun Cho) —

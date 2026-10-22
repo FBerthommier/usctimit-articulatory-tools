@@ -30,6 +30,12 @@ La copie a été faite par `P:\Pythoncode\SPARC\build_repo.py` (reproductible).
 | `extractavi2wav2.py` | `realign/ref/extractavi2wav.py` |
 | `batch_ctw2ema.py`, `batch_dtw2ema.py`, `batch_estimEMA.py`, `CTWimprove.py`, `remixref.py` | noms inchangés (`realign/`, `realign/ref/`) |
 
+Script **nouveau** : `realign/video_ema_irm.py` (vidéo composite EMA/IRM
+monophrase : SPARC + CTW IRM→EMA, panneau PCA/ellipse + projection sur l'IRM,
+ralenti ×4, MP4 avec bande son) — consolide `animelaudio.py` (panneau gauche,
+audio ralenti), `plot2irm.py` (overlay) et `batch_ctw2video.py` (application
+du chemin CTW aux frames 25 Hz).
+
 ### view3d/
 | Avant | Après |
 |---|---|
