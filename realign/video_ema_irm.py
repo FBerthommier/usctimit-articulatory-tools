@@ -56,7 +56,16 @@ _parser.add_argument("--device", default="cpu")
 _parser.add_argument("--fps-out", type=float, default=25.0,
                      help="FPS de sortie ; les données ~100 Hz sont rendues à fps_out "
                           "(x4 -> ralenti 4). La vidéo IRM est interpolée en conséquence.")
-_args, _ = _parser.parse_known_args()
+_parser.add_argument("--ref-avi", default=None,
+                     help="Vidéo IRM de référence pour le recalage de la tête "
+                          "(défaut : tests/usctimit_mri_f1_001_005.avi)")
+_parser.add_argument("--no-autoshift", action="store_true",
+                     help="Désactiver le recalage automatique de la translation de tête")
+_parser.add_argument("--dx-tongue", type=float, default=0.0, help="Raffinage manuel px (panneau 600), langue")
+_parser.add_argument("--dy-tongue", type=float, default=0.0, help="Raffinage manuel px (panneau 600), langue")
+_parser.add_argument("--dx-jawlip", type=float, default=0.0, help="Raffinage manuel px (panneau 600), lèvres/mâchoire")
+_parser.add_argument("--dy-jawlip", type=float, default=0.0, help="Raffinage manuel px (panneau 600), lèvres/mâchoire")
+_args, _parser = _parser.parse_known_args()
 
 SPK = _args.speaker.upper()
 STEM = f"usctimit_ema_{SPK.lower()}_{_args.fname}"
@@ -265,11 +274,11 @@ def build_left_figure(channel_dict, pca_objects):
     ax.set_xlabel("X (mm)")
     ax.set_ylabel("Y (mm)")
     ax.axis('equal')
-    ax.legend(loc='lower right', fontsize=8)   # legende en bas a droite (rien en haut)
-    # caption en bas a gauche de la figure (et non en titre haut)
-    fig.subplots_adjust(bottom=0.14)
-    fig.text(0.02, 0.015, f"EMA {SPK} {_args.fname} — PCA + projection ellipse",
-             ha='left', va='bottom', fontsize=13)
+    # légende + caption fusionnées en un seul bloc, en bas à gauche de la figure
+    ax.legend(loc='lower left', fontsize=9,
+              title=f"EMA {SPK} {_args.fname} — PCA + projection ellipse",
+              title_fontsize=11)
+    fig.subplots_adjust(bottom=0.18)
     return fig, lines_proj, lines_raw, texts
 
 
@@ -284,15 +293,49 @@ RECIPE_JAWLIP = {"sx": 2.5, "sy": -2.5, "ox": 1200, "oy": 100}    # JAW, UL, LL
 LEFT_PANEL_W = 800   # largeur de la figure matplotlib (panneau gauche)
 
 
-def build_ema_to_frame_maps():
-    """Maps EMA(mm) -> pixels du panneau IRM selon la recette plot2irm (voir ci-dessus)."""
-    def make(rec):
-        ox = rec["ox"] - LEFT_PANEL_W
-        return lambda x, y: (int(round(x * rec["sx"] + ox)),
-                             int(round(y * rec["sy"] + rec["oy"])))
+def estimate_head_shift(frames, ref_frames):
+    """Translation de la tête dans le cadre (séquence vs référence), en px du panneau.
 
-    f_tongue = make(RECIPE_TONGUE)
-    f_jawlip = make(RECIPE_JAWLIP)
+    Corrélation de phase entre frames moyennes (en miroir, comme à l'affichage).
+    La tête n'occupe pas exactement la même place dans le cadre selon les
+    séquences (repositionnement du locuteur) : la translation estimée vient
+    corriger les offsets de la recette. Retourne (dx, dy, confiance).
+    """
+    def mean_gray(fs):
+        acc = None
+        for f in fs:
+            g = cv2.flip(cv2.cvtColor(f, cv2.COLOR_BGR2GRAY), 1)
+            acc = g.astype(np.float32) if acc is None else acc + g
+        return ((acc / len(fs)) - np.mean(acc / len(fs))).astype(np.float32)
+
+    a, b = mean_gray(ref_frames), mean_gray(frames)
+    h, w = a.shape
+    win = cv2.createHanningWindow((w, h), cv2.CV_32F)
+    (dx, dy), resp = cv2.phaseCorrelate(a, b, win)
+    scale = 600.0 / h    # natif -> panneau 600
+    return dx * scale, dy * scale, float(resp)
+
+
+def build_ema_to_frame_maps(shift=(0.0, 0.0)):
+    """Maps EMA(mm) -> pixels du panneau IRM : recette plot2irm + translation de tête.
+
+    shift : (dx, dy) en px du panneau (recalage automatique) ; les raffinages
+    manuels par groupe (--dx-tongue etc.) s'ajoutent ensuite.
+    """
+    dx, dy = shift
+    recs = {
+        'tongue': dict(RECIPE_TONGUE, dx=dx + _args.dx_tongue, dy=dy + _args.dy_tongue),
+        'jawlip': dict(RECIPE_JAWLIP, dx=dx + _args.dx_jawlip, dy=dy + _args.dy_jawlip),
+    }
+
+    def make(rec):
+        ox = rec["ox"] - LEFT_PANEL_W + rec["dx"]
+        oy = rec["oy"] + rec["dy"]
+        return lambda x, y: (int(round(x * rec["sx"] + ox)),
+                             int(round(y * rec["sy"] + oy)))
+
+    f_tongue = make(recs['tongue'])
+    f_jawlip = make(recs['jawlip'])
     return {n: (f_tongue if n in ('TT', 'TD', 'TB') else f_jawlip) for n in NOMS}
 
 
@@ -363,10 +406,32 @@ def main():
     pts_proj = {n: np.array([transform_with_pca(pca_objects[n], pt, 2)
                              for pt in channel_dict[n]]) for n in NOMS}
 
-    # 4. figure gauche + maps panneau droit (recette plot2irm)
+    # 4. figure gauche + maps panneau droit (recette plot2irm + recalage tête)
     fig, lines_proj, lines_raw, texts = build_left_figure(channel_dict, pca_objects)
     frame_h = 600
-    side = build_ema_to_frame_maps()
+
+    shift = (0.0, 0.0)
+    if not args.no_autoshift:
+        ref_avi = (Path(args.ref_avi) if args.ref_avi
+                   else Path(__file__).resolve().parents[1] / "tests" / "usctimit_mri_f1_001_005.avi")
+        if ref_avi.exists() and ref_avi != inputs["mri_avi"]:
+            cap_r = cv2.VideoCapture(str(ref_avi))
+            ref_frames = []
+            while True:
+                ret, f = cap_r.read()
+                if not ret:
+                    break
+                ref_frames.append(f)
+            cap_r.release()
+            if ref_frames:
+                shift = estimate_head_shift(vid_frames, ref_frames)
+                print(f"[rec] translation de tête (vs {ref_avi.stem}) : "
+                      f"({shift[0]:+.0f}, {shift[1]:+.0f}) px panneau, "
+                      f"confiance {shift[2]:.2f}")
+                shift = (shift[0], shift[1])
+        else:
+            print("[rec] vidéo de référence indisponible ou identique : pas de recalage")
+    side = build_ema_to_frame_maps(shift)
 
     # timeline commune : n_mat frames @ srate rendus à fps_out => slowdown = srate/fps_out
     effective_slowdown = srate / args.fps_out
@@ -435,6 +500,11 @@ def main():
     D = librosa.stft(y)
     D_slow = librosa.phase_vocoder(D, rate=1 / args.slowdown, hop_length=512)
     y_slow = librosa.istft(D_slow, hop_length=512)
+    # normalisation : les wav EMA sources sont faibles (crête ~-21 dB sur
+    # toute la base) -> monter la bande son à ~-1 dB crête
+    peak = np.max(np.abs(y_slow))
+    if peak > 0:
+        y_slow = y_slow * (0.89 / peak)
     sf.write(str(slow_wav), y_slow, sr)
     print(f"[snd] audio ralenti x{args.slowdown:g} : {slow_wav}")
 
