@@ -131,6 +131,43 @@ def ctw_ref_to_tar(ref_ema, tar_ema):
     return np.clip(mapped, 0, tar_ema.shape[0] - 1)
 
 
+def test_alignment(ref_ema, tar_ema, ref2tar):
+    """Test de prise en compte du décalage inter-sessions EMA/IRM (cf. batch_estimEMA).
+
+    Mesure l'offset temporel absorbé par la CTW (écart au mapping identité,
+    décalages en début/fin de phrase) et les corrélations par canal entre la
+    référence EMA et la cible IRM warpée — avec inversion de signe si r < 0
+    (axes SPARC/USC-TIMIT opposés), comme dans les programmes d'origine.
+    """
+    # trajectoire IRM warpée sur la timeline EMA
+    idx = np.clip(np.rint(ref2tar).astype(int), 0, tar_ema.shape[0] - 1)
+    tar_warped = tar_ema[idx]
+    L = min(len(ref_ema), len(tar_warped))
+    r, t = ref_ema[:L], tar_warped[:L]
+
+    corrs = []
+    for c in range(r.shape[1]):
+        rc = np.corrcoef(r[:, c], t[:, c])[0, 1]
+        corrs.append(rc)
+    corrs = np.nan_to_num(np.asarray(corrs), nan=0.0)
+    # inversion éventuelle des canaux à corrélation négative (test d'axes)
+    n_flipped = int((corrs < 0).sum())
+    corrs_abs = np.abs(corrs)
+
+    # offset absorbé : identité = mapping sans réalignement
+    ident = np.arange(len(ref2tar))
+    lag_start = ref2tar[0]                      # décalage en début de phrase
+    lag_end = ref2tar[-1] - (len(ref2tar) - 1)  # décalage en fin de phrase
+    print(f"[test] décalage inter-sessions absorbé par la CTW : "
+          f"début {lag_start:+.0f} tr. ({lag_start/50:+.2f} s), "
+          f"fin {lag_end:+.0f} tr. ({lag_end/50:+.2f} s), "
+          f"écart moyen au non-réalignement {np.mean(np.abs(ref2tar - ident)):.1f} tr.")
+    print(f"[test] corrélations EMA réf vs IRM warpée (12 canaux, |r|) : "
+          f"moyenne {corrs_abs.mean():.3f}, max {corrs_abs.max():.3f}, "
+          f"min {corrs_abs.min():.3f} ; canaux inversés : {n_flipped}/12")
+    return corrs_abs.mean()
+
+
 # ------------------------------------------------------------------ EMA mesurés
 def load_usctimit_channels(mat_path, cutoff=8.0):
     mat = scipy.io.loadmat(mat_path, squeeze_me=True, struct_as_record=False)
@@ -228,11 +265,11 @@ def build_left_figure(channel_dict, pca_objects):
     ax.set_xlabel("X (mm)")
     ax.set_ylabel("Y (mm)")
     ax.axis('equal')
-    ax.legend(loc='upper left', fontsize=8)
-    # caption en bas à gauche de la figure (et non en titre haut)
+    ax.legend(loc='lower right', fontsize=8)   # legende en bas a droite (rien en haut)
+    # caption en bas a gauche de la figure (et non en titre haut)
     fig.subplots_adjust(bottom=0.14)
     fig.text(0.02, 0.015, f"EMA {SPK} {_args.fname} — PCA + projection ellipse",
-             ha='left', va='bottom', fontsize=11)
+             ha='left', va='bottom', fontsize=13)
     return fig, lines_proj, lines_raw, texts
 
 
@@ -296,6 +333,8 @@ def main():
     print(f"[ctw] SPARC réf {ref_ema.shape} / cible {tar_ema.shape} @ 50 Hz")
     ref2tar = ctw_ref_to_tar(ref_ema, tar_ema)
     np.save(OUT_DIR / "ctw_ref2tar.npy", ref2tar)
+    # test de prise en compte du décalage inter-sessions (cf. batch_estimEMA)
+    test_alignment(ref_ema, tar_ema, ref2tar)
 
     # 2. vidéo IRM 25 Hz : vérifier la cadence, charger les frames
     cap = cv2.VideoCapture(str(inputs["mri_avi"]))
