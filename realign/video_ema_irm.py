@@ -141,7 +141,18 @@ def load_usctimit_channels(mat_path, cutoff=8.0):
         name = str(st[i].NAME)
         if name != 'AUDIO':
             srate = float(st[i].SRATE)
-            sig = np.array(st[i].SIGNAL)[:, :2]
+            sig = np.array(st[i].SIGNAL)[:, :2].astype(float)
+            # NaN de bords de phrase : interpolation par colonne (cf.
+            # interpolate_nans du pipeline d'origine) puis filtrage
+            for c in range(sig.shape[1]):
+                col = sig[:, c]
+                nan = np.isnan(col)
+                if nan.any() and (~nan).sum() > 1:
+                    col[nan] = np.interp(np.flatnonzero(nan),
+                                         np.flatnonzero(~nan), col[~nan])
+                elif nan.all():
+                    col[:] = 0.0
+                sig[:, c] = col
             b, a = butter(2, cutoff / (srate / 2), btype='low')
             sig = filtfilt(b, a, sig, axis=0)
             channel_dict[name] = sig
@@ -218,42 +229,34 @@ def build_left_figure(channel_dict, pca_objects):
     ax.set_ylabel("Y (mm)")
     ax.axis('equal')
     ax.legend(loc='upper left', fontsize=8)
-    ax.set_title(f"EMA {SPK} {_args.fname} — PCA + projection ellipse", fontsize=10)
+    # caption en bas à gauche de la figure (et non en titre haut)
+    fig.subplots_adjust(bottom=0.14)
+    fig.text(0.02, 0.015, f"EMA {SPK} {_args.fname} — PCA + projection ellipse",
+             ha='left', va='bottom', fontsize=11)
     return fig, lines_proj, lines_raw, texts
 
 
 # ------------------------------------------------------------------ panneau droit (opencv)
-def build_ema_to_frame_maps(channel_dict, width, height):
-    """Affines EMA(mm) -> pixels pour poser les capteurs sur l'IRM (face à gauche).
+# Recette d'origine du recadrage des pastilles EMA sur l'IRM (retrouvée dans
+# plot2irm4/5.py, calibrée pour les composites 1400x600 : figure 800x600 +
+# IRM 600x600 miroir horizontal en x∈[800,1400], cf. associerIRM.py mirror_x).
+# x_px = x_e*sx + ox ; y_px = y_e*sy + oy (offsets absolus du composite 1400x600 ;
+# ici on dessine dans le panneau IRM seul -> ox - 800).
+RECIPE_TONGUE = {"sx": 3.5, "sy": -2.70, "ox": 1220, "oy": 103}   # TT, TD, TB
+RECIPE_JAWLIP = {"sx": 2.5, "sy": -2.5, "ox": 1200, "oy": 100}    # JAW, UL, LL
+LEFT_PANEL_W = 800   # largeur de la figure matplotlib (panneau gauche)
 
-    Deux groupes comme plot2irm.py : langue (TT/TD/TB) et mâchoire/lèvres
-    (JAW/UL/LL). x EMA positif = antérieur -> pixels décroissants ; y EMA
-    positif = haut -> pixels décroissants. Calibration automatique sur les
-    plages observées (x[-50,+17], y[-81,-47]) vers des zones anatomiques.
-    """
-    def affine(xr, yr, urect, vrect):
-        # urect/vrect : fractions (u0,u1) largeur, (v0,v1) hauteur cibles
-        x0, x1 = xr
-        y0, y1 = yr
-        sx = (urect[1] - urect[0]) * width / max(x1 - x0, 1e-6)
-        sy = (vrect[1] - vrect[0]) * height / max(y1 - y0, 1e-6)
-        # px = a - x*sx ; py = b - y*sy  (inversions antérieur/gauche, haut/haut)
-        a = urect[1] * width + x1 * sx
-        b = vrect[0] * height + y1 * sy
-        return lambda x, y: (int(round(a - x * sx)), int(round(b - y * sy)))
 
-    tongue = np.vstack([channel_dict[n] for n in ('TT', 'TD', 'TB')])
-    jawlip = np.vstack([channel_dict[n] for n in ('JAW', 'UL', 'LL')])
-    f_tongue = affine((tongue[:, 0].min(), tongue[:, 0].max()),
-                      (tongue[:, 1].min(), tongue[:, 1].max()),
-                      (0.36, 0.74), (0.72, 0.40))   # langue : centre, de bas en haut
-    f_jawlip = affine((jawlip[:, 0].min(), jawlip[:, 0].max()),
-                      (jawlip[:, 1].min(), jawlip[:, 1].max()),
-                      (0.20, 0.42), (0.92, 0.58))   # lèvres/mâchoire : avant-bas
-    maps = {}
-    for n in NOMS:
-        maps[n] = f_tongue if n in ('TT', 'TD', 'TB') else f_jawlip
-    return maps
+def build_ema_to_frame_maps():
+    """Maps EMA(mm) -> pixels du panneau IRM selon la recette plot2irm (voir ci-dessus)."""
+    def make(rec):
+        ox = rec["ox"] - LEFT_PANEL_W
+        return lambda x, y: (int(round(x * rec["sx"] + ox)),
+                             int(round(y * rec["sy"] + rec["oy"])))
+
+    f_tongue = make(RECIPE_TONGUE)
+    f_jawlip = make(RECIPE_JAWLIP)
+    return {n: (f_tongue if n in ('TT', 'TD', 'TB') else f_jawlip) for n in NOMS}
 
 
 def draw_ema_on_frame(frame, channel_dict, maps, idx, phoneme):
@@ -262,6 +265,8 @@ def draw_ema_on_frame(frame, channel_dict, maps, idx, phoneme):
     for i, n in enumerate(NOMS):
         x_e, y_e = channel_dict[n][idx]
         px, py = maps[n](x_e, y_e)
+        px = min(max(px, 2), w - 3)   # sécurité : pastille toujours dans le panneau
+        py = min(max(py, 2), h - 3)
         color = COLORS_BGR[i]
         cv2.circle(frame, (px, py), 6, color, -1)
         # label à droite du point, borné dans l'image (décalé vers la gauche si près du bord)
@@ -319,10 +324,10 @@ def main():
     pts_proj = {n: np.array([transform_with_pca(pca_objects[n], pt, 2)
                              for pt in channel_dict[n]]) for n in NOMS}
 
-    # 4. figure gauche + maps panneau droit
+    # 4. figure gauche + maps panneau droit (recette plot2irm)
     fig, lines_proj, lines_raw, texts = build_left_figure(channel_dict, pca_objects)
     frame_h = 600
-    side = build_ema_to_frame_maps(channel_dict, frame_h, frame_h)
+    side = build_ema_to_frame_maps()
 
     # timeline commune : n_mat frames @ srate rendus à fps_out => slowdown = srate/fps_out
     effective_slowdown = srate / args.fps_out
@@ -362,9 +367,11 @@ def main():
         img = np.frombuffer(canvas.buffer_rgba(), dtype='uint8').reshape(
             fig.canvas.get_width_height()[::-1] + (4,))[:, :, :3].copy()
 
-        # panneau droit : IRM warpée + EMA projetée
+        # panneau droit : IRM warpée, miroir horizontal (recette d'origine :
+        # tête vers la droite dans le composite) + EMA projetée
         frm = cv2.resize(video_frame_at(f), (frame_h, frame_h),
                          interpolation=cv2.INTER_CUBIC)
+        frm = cv2.flip(frm, 1)
         draw_ema_on_frame(frm, channel_dict, side, idx, phonemes[idx])
 
         if writer is None:

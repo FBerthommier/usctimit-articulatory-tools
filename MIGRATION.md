@@ -33,8 +33,11 @@ La copie a été faite par `P:\Pythoncode\SPARC\build_repo.py` (reproductible).
 Script **nouveau** : `realign/video_ema_irm.py` (vidéo composite EMA/IRM
 monophrase : SPARC + CTW IRM→EMA, panneau PCA/ellipse + projection sur l'IRM,
 ralenti ×4, MP4 avec bande son) — consolide `animelaudio.py` (panneau gauche,
-audio ralenti), `plot2irm.py` (overlay) et `batch_ctw2video.py` (application
-du chemin CTW aux frames 25 Hz).
+audio ralenti), `plot2irm.py` (overlay, dont la recette exacte de recadrage :
+miroir horizontal de l'IRM + `scale_tongue (3.5,-2.70)/offset (1220,103)`,
+`scale_jawlip (2.5,-2.5)/offset (1200,100)` en coordonnées du composite
+1400×600) et `batch_ctw2video.py` (application du chemin CTW aux frames
+25 Hz). Lanceur batch : `make_video_ema_irm.bat` (séquence en argument).
 
 ### view3d/
 | Avant | Après |

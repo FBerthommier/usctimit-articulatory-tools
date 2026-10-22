@@ -117,6 +117,19 @@ python realign/video_ema_irm.py --speaker F1 --fname 006_010 \
     --usc-timit-root /chemin/OneDrive_1_16-06-2025 --slowdown 4
 ```
 
+Ou avec le lanceur Windows (nom de séquence en argument, ou à éditer en tête
+de fichier) :
+
+```bat
+make_video_ema_irm.bat 006_010 F1
+```
+
+Le positionnement des pastilles EMA sur l'IRM (panneau droite) reprend la
+recette historique de `plot2irm.py` — IRM en miroir horizontal (tête à
+droite), langue `scale (3.5, -2.70) / offset (1220, 103)`, lèvres-mâchoire
+`scale (2.5, -2.5) / offset (1200, 100)` — calibrée pour les composites
+1400×600 (figure 800×600 + IRM 600×600).
+
 ## Licences et crédits
 
 - **SPARC** : MIT © Berkeley Speech Group (Cheol Jun Cho) —
