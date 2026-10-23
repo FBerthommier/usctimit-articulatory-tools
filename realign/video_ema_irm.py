@@ -65,10 +65,10 @@ _parser.add_argument("--dx-tongue", type=float, default=0.0, help="Raffinage man
 _parser.add_argument("--dy-tongue", type=float, default=0.0, help="Raffinage manuel px (panneau 600), langue")
 _parser.add_argument("--dx-jawlip", type=float, default=0.0, help="Raffinage manuel px (panneau 600), lèvres/mâchoire")
 _parser.add_argument("--dy-jawlip", type=float, default=0.0, help="Raffinage manuel px (panneau 600), lèvres/mâchoire")
-_parser.add_argument("--sil-brightness", type=float, default=0.0,
-                     help="Luminance des pastilles pendant les silences (sil/sp), "
-                          "0.0 = invisibles comme les simulations d'origine (plot2irm) ; "
-                          "1.0 = désactiver")
+_parser.add_argument("--sil-brightness", type=float, default=0.25,
+                     help="Luminance des pastilles pendant les silences (sil/sp) : "
+                          "couleur fortement atténuée sans effacer la pastille "
+                          "(défaut 0.25 ; 0.0 = invisibles ; 1.0 = désactiver)")
 _parser.add_argument("--normal-brightness", type=float, default=1.0,
                      help="Luminance des pastilles hors silence (défaut 1.0)")
 _args, _parser = _parser.parse_known_args()
@@ -280,12 +280,11 @@ def build_left_figure(channel_dict, pca_objects):
     ax.set_xlabel("X (mm)")
     ax.set_ylabel("Y (mm)")
     ax.axis('equal')
-    # légende compacte (forme/largeur d'origine, comme animelaudio/plot2irm)
-    ax.legend(loc='upper left', fontsize=8)
-    # caption : une seule ligne, en bas à gauche (largeur = celle du titre d'origine)
+    # caption (la légende) : en bas à gauche, compact — titre court (identifiant
+    # de la phrase) pour conserver la largeur d'origine, rien ailleurs
+    ax.legend(loc='lower left', fontsize=8,
+              title=f"EMA {SPK} {_args.fname}", title_fontsize=9)
     fig.subplots_adjust(bottom=0.14)
-    fig.text(0.02, 0.015, f"EMA {SPK} {_args.fname} — PCA + projection ellipse",
-             ha='left', va='bottom', fontsize=10)
     return fig, lines_proj, lines_raw, texts
 
 
@@ -349,17 +348,15 @@ def build_ema_to_frame_maps(shift=(0.0, 0.0)):
 def draw_ema_on_frame(frame, channel_dict, maps, idx, phoneme):
     """Dessine les 6 capteurs (index idx) + phonème sur la frame IRM (déjà redimensionnée).
 
-    Pendant les silences (labels sil/sp du .trans), la luminance des pastilles
-    est réduite (cf. plot2irm.overlay_ema_on_irm : sil_brightness/normal_brightness).
+    Pendant les silences (labels sil/sp du .trans), la couleur des pastilles et
+    de leurs étiquettes est fortement atténuée — pastilles jamais effacées
+    (cf. plot2irm : sil_brightness/normal_brightness).
     """
     h, w = frame.shape[:2]
     label = (phoneme or "").strip().lower()
     is_silence = any(s in label for s in ('sil', 'sp'))
     brightness = _args.sil_brightness if is_silence else _args.normal_brightness
-    dim = brightness <= 0.02
     for i, n in enumerate(NOMS):
-        if dim:
-            continue  # pastilles invisibles pendant le silence
         x_e, y_e = channel_dict[n][idx]
         px, py = maps[n](x_e, y_e)
         px = min(max(px, 2), w - 3)   # sécurité : pastille toujours dans le panneau
