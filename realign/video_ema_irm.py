@@ -507,7 +507,7 @@ def main():
     # 6. bande son : audio EMA ralenti (phase vocoder) + mux MP4
     import librosa
     import soundfile as sf
-    from moviepy.editor import VideoFileClip, AudioFileClip
+    import subprocess
 
     slow_wav = OUT_DIR / "audio_ema_slow.wav"
     y, sr = librosa.load(str(inputs["ema_wav"]), sr=None)
@@ -523,13 +523,15 @@ def main():
     print(f"[snd] audio ralenti x{args.slowdown:g} : {slow_wav}")
 
     mp4_out = OUT_DIR / f"{STEM}_ema_irm.mp4"
-    video = VideoFileClip(str(avi_out))
-    audio = AudioFileClip(str(slow_wav))
-    video.set_audio(audio).write_videofile(
-        str(mp4_out), codec="libx264", audio_codec="aac",
-        preset="medium", logger=None)
-    video.close()
-    audio.close()
+    # mux ffmpeg direct (plus compatible lecteurs que moviepy) :
+    # H.264 yuv420p + AAC 44100 Hz stereo, faststart
+    from common.usc import find_ffmpeg
+    cmd = [find_ffmpeg(), "-y", "-v", "error",
+           "-i", str(avi_out), "-i", str(slow_wav),
+           "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "medium",
+           "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2",
+           "-movflags", "+faststart", "-shortest", str(mp4_out)]
+    subprocess.run(cmd, check=True)
     print(f"[out] {mp4_out}")
 
 
