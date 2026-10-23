@@ -70,11 +70,7 @@ _parser.add_argument("--sil-brightness", type=float, default=0.25,
                           "couleur fortement atténuée sans effacer la pastille "
                           "(défaut 0.25 ; 0.0 = invisibles ; 1.0 = désactiver)")
 _parser.add_argument("--normal-brightness", type=float, default=1.0,
-                     help="Luminance des pastilles hors silence (défaut 1.0)")
-_parser.add_argument("--contours", action="store_true",
-                     help="Superposer les contours à champs récepteurs (langue/lèvres/"
-                          "mâchoire, cf. ema_fields.py + AUDIT_PROJECTION_EMA_IRM.md) ; "
-                          "sorties suffixées _contours (anciennes vidéos conservées)")
+                     help="Brightness of dots outside silence (default 1.0)")
 _args, _parser = _parser.parse_known_args()
 
 SPK = _args.speaker.upper()
@@ -378,31 +374,6 @@ def draw_ema_on_frame(frame, channel_dict, maps, idx, phoneme):
     return frame
 
 
-# couleurs des contours (BGR) — même code que la démo ema_fields.py
-CONTOUR_STYLES = {"tongue": (0, 0, 255), "lips": (255, 0, 255), "jaw": (255, 255, 0)}
-
-
-def _silence_brightness(phoneme):
-    label = (phoneme or "").strip().lower()
-    if any(s in label for s in ('sil', 'sp')):
-        return _args.sil_brightness
-    return _args.normal_brightness
-
-
-def draw_contours_on_frame(frame, contours, idx, mmap, phoneme):
-    """Dessine les contours à champs récepteurs (mm) sur la frame (panneau IRM).
-
-    Atténuation pendant les silences identique aux pastilles.
-    """
-    brightness = _silence_brightness(phoneme)
-    for struct, color in CONTOUR_STYLES.items():
-        pts = contours[struct][idx]
-        px = np.array([mmap(x, y) for x, y in pts], dtype=np.int32)
-        c = tuple(int(v * brightness) for v in color)
-        cv2.polylines(frame, [px], isClosed=False, color=c, thickness=2, lineType=cv2.LINE_AA)
-    return frame
-
-
 # ------------------------------------------------------------------ assemblage
 def main():
     args = _args
@@ -476,28 +447,6 @@ def main():
             print("[rec] vidéo de référence indisponible ou identique : pas de recalage")
     side = build_ema_to_frame_maps(shift)
 
-    # contours à champs récepteurs (option --contours ; cf. ema_fields.py)
-    contours = None
-    mmap_contours = None
-    if _args.contours:
-        from ema_fields import (KALMAN_Q, SENSOR_NOISE, kalman_coils,
-                                receptive_field_contour, rigid_map)
-        rest = {n: channel_dict[n].mean(axis=0) for n in NOMS}
-        coils_k = kalman_coils(channel_dict, srate, KALMAN_Q, SENSOR_NOISE)
-        contours = receptive_field_contour(coils_k, rest)
-        # similitude rigide (échelle physique 2,9 mm/px) ancrée sur la recette
-        panel_ref = {}
-        for n, rec in (("TT", RECIPE_TONGUE), ("TD", RECIPE_TONGUE), ("TB", RECIPE_TONGUE),
-                       ("JAW", RECIPE_JAWLIP), ("UL", RECIPE_JAWLIP), ("LL", RECIPE_JAWLIP)):
-            panel_ref[n] = np.array([rec["ox"] - LEFT_PANEL_W + rec["sx"] * rest[n][0],
-                                     rec["oy"] + rec["sy"] * rest[n][1]])
-        mmap0, k_scale = rigid_map(rest, panel_ref)
-        # la translation rigide intègre aussi le recalage de tête (shift)
-        def mmap_contours(x, y, _m0=mmap0, _dx=shift[0], _dy=shift[1]):
-            px, py = _m0(x, y)
-            return px + _dx, py + _dy
-        print(f"[fld] contours champs récepteurs actifs (échelle rigide {k_scale:.2f} px/mm)")
-
     # timeline commune : n_mat frames @ srate rendus à fps_out => slowdown = srate/fps_out
     effective_slowdown = srate / args.fps_out
     print(f"[out] ralenti effectif x{effective_slowdown:.2f} "
@@ -517,9 +466,7 @@ def main():
         return cv2.addWeighted(vid_frames[k0], 1 - alpha, vid_frames[k1], alpha, 0)
 
     # 5. rendu AVI composite
-    # suffixe _contours pour ne pas écraser les vidéos sans contours
-    _sfx = "_contours" if _args.contours else ""
-    avi_out = OUT_DIR / f"{STEM}{_sfx}_ema_irm.avi"
+    avi_out = OUT_DIR / f"{STEM}_ema_irm.avi"
     fourcc = cv2.VideoWriter_fourcc(*'XVID')
     writer = None
     canvas = FigureCanvasAgg(fig)
@@ -544,8 +491,6 @@ def main():
                          interpolation=cv2.INTER_CUBIC)
         frm = cv2.flip(frm, 1)
         draw_ema_on_frame(frm, channel_dict, side, idx, phonemes[idx])
-        if contours is not None:
-            draw_contours_on_frame(frm, contours, idx, mmap_contours, phonemes[idx])
 
         if writer is None:
             h_img = img.shape[0]
@@ -577,7 +522,7 @@ def main():
     sf.write(str(slow_wav), y_slow, sr)
     print(f"[snd] audio ralenti x{args.slowdown:g} : {slow_wav}")
 
-    mp4_out = OUT_DIR / f"{STEM}{_sfx}_ema_irm.mp4"
+    mp4_out = OUT_DIR / f"{STEM}_ema_irm.mp4"
     # mux ffmpeg direct (plus compatible lecteurs que moviepy) :
     # H.264 yuv420p + AAC 44100 Hz stereo, faststart
     from common.usc import find_ffmpeg
