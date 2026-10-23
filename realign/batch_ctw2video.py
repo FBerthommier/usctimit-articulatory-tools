@@ -8,24 +8,24 @@ from dtw import dtw
 import warnings
 from scipy.interpolate import interp1d
 import cv2
-# modification à partir de run_inversion_dtw11.py
+# modification from run_inversion_dtw11.py
 from tslearn.metrics import ctw_path
 from scipy.signal import resample
 from scipy.stats import pearsonr, zscore
 import matplotlib.pyplot as plt
 
 # -------------------------------
-# Vérification version PyTorch
+# PyTorch version check
 # -------------------------------
 if torch.__version__ < "2.6":
     raise RuntimeError(
-        f"PyTorch version {torch.__version__} détectée. Il faut PyTorch >= 2.6 pour charger WavLM."
+        f"PyTorch version {torch.__version__} detected. PyTorch >= 2.6 is required to load WavLM."
     )
 
 warnings.filterwarnings("ignore", message="Support for mismatched key_padding_mask and attn_mask is deprecated")
 
 # -------------------------------
-# Imports SPARC (package vendorisé dans <dépôt>/sparc) + configuration
+# SPARC imports (vendored package in <repo>/sparc) + configuration
 # -------------------------------
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common.usc import (add_repo_to_path, find_ffmpeg, linear_model_path,
@@ -36,32 +36,32 @@ add_repo_to_path()
 import argparse
 
 _parser = argparse.ArgumentParser(
-    description="Réalignement CTW des vidéos IRM (avi_25Hz) sur l'audio EMA de référence.")
+    description="CTW realignment of MRI videos (avi_25Hz) to the reference EMA audio.")
 _parser.add_argument("--usc-timit-root", default=None,
-                     help="Racine USC-TIMIT (défaut : $USCTIMIT_ROOT ou <dépôt>/USC-TIMIT/OneDrive_1_16-06-2025)")
-_parser.add_argument("--speaker", default="F1", help="Locuteur USC-TIMIT (F1, F5, M1...)")
-_parser.add_argument("--outputs-dir", default=None, help="Répertoire de sortie (défaut : $OUTPUTS_DIR ou <dépôt>/outputs)")
-_parser.add_argument("--device", default="cpu", help="cpu ou cuda:0")
+                     help="USC-TIMIT root (default: $USCTIMIT_ROOT or <repo>/USC-TIMIT/OneDrive_1_16-06-2025)")
+_parser.add_argument("--speaker", default="F1", help="USC-TIMIT speaker (F1, F5, M1...)")
+_parser.add_argument("--outputs-dir", default=None, help="Output directory (default: $OUTPUTS_DIR or <repo>/outputs)")
+_parser.add_argument("--device", default="cpu", help="cpu or cuda:0")
 _parser.add_argument("--limit", type=int, default=None,
-                     help="Limiter à N paires (debug) ; défaut : toutes")
+                     help="Limit to N pairs (debug); default: all")
 _args, _ = _parser.parse_known_args()
 
 from sparc.src_extractor import SourceExtractor
 from sparc.spk_encoder import SpeakerEncoder
 from sparc.inversion import Inversion
 
-# ffmpeg : $FFMPEG_PATH / PATH (voir common/usc.py)
+# ffmpeg: $FFMPEG_PATH / PATH (see common/usc.py)
 ffmpeg_path = Path(find_ffmpeg())
 
 # -------------------------------
-# Chemins des modèles et données
+# Paths of models and data
 # -------------------------------
 linear_model_path = str(linear_model_path())
 
 output_dir = outputs_dir(_args.outputs_dir)
-device = _args.device  # "cpu" ou "cuda:0" si GPU dispo
+device = _args.device  # "cpu" or "cuda:0" if GPU available
 
-# sous-dossiers de sortie
+# output subdirectories
 ft_save_dir = output_dir / "features"
 inversion_save_dir = output_dir / "inversion"
 video_save_dir = output_dir / "video"
@@ -69,24 +69,24 @@ for d in [ft_save_dir, inversion_save_dir, video_save_dir]:
     d.mkdir(parents=True, exist_ok=True)
 
 # -------------------------------
-# Dossiers EMA (réf) et MRI (cible)
+# EMA (ref) and MRI (target) folders
 # -------------------------------
 ema_wav_dir = usc_dir("ema_wav", speaker=_args.speaker, cli_root=_args.usc_timit_root)
 mri_wav_dir = usc_dir("mri_wav2", speaker=_args.speaker, cli_root=_args.usc_timit_root)
 video_dir = usc_dir("mri_avi", speaker=_args.speaker, cli_root=_args.usc_timit_root)
 
 # -------------------------------
-# Initialisation des extracteurs
+# Extractor initialization
 # -------------------------------
 feature_extractor = SourceExtractor(device=device)
 speaker_encoder = SpeakerEncoder(spk_ft_ckpt=None, device=device)
 inversion_model = Inversion(linear_model_path=linear_model_path, device=device)
 
 # -------------------------------
-# Normalisation (z-score par piste)
+# Normalization (z-score per track)
 # -------------------------------
 def normalize_per_track(x):
-    """Z-score par colonne, en ignorant les NaN."""
+    """Z-score per column, ignoring NaNs."""
     if x is None:
         return None
     x_norm = np.array(x, dtype=float, copy=True)
@@ -103,10 +103,10 @@ def normalize_per_track(x):
     return x_norm
 
 # -------------------------------
-# Interpolation NaN
+# NaN interpolation
 # -------------------------------
 def interpolate_nans(x):
-    """Interpolation simple sur NaN par colonne."""
+    """Simple interpolation over NaNs per column."""
     if x is None:
         return None
     x_interp = np.array(x, dtype=float, copy=True)
@@ -125,37 +125,37 @@ def interpolate_nans(x):
 
 def decimate_multichannel(x, factor):
     """
-    x : array shape (T, D) où D = nombre de capteurs EMA × 2 (x,y,...)
-    factor : facteur de décimation (ex: 2 pour diviser par deux)
+    x: array of shape (T, D) where D = number of EMA sensors x 2 (x,y,...)
+    factor: decimation factor (e.g. 2 to divide by two)
     """
     T = x.shape[0]
     t = np.arange(T)
     T_new = T // factor
     t_new = np.linspace(0, T-1, T_new)
 
-    # interpolation multicanale
+    # multichannel interpolation
     f = interp1d(t, x, axis=0, kind='linear')
     return f(t_new)
 
 # -------------------------------
-# Application du chemin CTW
+# Applying the CTW path
 # -------------------------------
 
-# ALIGNEMENT DE TAR SUR LA DUREE DE LA REFERENCE
+# ALIGNING TAR TO THE REFERENCE DURATION
 def apply_ctw_path_first(ref_ema, target_ema, return_path=False):
     """
-    Version ultra-simplifiée de l'alignement CTW.
+    Ultra-simplified version of the CTW alignment.
     """
-    # Obtenir le chemin d'alignement
+    # Get the alignment path
     # The ctw_path function from tslearn.metrics uses a default of 100 iterations
     result = ctw_path(ref_ema, target_ema)
-    
-    # Extraire le chemin (gestion des différents formats de retour)
+
+    # Extract the path (handle the different return formats)
     path = result[0] if isinstance(result, tuple) else result
     path = path.path_ if hasattr(path, 'path_') else path
     path_list = list(path)
     
-    # Alignement simple
+    # Simple alignment
     idx_ref, idx_tar = zip(*path_list)
     aligned = np.zeros_like(ref_ema)
     
@@ -176,8 +176,8 @@ def apply_ctw_path_first(ref_ema, target_ema, return_path=False):
 
 def apply_ctw_path_tar(ref_ema, target_ema, return_path=False):
     """
-    Version CTW où le signal aligné est reconstruit sur la grille temporelle de target_ema.
-    Autrement dit : ref_ema est warpé vers target_ema.
+    CTW version where the aligned signal is reconstructed on the time grid of target_ema.
+    In other words: ref_ema is warped to target_ema.
     """
     # CTW path
     result = ctw_path(ref_ema, target_ema)
@@ -185,7 +185,7 @@ def apply_ctw_path_tar(ref_ema, target_ema, return_path=False):
     path = path.path_ if hasattr(path, 'path_') else path
     path_list = list(path)
 
-    # Décomposition des index ref/target
+    # Decomposition of ref/target indices
     idx_ref, idx_tar = zip(*path_list)
     idx_ref = np.array(idx_ref)
     idx_tar = np.array(idx_tar)
@@ -193,18 +193,18 @@ def apply_ctw_path_tar(ref_ema, target_ema, return_path=False):
     T_tar = target_ema.shape[0]
     D = ref_ema.shape[1]
 
-    # aligné = ref_ema warpé vers la temporalité de target_ema
+    # aligned = ref_ema warped to the temporal extent of target_ema
     aligned = np.zeros((T_tar, D))
 
-    # Pour chaque frame de target, moyennage des frames ref correspondantes
+    # For each target frame, average the corresponding ref frames
     for t in range(T_tar):
         indices = np.where(idx_tar == t)[0]
         if len(indices) > 0:
             aligned[t] = np.mean(ref_ema[idx_ref[indices]], axis=0)
         else:
-            aligned[t] = np.nan  # trou, sera interpolé
+            aligned[t] = np.nan  # gap, will be interpolated
 
-    # Interpolation des trous
+    # Interpolate the gaps
     for d in range(D):
         column = aligned[:, d]
         valid = ~np.isnan(column)
@@ -217,7 +217,7 @@ def apply_ctw_path_tar(ref_ema, target_ema, return_path=False):
                 column[valid]
             )
 
-    # Format du chemin renvoyé
+    # Format of the returned path
     path_matrix = np.vstack([idx_tar, idx_ref]).T
 
     if return_path:
@@ -227,8 +227,8 @@ def apply_ctw_path_tar(ref_ema, target_ema, return_path=False):
         
 def apply_ctw_path(ref_ema, tar_ema, return_path=False):
     """
-    CTW où tar_ema est warpé sur la timeline de ref_ema.
-    Timeline finale = ref_ema.shape[0]
+    CTW where tar_ema is warped onto the timeline of ref_ema.
+    Final timeline = ref_ema.shape[0]
     """
 
     # CTW path (ref ↔ tar)
@@ -244,7 +244,7 @@ def apply_ctw_path(ref_ema, tar_ema, return_path=False):
     T_ref = ref_ema.shape[0]
     D = ref_ema.shape[1]
 
-    # aligned[t] = tar_ema warpé vers ref_ema
+    # aligned[t] = tar_ema warped to ref_ema
     aligned = np.zeros((T_ref, D)) * np.nan
 
     for t in range(T_ref):
@@ -252,7 +252,7 @@ def apply_ctw_path(ref_ema, tar_ema, return_path=False):
         if len(hits) > 0:
             aligned[t] = np.mean(tar_ema[idx_tar[hits]], axis=0)
 
-    # Interpolation des trous
+    # Interpolate the gaps
     for d in range(D):
         col = aligned[:, d]
         valid = ~np.isnan(col)
@@ -269,16 +269,16 @@ def apply_ctw_path(ref_ema, tar_ema, return_path=False):
 
     return aligned
 
-# VERSION UNIFIEE
+# UNIFIED VERSION
 def apply_ctw_alignment(ref_signal, tar_signal, ref_data=None, 
                        direction='source_to_target', interpolate=True):
     """
-    Applique l'alignement CTW dans la direction spécifiée.
-    
+    Applies the CTW alignment in the specified direction.
+
     Parameters:
     -----------
-    direction : 'source_to_target' (BLOC 1) ou 'target_to_source' (BLOC 2)
-    ref_data : données à projeter (pour target_to_source seulement)
+    direction : 'source_to_target' (BLOCK 1) or 'target_to_source' (BLOCK 2)
+    ref_data : data to project (for target_to_source only)
     """
     _, path = apply_ctw_path(ref_signal, tar_signal, return_path=True)
     
@@ -286,11 +286,11 @@ def apply_ctw_alignment(ref_signal, tar_signal, ref_data=None,
     target_idx = path[:, 1]
     
     if direction == 'source_to_target':
-        # Mapping: chaque point source → point cible
+        # Mapping: each source point → target point
         unique_src, indices = np.unique(source_idx, return_index=True)
         unique_tar = target_idx[indices]
         
-        # Interpolation pour tous les points source
+        # Interpolation for all source points
         interp_func = interp1d(unique_src, unique_tar,
                               kind='linear',
                               bounds_error=False,
@@ -302,66 +302,66 @@ def apply_ctw_alignment(ref_signal, tar_signal, ref_data=None,
         return np.round(mapped_indices).astype(int)
     
     elif direction == 'target_to_source' and ref_data is not None:
-        # Mapping: chaque point cible → données source
+        # Mapping: each target point → source data
         n_target = len(tar_signal)
         n_features = ref_data.shape[1]
         
-        # Créer mapping direct
+        # Create direct mapping
         aligned_data = np.zeros((n_target, n_features))
         
-        # Grouper par cible
+        # Group by target
         for t in range(n_target):
             src_matches = source_idx[target_idx == t]
             if len(src_matches) > 0:
                 aligned_data[t] = np.mean(ref_data[src_matches.astype(int)], axis=0)
         
-        # Interpolation des trous
+        # Interpolate the gaps
         if interpolate:
             aligned_data = interpolate_nan_values(aligned_data)
         
         return aligned_data
     
     else:
-        raise ValueError("Direction non supportée ou ref_data manquant")
+        raise ValueError("Unsupported direction or missing ref_data")
 
 def synthesize_aligned_video(mri_video, tar_ema, dtw_path_decimated, save_path, fps=25):
     """
-    Crée une vidéo où chaque frame MRI est assortie de la frame EMA alignée
-    via le chemin DTW décimé.
-    Hypothèse : tar_ema, dtw_path_decimated et la vidéo ont EXACTEMENT
-    la même longueur temporelle.
+    Creates a video where each MRI frame is matched with the aligned EMA frame
+    via the decimated DTW path.
+    Assumption: tar_ema, dtw_path_decimated and the video have EXACTLY
+    the same temporal length.
     """
 
     n_frames = len(dtw_path_decimated)
-    assert len(tar_ema) == n_frames, "tar_ema doit être décimé pour avoir la même durée que la vidéo"
-    assert mri_video.count_frames() == n_frames, "La vidéo MRI doit être décimée au même nombre de frames"
+    assert len(tar_ema) == n_frames, "tar_ema must be decimated to have the same duration as the video"
+    assert mri_video.count_frames() == n_frames, "The MRI video must be decimated to the same number of frames"
 
-    # Dimensions vidéo MRI
+    # MRI video dimensions
     h, w = mri_video[0].shape[:2]
 
-    # Création du writer vidéo
+    # Video writer creation
     fourcc = cv2.VideoWriter_fourcc(*"XVID")
     out = cv2.VideoWriter(str(save_path), fourcc, fps, (w, h))
 
     for i in range(n_frames):
-        # Frame MRI
+        # MRI frame
         frame_mri = mri_video[i]
 
-        # Récupération de la frame EMA alignée via DTW décimé
+        # Retrieve the aligned EMA frame via the decimated DTW
         idx = dtw_path_decimated[i]
         frame_ema = tar_ema[idx]
 
         out.write(frame_overlay)
 
     out.release()
-    print(f"Vidéo alignée enregistrée dans : {save_path}")
+    print(f"Aligned video saved to: {save_path}")
 
-# Rééchantillonnage du chemin DTW
+# Resampling the DTW path
 def resample_dtw_path(dtw_path, n_samples):
-    """Rééchantillonne le chemin DTW pour avoir n_samples points"""
+    """Resample the DTW path to get n_samples points"""
     pts = np.asarray(dtw_path, dtype=float)
-    
-    # Calcul de la distance cumulative (arc-length)
+
+    # Compute the cumulative distance (arc-length)
     diffs = np.sqrt(np.diff(pts[:, 0])**2 + np.diff(pts[:, 1])**2)
     cum = np.concatenate(([0.0], np.cumsum(diffs)))
     total = cum[-1]
@@ -369,9 +369,9 @@ def resample_dtw_path(dtw_path, n_samples):
     if total == 0 or len(cum) == 1:
         return np.full(n_samples, pts[0, 0]), np.full(n_samples, pts[0, 1])
     
-    # Paramétrisation par arc-length
+    # Arc-length parametrization
     t = cum / total
-    
+
     # Interpolation
     f_ref = interp1d(t, pts[:, 0], kind='linear', bounds_error=False, fill_value=(pts[0, 0], pts[-1, 0]))
     f_tar = interp1d(t, pts[:, 1], kind='linear', bounds_error=False, fill_value=(pts[0, 1], pts[-1, 1]))
@@ -384,22 +384,22 @@ def resample_dtw_path(dtw_path, n_samples):
 
 def plot_dtw_path(dtw_path, title="DTW path"):
     """
-    Affiche le chemin DTW sous forme d'une courbe 
-    comparant les indices de ref (axe x) et tar (axe y).
+    Plots the DTW path as a curve
+    comparing the ref indices (x axis) and tar indices (y axis).
 
-    dtw_path : array de shape (L, 2) contenant les couples (i, j)
+    dtw_path: array of shape (L, 2) containing the (i, j) pairs
     """
 
     dtw_path = np.asarray(dtw_path)
     if dtw_path.ndim != 2 or dtw_path.shape[1] != 2:
-        raise ValueError("dtw_path doit être de forme (L, 2).")
+        raise ValueError("dtw_path must be of shape (L, 2).")
 
     i = dtw_path[:, 0]
     j = dtw_path[:, 1]
 
     plt.figure(figsize=(7, 7))
     plt.plot(i, j, linewidth=1.5)
-    plt.plot([0, max(i)], [0, max(i)], 'k--', alpha=0.5)  # diagonale idéale
+    plt.plot([0, max(i)], [0, max(i)], 'k--', alpha=0.5)  # ideal diagonal
 
     plt.xlabel("Index REF")
     plt.ylabel("Index TAR")
@@ -412,12 +412,12 @@ def plot_dtw_path(dtw_path, title="DTW path"):
 
 def compare_and_plot(ref, tar_aligned, fps=25):
     """
-    Compare ref_ema et tar_aligned (qui a la longueur du target)
-    Affiche les signaux + corrélations canal par canal.
+    Compares ref_ema and tar_aligned (which has the target length)
+    Displays the signals + correlations channel by channel.
     """
 
     # ------------------------------
-    # 1) Mise à l’échelle temporelle de ref vers la taille de tar_aligned
+    # 1) Time scaling of ref to the size of tar_aligned
     # ------------------------------
     T_tar = tar_aligned.shape[0]
     T_ref = ref.shape[0]
@@ -431,28 +431,28 @@ def compare_and_plot(ref, tar_aligned, fps=25):
         ref_resampled[:, ch] = np.interp(t_ref_warped, t_ref_original, ref[:, ch])
 
     # ------------------------------
-    # 2) Corrélations canal-par-canal
-    #    après mise à l’échelle de ref
+    # 2) Channel-by-channel correlations
+    #    after scaling ref
     # ------------------------------
     corrs = []
     for ch in range(n_channels):
         r = np.corrcoef(ref_resampled[:, ch], tar_aligned[:, ch])[0, 1]
         corrs.append(r)
 
-        # 🔄 Inversion si r < 0
+        # 🔄 Inversion if r < 0
         if r < 0:
             ref_resampled[:, ch] = -ref_resampled[:, ch]
 
     corrs = np.array(corrs)
-    print("Corrélations canal-par-canal :", corrs)
+    print("Channel-by-channel correlations:", corrs)
 
     # ------------------------------
-    # 3) Temps
+    # 3) Time
     # ------------------------------
-    t = np.arange(T_tar) / fps  # même longueur pour les deux signaux
+    t = np.arange(T_tar) / fps  # same length for both signals
 
     # ------------------------------
-    # 4) AFFICHAGE
+    # 4) DISPLAY
     # ------------------------------
     ncols = 2
     nrows = int(np.ceil(n_channels / ncols))
@@ -467,57 +467,57 @@ def compare_and_plot(ref, tar_aligned, fps=25):
         ax.legend(loc="upper right", fontsize=8)
         ax.grid(True)
 
-    # Cacher les éventuels axes inutilisés
+    # Hide any unused axes
     for j in range(n_channels, len(axes)):
         axes[j].axis("off")
 
     for ax in axes[-ncols:]:
-        ax.set_xlabel("Temps (s)")
+        ax.set_xlabel("Time (s)")
 
-    # plt.suptitle(f"Alignement CTW (ref → target) : {ref_wav_file.name} → {tar_file.name}", fontsize=12)
+    # plt.suptitle(f"CTW alignment (ref → target): {ref_wav_file.name} → {tar_file.name}", fontsize=12)
     plt.tight_layout()
     plt.show()
 
     return corrs, ref_resampled
 
 # -------------------------------
-# Préparation des paires EMA/MRI
+# Preparing the EMA/MRI pairs
 # -------------------------------
 ema_files = sorted(ema_wav_dir.glob("*.wav"))
 tar_files = sorted(mri_wav_dir.glob("*.wav"))
 vid_files = sorted(video_dir.glob("*.avi"))
 
 if not ema_files or not tar_files:
-    print("❌ Aucun fichier trouvé dans EMA ou MRI.")
+    print("❌ No file found in EMA or MRI.")
     sys.exit(0)
 
 nb_pairs = min(len(ema_files), len(tar_files))
-print(f"📂 {len(ema_files)} fichiers EMA / {len(tar_files)} fichiers MRI -> {nb_pairs} paires disponibles")
+print(f"📂 {len(ema_files)} EMA files / {len(tar_files)} MRI files -> {nb_pairs} available pairs")
 
 if not vid_files or not tar_files:
-    print("❌ Aucun fichier vidéo trouvé.")
+    print("❌ No video file found.")
     sys.exit(0)
-    
-print(f"📂 {len(vid_files)} fichiers vidéo")
-pairs = list(zip(ema_files[:nb_pairs], tar_files[:nb_pairs]))  # [:nb_pairs] 1 paire pour test
-# pairs = list(zip(tar_files[:nb_pairs], ema_files[:nb_pairs]))  # [:nb_pairs] 1 paire pour test
+
+print(f"📂 {len(vid_files)} video files")
+pairs = list(zip(ema_files[:nb_pairs], tar_files[:nb_pairs]))  # [:nb_pairs] 1 pair for test
+# pairs = list(zip(tar_files[:nb_pairs], ema_files[:nb_pairs]))  # [:nb_pairs] 1 pair for test
 
 # -------------------------------
-# Boucle sur les paires
+# Loop over the pairs
 # -------------------------------
 
 for (ref_wav_file, tar_wav_file), vid_file in zip(pairs, vid_files):
-    print(f"\n🎵 Référence EMA : {ref_wav_file.name}")
-    print(f"🎵 Cible EMA     : {tar_wav_file.name}")
+    print(f"\n🎵 EMA reference: {ref_wav_file.name}")
+    print(f"🎵 EMA target    : {tar_wav_file.name}")
 
-    # Extraction EMA ref
+    # EMA ref extraction
     features_ref = feature_extractor([ref_wav_file])
     ref_ema_outputs = inversion_model._extract_ema(wavs=features_ref.get("wav"), outputs=features_ref)
     ref_ema = ref_ema_outputs.get("ema")
     if ref_ema.ndim == 3 and ref_ema.shape[0] == 1:
         ref_ema = ref_ema[0]
 
-    # Extraction EMA tar
+    # EMA tar extraction
     features_tar = feature_extractor([tar_wav_file])
     tar_ema_outputs = inversion_model._extract_ema(wavs=features_tar.get("wav"), outputs=features_tar)
     tar_ema = tar_ema_outputs.get("ema")
@@ -525,13 +525,13 @@ for (ref_wav_file, tar_wav_file), vid_file in zip(pairs, vid_files):
         tar_ema = tar_ema[0]
 
     if ref_ema is None or tar_ema is None:
-        raise RuntimeError("Impossible d'extraire les EMA ref/tar.")
+        raise RuntimeError("Cannot extract ref/tar EMA.")
 
-    # --- Interpolation NaN ---
+    # --- NaN interpolation ---
     ref_ema = interpolate_nans(ref_ema)
     tar_ema = interpolate_nans(tar_ema)
 
-    # --- Normalisation ---
+    # --- Normalization ---
     ref = normalize_per_track(ref_ema)
     tar = normalize_per_track(tar_ema)
     
@@ -539,7 +539,7 @@ for (ref_wav_file, tar_wav_file), vid_file in zip(pairs, vid_files):
     tar_dec = decimate_multichannel(tar, 2)
     # n_frames = len(ref_dec)
  
-    # Information vidéo
+    # Video information
     cap = cv2.VideoCapture(str(vid_file))
     n_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     fps = cap.get(cv2.CAP_PROP_FPS)
@@ -565,7 +565,7 @@ for (ref_wav_file, tar_wav_file), vid_file in zip(pairs, vid_files):
         print("last indices:", frame_indices[-10:])
  
     if 1:    
-        # Lecture de tous les frames de la vidéo d'entrée
+        # Reading all frames of the input video
         # cap = cv2.VideoCapture(str(video_path))
         frames = []
         while True:
@@ -575,14 +575,14 @@ for (ref_wav_file, tar_wav_file), vid_file in zip(pairs, vid_files):
             frames.append(frame)
         cap.release()
 
-        # Écriture de la vidéo de sortie # MODIFICATION CTW ICI
+        # Writing the output video # CTW CHANGE HERE
         video_out = video_save_dir / "F1ctw" / "MP4" / f"{vid_file.stem}.mp4"
         temp_vid  = video_save_dir / "F1ctw" / "AVI" / f"{vid_file.stem}.avi"
 
         fourcc = cv2.VideoWriter_fourcc(*'XVID')
         out = cv2.VideoWriter(str(temp_vid), fourcc, fps, (width, height)) 
 
-        # crée les répertoires si besoin
+        # create the directories if needed
         video_out.parent.mkdir(parents=True, exist_ok=True)
         temp_vid.parent.mkdir(parents=True, exist_ok=True)
 
@@ -594,16 +594,16 @@ for (ref_wav_file, tar_wav_file), vid_file in zip(pairs, vid_files):
         cmd = [
             str(ffmpeg_path),
             "-y",                        # overwrite
-            "-i", str(temp_vid),              # vidéo alignée
+            "-i", str(temp_vid),              # aligned video
             # "-itsoffset", "1.0",
             "-i", str(ref_wav_file),     # target wav EMA
-            "-c:v", "libx264",           # codec vidéo H.264
-            "-c:a", "aac",               # codec audio AAC
-            "-r", f"{fps:.2f}",          # garder le même fps que la vidéo
-            "-shortest",                 # coupe à la plus courte des deux pistes
+            "-c:v", "libx264",           # H.264 video codec
+            "-c:a", "aac",               # AAC audio codec
+            "-r", f"{fps:.2f}",          # keep the same fps as the video
+            "-shortest",                 # cut at the shortest of the two streams
             str(video_out)
         ]
 
         subprocess.run(cmd, check=True)
 
-print("\n🎯 Traitement terminé avec succès.")
+print("\n🎯 Processing completed successfully.")

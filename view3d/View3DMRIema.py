@@ -1,4 +1,4 @@
-# Version intégrée du code avec fenêtre vidéo MRI 256x256
+# Integrated version of the code with a 256x256 MRI video window
 
 import os
 import csv
@@ -29,28 +29,28 @@ SRATE = 100
 CRATE = 25 # 25 / 23.17
 
 # ================================================================
-# Chargement vidéo
+# Video loading
 # ================================================================
 
 def load_mri_video(video_path):
     if not video_path.exists():
-        print("⚠ Vidéo MRI introuvable :", video_path)
+        print("⚠ MRI video not found:", video_path)
         return None
     try:
         vid = imageio.get_reader(video_path)
         return vid
     except Exception as e:
-        print("Erreur lecture vidéo MRI:", e)
+        print("Error reading MRI video:", e)
         return None
 
 # ================================================================
-# FONCTIONS DE LECTURE
+# READING FUNCTIONS
 # ================================================================
 
 def reduce_to_9vars_old(data12):
     """
-    data12 : array shape (12, n_frames)
-    Retourne un array (9, n_frames) dans l'ordre :
+    data12: array of shape (12, n_frames)
+    Returns an array (9, n_frames) in the order:
         ['TTx','TTy','TDx','TDy','TBx','TBy','JAW','LP','LA']
     """
     TTx, TTy, TDx, TDy, TBx, TBy, JAWx, JAWy, ULx, ULy, LLx, LLy = data12
@@ -67,8 +67,8 @@ def reduce_to_9vars_old(data12):
     
 def reduce_to_9vars(data12):
     """
-    data12 : array shape (12, n_frames)
-    Retourne un array (9, n_frames) dans l'ordre :
+    data12: array of shape (12, n_frames)
+    Returns an array (9, n_frames) in the order:
         ['TTx','TTy','TDx','TDy','TBx','TBy','JAW','LP','LA']
     """
     TTx, TTy, TDx, TDy, TBx, TBy, JAWx, JAWy, ULx, ULy, LLx, LLy = data12
@@ -76,13 +76,13 @@ def reduce_to_9vars(data12):
     JAW = - np.sqrt(JAWx**2 + JAWy**2)
     LP  = (ULx + LLx) / 2
     LA  = np.sqrt((ULx - LLx)**2 + (ULy - LLy)**2)
-    Body = (TTx + TBx + TDx) / 3 # position de la langue avant/arriere
+    Body = (TTx + TBx + TDx) / 3 # tongue front/back position
     
-    # Drsm = -((TBy - np.mean(TBy)) + (TDy - np.mean(TDy)))   # position de la langue Haut/bas
-    Drsm = -(TBy + TDy) / 2   # position de la langue Haut/bas
+    # Drsm = -((TBy - np.mean(TBy)) + (TDy - np.mean(TDy)))   # tongue top/bottom position
+    Drsm = -(TBy + TDy) / 2   # tongue top/bottom position
 
     Tip = (TTx + TTy) / 2
-    # Tip = np.sqrt((TTx - max(TTx))**2 + (TTy - max(TTy))**2) # recherche de la distance par rapport au point de contact
+    # Tip = np.sqrt((TTx - max(TTx))**2 + (TTy - max(TTy))**2) # search for the distance to the contact point
     # Tip = tip_curvature(TTx, TTy, TBx, TBy, TBx, TBy) # TTx / np.sqrt(TTx**2 + TTy**2)
     # plt.plot(Tip)
     # plt.show()
@@ -97,8 +97,8 @@ def reduce_to_9vars(data12):
 
 def reduce_to_9vars_model(data12):
     """
-    data12 : array shape (12, n_frames)
-    Retourne un array (9, n_frames) dans l'ordre :
+    data12: array of shape (12, n_frames)
+    Returns an array (9, n_frames) in the order:
         ['TTx','TTy','TDx','TDy','TBx','TBy','JAW','LP','LA']
     """
     TTx, TTy, TDx, TDy, TBx, TBy, JAWx, JAWy, ULx, ULy, LLx, LLy = data12
@@ -106,18 +106,18 @@ def reduce_to_9vars_model(data12):
     JAW = - np.sqrt(JAWx**2 + JAWy**2)
     LP  = - (ULx + LLx) / 2
     LA  = np.sqrt((ULx - LLx)**2 + (ULy - LLy)**2)
-    Body = - np.sqrt(TBx**2 + TDx**2)  # (TTx + TBx + TDx) / 3 # position de la langue avant/arriere
+    Body = - np.sqrt(TBx**2 + TDx**2)  # (TTx + TBx + TDx) / 3 # tongue front/back position
     
-    Tip = - (TTx + TTy) / 2 # - np.sqrt(TTx**2 + TTy**2) Seule différence avec Tip = TTy
+    Tip = - (TTx + TTy) / 2 # - np.sqrt(TTx**2 + TTy**2) Only difference with Tip = TTy
     
-    Drsm = (TBy + TDy) / 2  # position de la langue Haut/bas
+    Drsm = (TBy + TDy) / 2  # tongue top/bottom position
 
     # data9 = np.vstack([TTx, TTy, TDx, TDy, TBx, TBy, JAW, LP, LA])
     data9 = np.vstack([Tip, Drsm, Body, JAW, LP, LA])
     return data9
 
 def interpolate_nans(data):
-    """Interpolation linéaire sur les NaN dans un tableau 2D."""
+    """Linear interpolation over NaNs in a 2D array."""
     for i in range(data.shape[1]):
         col = data[:, i]
         nans = np.isnan(col)
@@ -130,7 +130,7 @@ def interpolate_nans(data):
 
 
 def read_audio_waveform(audio_path):
-    """Lit un fichier WAV et retourne le signal normalisé + fréquence d’échantillonnage."""
+    """Reads a WAV file and returns the normalized signal + sampling rate."""
     sr, audio = wavfile.read(audio_path)
     if len(audio.shape) > 1:
         audio = audio[:, 0]
@@ -141,16 +141,16 @@ def read_audio_waveform(audio_path):
 
 def read_ema_npy_or_mat(file_path):
     """
-    Lit un fichier .npy ou .mat contenant des données EMA ou articulatoires.
-    Retourne :
-        data : np.ndarray de dimensions (n_sensors, n_frames)
-        n_frames : int
+    Reads a .npy or .mat file containing EMA or articulatory data.
+    Returns:
+        data: np.ndarray of dimensions (n_sensors, n_frames)
+        n_frames: int
     """
 
     if file_path.suffix == '.npy':
         ema_dict = np.load(file_path, allow_pickle=True).item()
 
-        # Cas 1 : format 'params_phase_100' ou 'params_100' (ancienne version)
+        # Case 1: 'params_phase_100' or 'params_100' format (old version)
         if 'params_phase_100' in ema_dict:
             data = np.array(ema_dict['params_phase_100'])
             n_frames = data.shape[0]
@@ -167,7 +167,7 @@ def read_ema_npy_or_mat(file_path):
             data12 = data.T
             data9 = reduce_to_9vars(data12)
             return data9, n_frames
-        # Cas 2 : format par capteurs (clé = 'TT', 'UL', 'LL', etc.)
+        # Case 2: per-sensor format (key = 'TT', 'UL', 'LL', etc.)
         else:
             channels = list(ema_dict.keys())
             arr_list = []
@@ -177,8 +177,8 @@ def read_ema_npy_or_mat(file_path):
                     arr = arr[:, None]
                 arr_list.append(arr)
             data = np.hstack(arr_list)
-            n_frames = data.shape[0] # Attention à la transposition
-            print(f"→ {file_path.name}: {len(channels)} capteurs, shape = {data.shape}")
+            n_frames = data.shape[0] # Watch out for the transposition
+            print(f"→ {file_path.name}: {len(channels)} sensors, shape = {data.shape}")
             data12 = data.T
             data9 = reduce_to_9vars(data12)
             return data9, n_frames
@@ -199,33 +199,33 @@ def read_ema_npy_or_mat(file_path):
                 sig = np.array(ema_struct[0, idx]['SIGNAL'], dtype=float)
                 if sig.ndim == 1:
                     sig = sig[:, None]
-                arr_list.append(sig[:, :2])  # on ne garde que X,Y
-        # Interpolation des NaNs
+                arr_list.append(sig[:, :2])  # keep only X,Y
+        # Interpolate NaNs
         if len(arr_list) == 0:
-            raise ValueError("Aucun capteur trouvé dans le .mat selon les noms attendus.")
+            raise ValueError("No sensor found in the .mat with the expected names.")
         data_brut = np.hstack(arr_list)
         data = interpolate_nans(data_brut)
         n_frames = data.shape[0]
-        print(f"→ {file_path.name}: {len(arr_list)} capteurs, shape = {data.shape}")
+        print(f"→ {file_path.name}: {len(arr_list)} sensors, shape = {data.shape}")
         data = interpolate_nans(data_brut)
         data12 = np.array(data).T
         data9 = reduce_to_9vars(data12)
         return data9, n_frames
     else:
-        raise ValueError(f"Format non supporté : {file_path.suffix}")
+        raise ValueError(f"Unsupported format: {file_path.suffix}")
 
 def read_ema_npy_or_mat_full(file_path):
     """
-    Lit un fichier .npy ou .mat contenant des données EMA ou articulatoires.
-    Retourne :
-        data : np.ndarray de dimensions (n_frames, n_channels)
-        n_frames : int
+    Reads a .npy or .mat file containing EMA or articulatory data.
+    Returns:
+        data: np.ndarray of dimensions (n_frames, n_channels)
+        n_frames: int
     """
 
     if file_path.suffix == '.npy':
         ema_dict = np.load(file_path, allow_pickle=True).item()
 
-        # Cas 1 : format 'params_phase_100' ou 'params_100' (ancienne version)
+        # Case 1: 'params_phase_100' or 'params_100' format (old version)
         if 'params_phase_100' in ema_dict:
             data = np.array(ema_dict['params_phase_100'])
             n_frames = data.shape[0]
@@ -238,7 +238,7 @@ def read_ema_npy_or_mat_full(file_path):
             print(f"→ {file_path.name}: format 'params_100', shape = {data.shape}")
             return data, n_frames
 
-        # Cas 2 : format par capteurs (clé = 'TT', 'UL', 'LL', etc.)
+        # Case 2: per-sensor format (key = 'TT', 'UL', 'LL', etc.)
         else:
             channels = list(ema_dict.keys())
             arr_list = []
@@ -248,7 +248,7 @@ def read_ema_npy_or_mat_full(file_path):
                     arr = arr[:, None]
                 arr_list.append(arr)
             data = np.hstack(arr_list)
-            n_frames = data.shape[0] # Attention à la transposition
+            n_frames = data.shape[0] # Watch out for the transposition
             print(f"→ {file_path.name}: {len(channels)} capteurs, shape = {data.shape}")
             return data.T, n_frames
 
@@ -266,16 +266,16 @@ def read_ema_npy_or_mat_full(file_path):
                 sig = np.array(ema_struct[0, idx]['SIGNAL'], dtype=float)
                 if sig.ndim == 1:
                     sig = sig[:, None]
-                arr_list.append(sig[:, :2])  # on ne garde que X,Y
-        # Interpolation des NaNs
+                arr_list.append(sig[:, :2])  # keep only X,Y
+        # Interpolate NaNs
         data_brut = np.hstack(arr_list)
         data = interpolate_nans(data_brut)
         n_frames = data.shape[0]
-        print(f"→ {file_path.name}: {len(arr_list)} capteurs, shape = {data.shape}")
+        print(f"→ {file_path.name}: {len(arr_list)} sensors, shape = {data.shape}")
         return np.array(data).T, n_frames
 
     else:
-        raise ValueError(f"Format non supporté : {file_path.suffix}")
+        raise ValueError(f"Unsupported format: {file_path.suffix}")
 
 def extract_phoneme_labels_per_frame(trans_path, n_frames, srate):
     labels = [''] * n_frames
@@ -295,10 +295,10 @@ def extract_phoneme_labels_per_frame(trans_path, n_frames, srate):
     return labels
 
 # ================================================================
-# ANALYSE & VISUALISATION
+# ANALYSIS & VISUALIZATION
 # ================================================================
 def compute_projection_ratio_3D(ema_segment, sensor_names=SENSOR_NAMES):
-    """Analyse de la projection 3D des capteurs EMA."""
+    """Analysis of the 3D projection of EMA sensors."""
     n_sensors = ema_segment.shape[0]
     
     corr_matrix = np.corrcoef(ema_segment)
@@ -312,7 +312,7 @@ def compute_projection_ratio_3D(ema_segment, sensor_names=SENSOR_NAMES):
     projection_ratios = np.linalg.norm(positions_3d, axis=1) / \
                         (np.linalg.norm(positions_full, axis=1) + 1e-10)
     variance_explained = np.sum(eigenvalues[:3]) / np.sum(eigenvalues)
-    # Ajout du calcul du rang            
+    # Adding the rank computation            
     # U, s, Vt = svd(ema_segment, full_matrices=False)
     s = eigenvalues
     s /= np.sum(s)
@@ -331,7 +331,7 @@ def compute_projection_ratio_3D(ema_segment, sensor_names=SENSOR_NAMES):
     }
 
 def compute_projection_ratio(ema_segment, sensor_names=SENSOR_NAMES):
-    """Analyse de la projection 2D des capteurs EMA (affichage 3D conservé)."""
+    """Analysis of the 2D projection of EMA sensors (3D display kept)."""
     n_sensors = ema_segment.shape[0]
     
     corr_matrix = np.corrcoef(ema_segment)
@@ -341,32 +341,32 @@ def compute_projection_ratio(ema_segment, sensor_names=SENSOR_NAMES):
     eigenvalues = np.maximum(eigenvalues, 0)
     
     positions_full = eigenvectors * np.sqrt(eigenvalues)
-    positions_3d = positions_full[:, :3]  # CONSERVÉ pour l'affichage 3D
+    positions_3d = positions_full[:, :3]  # KEPT for the 3D display
     
-    # MODIFICATION CRITIQUE : Calcul du ratio en 2D au lieu de 3D
-    positions_2d = positions_full[:, :1]  # Projection 2D pour le ratio - Projection 1D = 1
+    # CRITICAL CHANGE: Compute the ratio in 2D instead of 3D
+    positions_2d = positions_full[:, :1]  # 2D projection for the ratio - 1D projection = 1
     projection_ratios = np.linalg.norm(positions_2d, axis=1) / \
                         (np.linalg.norm(positions_full, axis=1) + 1e-10)
     
-    # Variance expliquée par les 2 premières composantes (pour la métrique 2D)
-    variance_explained = np.sum(eigenvalues[:1]) / np.sum(eigenvalues) # Projection 2D pour le ratio - Projection 1D = 1
+    # Variance explained by the first 2 components (for the 2D metric)
+    variance_explained = np.sum(eigenvalues[:1]) / np.sum(eigenvalues) # 2D projection for the ratio - 1D projection = 1
     
-    # Calcul du rang effectif
+    # Effective rank computation
     s = eigenvalues
     s /= np.sum(s)
     entropy = -np.sum(s * np.log(s + 1e-10))
     eff_rank = np.exp(entropy)
   
     return {
-        "projection_ratios": projection_ratios,  # Maintenant en 2D
-        "variance_explained": variance_explained,  # Maintenant pour 2D
-        "positions_3d": positions_3d,  # CONSERVÉ pour l'affichage 3D
+        "projection_ratios": projection_ratios,  # Now in 2D
+        "variance_explained": variance_explained,  # Now for 2D
+        "positions_3d": positions_3d,  # KEPT for the 3D display
         "sensor_names": sensor_names,
         "effective rank": eff_rank
     }
 
 # ================================================================
-# PLOT PRINCIPAL + INTÉGRATION FENÊTRE MRI
+# MAIN PLOT + MRI WINDOW INTEGRATION
 # ================================================================
 
 def plot_3d_with_projection_slider(ema_data,
@@ -376,8 +376,8 @@ def plot_3d_with_projection_slider(ema_data,
                                          model_video=None,
                                          phoneme_labels=None):
     """
-    Affichage 3D + 12 paramètres EMA avec surbrillance progressive de la fenêtre courante.
-    Zoom automatique sur la fenêtre en cours.
+    3D display + 12 EMA parameters with progressive highlighting of the current window.
+    Automatic zoom on the ongoing window.
     """
     n_sensors, n_timepoints = ema_data.shape
     if sensor_names is None:
@@ -386,34 +386,34 @@ def plot_3d_with_projection_slider(ema_data,
     fig = plt.figure(figsize=(18, 10))
     gs = gridspec.GridSpec(
         3, 2,
-        # width_ratios=[2.5, 2.5, 1],  # vidéo nettement agrandie
-        width_ratios=[3, 1.5],  # vidéo nettement agrandie
+        # width_ratios=[2.5, 2.5, 1],  # video greatly enlarged
+        width_ratios=[3, 1.5],  # video greatly enlarged
         height_ratios=[4, 1.5, 0.8],
         hspace=0.05,
         wspace=0.25
     )
 
     ax_mri = fig.add_subplot(gs[0, 0])
-    ax_mri.set_title("EMA & IRM-ctw (trame courante)")
+    ax_mri.set_title("EMA & MRI-ctw (current frame)")
     ax_mri.axis("off")
 
-    # Lire la 1ère frame de la vidéo (pour connaître taille/canaux)
+    # Read the 1st video frame (to know size/channels)
     first_frame = mri_video.get_data(0)
 
-    # Affichage couleur si la vidéo est RGB, sinon en niveaux de gris
+    # Color display if the video is RGB, otherwise grayscale
     if first_frame.ndim == 3 and first_frame.shape[2] == 3:
         mri_img = ax_mri.imshow(first_frame, interpolation="nearest")
     else:
         mri_img = ax_mri.imshow(first_frame, cmap="gray", vmin=0, vmax=255, interpolation="nearest")
 
     ax_model = fig.add_subplot(gs[0, 1])
-    ax_model.set_title("Maeda Model (trame courante)")
+    ax_model.set_title("Maeda Model (current frame)")
     ax_model.axis("off")
 
-    # Lire la 1ère frame de la vidéo (pour connaître taille/canaux)
+    # Read the 1st video frame (to know size/channels)
     first_frame_model = model_video.get_data(0)
 
-    # Affichage couleur si la vidéo est RGB, sinon en niveaux de gris
+    # Color display if the video is RGB, otherwise grayscale
     if first_frame_model.ndim == 3 and first_frame_model.shape[2] == 3:
         model_img = ax_model.imshow(first_frame_model, interpolation="nearest")
     else:
@@ -432,7 +432,7 @@ def plot_3d_with_projection_slider(ema_data,
     ema_norm = (ema_data - np.mean(ema_data, axis=1, keepdims=True)) / \
                (np.std(ema_data, axis=1, keepdims=True) + 1e-9)
 
-    # Tracer toutes les courbes EMA en gris clair
+    # Plot all EMA curves in light gray
     colors = plt.cm.tab20(np.linspace(0, 1, n_sensors))
     base_lines = []
     highlight_lines = []
@@ -443,7 +443,7 @@ def plot_3d_with_projection_slider(ema_data,
         # highlight_lines.append(hl_line)
     
 
-    # --- Superposition des phonèmes ---
+    # --- Phoneme overlay ---
     if phoneme_labels is not None and len(phoneme_labels) > 0:
         current_label = None
         start_idx = 0
@@ -457,7 +457,7 @@ def plot_3d_with_projection_slider(ema_data,
                     ax_params.text((t_start + t_end) / 2, y_pos, current_label,
                                   ha='center', va='top', fontsize=8,
                                   color='darkred', rotation=0)
-                    # A VOIR POUR EVITER LE DEBORDEMENT              
+                    # TO DO: AVOID OVERFLOW              
                     # if center_x >= slmin and center_x <= slmax:
                     #    ax_params.text(center_x, y_pos, current_label,
                     #    ha='center', va='top', fontsize=8,
@@ -467,31 +467,31 @@ def plot_3d_with_projection_slider(ema_data,
                 current_label = label
                 start_idx = i
 
-    # Définir les limites de l'axe
+    # Set the axis limits
     ax_params.set_xlim(0, ema_duration_global)
     ax_params.set_ylim(-4.1, 4.1)
-    ax_params.set_xlabel("Temps (s)")
-    ax_params.set_ylabel("Paramètres EMA normalisés")
+    ax_params.set_xlabel("Time (s)")
+    ax_params.set_ylabel("Normalized EMA parameters")
     ax_params.grid(True, alpha=0.3)
 
     slider = Slider(ax=ax_slider,
-                    label='Fenêtre',
+                    label='Window',
                     valmin=0,
                     valmax=max(0, n_timepoints - window_size),
                     valinit=current_start,
                     valstep=max(1, window_size // 10),
                     color='orange')
                     
-    # Coordonnées x fixes pour captions, juste à droite du cadre MRI
-    x_right = 1.05  # en coordonnées axes (1.0 = bord droit)
-    y_positions = np.linspace(1, 0, n_sensors)  # coordonnées normalisées de haut (1) vers bas (0)
+    # Fixed x coordinates for captions, just to the right of the MRI frame
+    x_right = 1.05  # in axes coordinates (1.0 = right edge)
+    y_positions = np.linspace(1, 0, n_sensors)  # normalized coordinates from top (1) to bottom (0)
 
     for i, name in enumerate(sensor_names):
         ax_mri.text(
-            x_right,                  # légèrement à droite du cadre
+            x_right,                  # slightly to the right of the frame
             y_positions[i],
             name,
-            transform=ax_mri.transAxes,  # coordonnées relatives à l'axe MRI
+            transform=ax_mri.transAxes,  # coordinates relative to the MRI axis
             fontsize=9,
             color=colors[i],
             ha='left',
@@ -512,7 +512,7 @@ def plot_3d_with_projection_slider(ema_data,
             frame_index = min(window_start + window_size // 2, n_timepoints - 1)
             try:
                 frame = mri_video.get_data(frame_index)
-                # si frame est RGB → on le garde tel quel
+                # if frame is RGB → keep it as is
                 if frame.ndim == 3 and frame.shape[2] == 3:
                     mri_img.set_data(frame)
                 else:
@@ -525,7 +525,7 @@ def plot_3d_with_projection_slider(ema_data,
             frame_index = min(window_start + window_size // 2, n_timepoints - 1)
             try:
                 frame_model = model_video.get_data(frame_index)
-                # si frame est RGB → on le garde tel quel
+                # if frame is RGB → keep it as is
                 if frame_model.ndim == 3 and frame_model.shape[2] == 3:
                     model_img.set_data(frame_model)
                 else:
@@ -534,11 +534,11 @@ def plot_3d_with_projection_slider(ema_data,
                 pass
 
 
-        # Paramètres / indicateurs temporels (remplace l'indicateur audio)
+        # Parameters / temporal indicators (replaces the audio indicator)
         center_sample = window_start + window_size // 2
         center_time = center_sample / ema_sample_rate
 
-        # ligne verticale sur la piste paramètres
+        # vertical line on the parameter track
         if current_time_line is None:
             current_time_line = ax_params.axvline(center_time, color='red', linewidth=2, zorder=10)
         else:
@@ -556,7 +556,7 @@ def plot_3d_with_projection_slider(ema_data,
                                             alpha=0.25, color='orange', zorder=5)
 
         
-        # recentrer la vue paramètres si nécessaire (comportement identique à l'audio d'origine)
+        # recenter the parameter view if necessary (behavior identical to the original audio)
         view_margin = 0.5
         ax_params.set_xlim(max(0, center_time - view_margin),
                      min(ema_duration_global, center_time + view_margin + (window_size / ema_sample_rate)))
@@ -571,24 +571,24 @@ def zero_phase_lowpass_filter(data, cutoff_freq=8.0, sample_rate=100.0, order=4)
     b, a = signal.butter(order, cutoff_freq / (sample_rate / 2), btype='low')
     return signal.filtfilt(b, a, data, axis=-1)
 # ================================================================
-# Exemple d’utilisation :
+# Usage example:
 # ================================================================
 
-# Exemple d'utilisation
+# Usage example
 if __name__ == "__main__":
     import sys
     import argparse
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from common.usc import outputs_dir, usc_dir
 
-    _p = argparse.ArgumentParser(description="Vue 3D EMA + IRM + modèle VLAM (matplotlib interactif).")
+    _p = argparse.ArgumentParser(description="EMA 3D view + MRI + VLAM model (interactive matplotlib).")
     _p.add_argument("--usc-timit-root", default=None)
     _p.add_argument("--speaker", default="F1")
     _p.add_argument("--outputs-dir", default=None)
-    _p.add_argument("--fname", default="106_110", help="Suffixe des fichiers (ex. 106_110)")
+    _p.add_argument("--fname", default="106_110", help="File suffix (e.g. 106_110)")
     _a, _ = _p.parse_known_args()
 
-    # 🔧 Chemins des fichiers
+    # 🔧 File paths
     fname = _a.fname
     _VID = outputs_dir(_a.outputs_dir) / "video" / f"{_a.speaker}ctw"
     # EMA_FILE_PATH = _VID / f"ESTIM/usctimit_ema_f1_{fname}.npy"
@@ -598,46 +598,46 @@ if __name__ == "__main__":
     # VIDEO_FILE_PATH = outputs_dir(_a.outputs_dir) / f"video/F1/EMAfig/usctimit_ema_f1_{fname}_slow.mp4"
 
     VIDEO_FILE_PATH = _VID / "EMA2IRMdtwSuperpose" / f"usctimit_ema_f1_{fname}_overlay.mp4"
-    # Passer par la transformation VLAMvidmaker.py (sortie synth/Maeda)
+    # Go through the VLAMvidmaker.py transformation (synth/Maeda output)
     MODEL_FILE_PATH = Path(__file__).resolve().parents[1] / "synth" / "Maeda" / "vlm_output.avi"
 
-    # Lecture des données EMA
+    # Read the EMA data
     if FULL:
         ema_data_brut, n_frames = read_ema_npy_or_mat_full(EMA_FILE_PATH)
     else:
         ema_data_brut, n_frames = read_ema_npy_or_mat(EMA_FILE_PATH)
     
-    # Enregistrement des données modifiées avec chemin complet
+    # Save the modified data with full path
     # output_path = os.path.join("P:/Pythoncode/SPARC/Speech-Articulatory-Coding-main/Maeda", 'essai.npy')
     # np.save(output_path, ema_data_brut.T)
 
     # print(f"Shape data EMA = {ema_data.shape}")
     ema_data = zero_phase_lowpass_filter(ema_data_brut)
 
-    # Lecture de la video
-    print("\nChargement de la video...")
+    # Read the video
+    print("\nLoading video...")
     vid = load_mri_video(VIDEO_FILE_PATH)
-    print("Nombre de trames video :", vid.count_frames())
+    print("Number of video frames:", vid.count_frames())
 
-    # Lecture de la video du modèle
-    print("\nChargement de la video du modèle...")
+    # Read the model video
+    print("\nLoading model video...")
     vidmodel = load_mri_video(MODEL_FILE_PATH)
-    print("Nombre de trames modèle :", vidmodel.count_frames())
+    print("Number of model frames:", vidmodel.count_frames())
 
-    # Lecture du fichier trans 
+    # Read the trans file 
     # trans = read_trans_file(TRANS_FILE_PATH)
-    # --- Chargement des étiquettes phonétiques ---
+    # --- Loading phonetic labels ---
     if os.path.exists(TRANS_FILE_PATH):
         phoneme_labels = extract_phoneme_labels_per_frame(TRANS_FILE_PATH, n_frames, SRATE)
     else:
-        print(f"⚠️ Pas de .trans trouvé pour {new_filename}")
+        print(f"⚠️ No .trans found for {new_filename}")
         phoneme_labels = [''] * n_frames
 
 
-    # Vérifier la cohérence entre les données et les noms de capteurs
+    # Check consistency between the data and the sensor names
     n_sensors_data = ema_data.shape[0]
     if n_sensors_data != len(SENSOR_NAMES):
-        print(f"Attention: {n_sensors_data} capteurs dans les données mais {len(SENSOR_NAMES)} noms fournis")
+        print(f"Warning: {n_sensors_data} sensors in the data but {len(SENSOR_NAMES)} names provided")
         if n_sensors_data < len(SENSOR_NAMES):
             sensor_names_adj = SENSOR_NAMES[:n_sensors_data]
         else:
@@ -645,11 +645,11 @@ if __name__ == "__main__":
     else:
         sensor_names_adj = SENSOR_NAMES
 
-    # Utiliser la fréquence d'échantillonnage EMA (100Hz) pour la synchronisation
-    print(f"\nCréation de la visualisation interactive...")
-    print(f"Données EMA: {ema_data.shape[1]} échantillons à {SRATE}Hz")
+    # Use the EMA sampling rate (100Hz) for synchronization
+    print(f"\nCreating the interactive visualization...")
+    print(f"EMA data: {ema_data.shape[1]} samples at {SRATE}Hz")
 
-    # Créer la visualisation interactive
+    # Create the interactive visualization
     fig, slider = plot_3d_with_projection_slider(
         ema_data,
         ema_sample_rate=SRATE,

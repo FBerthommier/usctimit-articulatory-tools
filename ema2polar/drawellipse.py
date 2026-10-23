@@ -7,14 +7,14 @@ clicked_points = []
 def draw_ellipse_from_three_points_direct(p1, p2, p3, theta):
 
      # lg = len(theta) - 1
-    # nb = 2  # dimension du plan (x, y)
+    # nb = 2  # dimension of the plane (x, y)
 
-    # cx1 = np.random.rand(nb, 3) # a definir à partir de p1, p2, p3
+    # cx1 = np.random.rand(nb, 3) # to be defined from p1, p2, p3
     cx1=np.zeros((2, 3))
     cx1[:,0] = p1
     cx1[:,1] = p2
     cx1[:,2] = p3
-    # Méthode directe
+    # Direct method
     dc1 = ((cx1[0, 0] + cx1[0, 2]) - 2 * cx1[0, 1]) / 3
     dc2 = ((cx1[1, 0] + cx1[1, 2]) - 2 * cx1[1, 1]) / 3
     ds1 = 2 * np.sin(np.pi / 3) * (cx1[0, 0] - cx1[0, 2]) / 3
@@ -29,9 +29,9 @@ def draw_ellipse_from_three_points_direct(p1, p2, p3, theta):
 
     return SD4
 
-    # Affichage
-    # plt.plot(SD4[0, :], SD4[1, :], 'r-', label="Méthode directe")
-    # plt.plot(cx1[0, :], cx1[1, :], 'ko', label="Points initiaux")
+    # Display
+    # plt.plot(SD4[0, :], SD4[1, :], 'r-', label="Direct method")
+    # plt.plot(cx1[0, :], cx1[1, :], 'ko', label="Initial points")
     # plt.plot(cx1[0, 0], cx1[1, 0], 'k+')
 
     # plt.axis('square')
@@ -39,7 +39,7 @@ def draw_ellipse_from_three_points_direct(p1, p2, p3, theta):
     # plt.ylim(-0.5, 1.5)
     # plt.xlabel('Cx1')
     # plt.ylabel('Cx2')
-    # plt.title('Ellipse passant par 3 points aléatoires')
+    # plt.title('Ellipse passing through 3 random points')
     # plt.legend()
     # plt.show()
     # plt.clf()
@@ -76,7 +76,7 @@ def r2_to_complex_transform(p1, p2, p3):
     return transform
 
 def triangle_orientation(p1, p2, p3):
-    """Retourne un scalaire >0 si CCW, <0 si CW"""
+    """Returns a scalar >0 if CCW, <0 if CW"""
     mat = np.array([
         [p1[0], p1[1], 1],
         [p2[0], p2[1], 1],
@@ -95,23 +95,23 @@ def r2_to_complex_transform_direct(p1, p2, p3):
     cx1r[:,0] = x1 - h, y1 - k
     cx1r[:,1] = x2 - h, y2 - k
     cx1r[:,2] = x3 - h, y3 - k
-    
-    # 2. Vérifier si les points sont CCW
+
+    # 2. Check whether the points are CCW
     ori = triangle_orientation(cx1r[:,0], cx1r[:,1], cx1r[:,2])
     if ori < 0:
-    # Inverser l’ordre cela n'impacte que le sens de rotation de transform
+    # Reverse the order; this only impacts the rotation direction of transform
         cx1r = cx1r[:, [0, 2, 1]]
- 
-    # Mise à l'échelle
+
+    # Scaling
     M = np.sqrt(2/3) * cx1r
 
-    # SVD : M = U @ S @ Vh  (où Vh = V.T)
-    Ur, S, Vh = svd(M)  # S est un vecteur (valeurs singulières)
+    # SVD: M = U @ S @ Vh  (where Vh = V.T)
+    Ur, S, Vh = svd(M)  # S is a vector (singular values)
 
-    # On forme la matrice diagonale des valeurs singulières
+    # Build the diagonal matrix of singular values
     Dr = np.diag(S)
 
-    # Pseudoinverse de Dr puis multiplication par Ur.T
+    # Pseudoinverse of Dr then multiplication by Ur.T
     iM = pinv(Dr) @ Ur.T
 
     icx1r = iM @ cx1r
@@ -119,37 +119,37 @@ def r2_to_complex_transform_direct(p1, p2, p3):
     arot = (np.pi / 3) - phi1
     R = np.array([[np.cos(arot), -np.sin(arot)],
                [np.sin(arot),  np.cos(arot)]])
-          
+
     def transform(x, y):
         X = x - h
         Y = y - k
-        real, imag = R @ iM @ np.array([X, Y])  # 
+        real, imag = R @ iM @ np.array([X, Y])  #
         return complex(real, imag)
 
     return transform, ori
-    
+
 def r2_to_unit_circle_affine(p1, p2, p3):
     """
-    Crée une transformation affine complexe envoyant trois points du plan réel
-    sur trois points du cercle unité à des phases données.
+    Create a complex affine transformation mapping three points of the real plane
+    onto three points of the unit circle at given phases.
     """
 
-    # Points réels en entrée
+    # Real input points
     z1_r = complex(*p1)
     z2_r = complex(*p2)
     z3_r = complex(*p3)
 
-    # Cibles sur le cercle unité
+    # Targets on the unit circle
     z1_c = np.exp(1j * np.pi / 3)
     z2_c = np.exp(1j * np.pi)
     z3_c = np.exp(1j * 5 * np.pi / 3)
 
-    # Résoudre le système affine : trouver A et B tels que :
+    # Solve the affine system: find A and B such that:
     # A * z1_r + B = z1_c
     # A * z2_r + B = z2_c
     # A * z3_r + B = z3_c
 
-    # Matrice et second membre
+    # Matrix and right-hand side
     M = np.array([
         [z1_r, 1],
         [z2_r, 1],
@@ -158,7 +158,7 @@ def r2_to_unit_circle_affine(p1, p2, p3):
 
     b = np.array([z1_c, z2_c, z3_c], dtype=complex)
 
-    # Résolution du système
+    # Solve the system
     A, B = np.linalg.lstsq(M, b, rcond=None)[0]
 
     def transform(x, y):
@@ -166,7 +166,7 @@ def r2_to_unit_circle_affine(p1, p2, p3):
         return A * z + B
 
     return transform
-    
+
 def draw_ellipse_from_three_points(p1, p2, p3):
     x1, y1 = p1
     x2, y2 = p2
@@ -181,7 +181,7 @@ def draw_ellipse_from_three_points(p1, p2, p3):
     a = np.sqrt(a2)
     b2 = (4 / 3) * (U1**2 + V1**2 - (1 / 4) * a2)
     if b2 <= 0:
-        print("Ellipse non définie : b² <= 0")
+        print("Undefined ellipse: b² <= 0")
         return
     b = np.sqrt(b2)
 
@@ -190,7 +190,7 @@ def draw_ellipse_from_three_points(p1, p2, p3):
     sin_alpha = (V1 * (a / 2) - U1 * (b * np.sqrt(3) / 2)) / denom
 
     R = np.array([[cos_alpha, -sin_alpha], [sin_alpha, cos_alpha]])
- 
+
     theta = np.linspace(0, 2 * np.pi, 200)
     x_unit = np.cos(theta)
     y_unit = np.sin(theta)
@@ -234,7 +234,7 @@ p1 = (np.random.rand(), np.random.rand())
 p2 = (np.random.rand(), np.random.rand())
 p3 = (np.random.rand(), np.random.rand())
 
-# Generate transformation function - différentes versions
+# Generate transformation function - different versions
 transform, ori = r2_to_complex_transform_direct(p1, p2, p3)
 # transform = r2_to_unit_circle_affine(p1, p2, p3)
 
@@ -262,7 +262,7 @@ pts = [p1, p2, p3]
 x_vals = [p[0] for p in pts]
 y_vals = [p[1] for p in pts]
 
-# Couleurs associées
+# Associated colors
 colors = ['red', 'green', 'blue']
 plt.scatter(x_vals, y_vals, c=colors, s=60, alpha=0.6)
 
@@ -286,7 +286,7 @@ for k1 in range(angles.shape[0]):
     plt.plot(angles[k1], magnitudes[k1], marker='.', color=SDcol[k1,:], markersize=8)
 
 
-# Transformation des points originaux
+# Transform the original points
 points_orig = [p1, p2, p3]
 z_points_orig = np.array([transform(x, y) for x, y in points_orig])
 magnitudes_orig = np.abs(z_points_orig)
@@ -307,7 +307,7 @@ plt.show()
 # def onclick(event):
     # if event.inaxes:
         # x, y = event.xdata, event.ydata
-        # print(f"Point cliqué : ({x:.2f}, {y:.2f})")
+        # print(f"Clicked point: ({x:.2f}, {y:.2f})")
         # clicked_points.append((x, y))
         # ax.plot(x, y, 'ro')
         # plt.draw()
@@ -315,16 +315,16 @@ plt.show()
             # p1, p2, p3 = clicked_points[-3:]
             # draw_ellipse_from_three_points(p1, p2, p3, ax)
             # draw_ellipse_from_three_points_direct(p1, p2, p3, ax)
- 
 
-# # Exemple : on affiche une courbe de fond pour cliquer dessus
+
+# # Example: we display a background curve to click on
 # fig, ax = plt.subplots(subplot_kw={'aspect': 'equal', 'xlim': (-1, 1), 'ylim': (-1, 1)})
 # # x_curve = np.linspace(-3, 3, 100)
 # # y_curve = np.sin(x_curve)
-# # ax.plot(x_curve, y_curve, label="Courbe de fond")
-# ax.set_title("Cliquez 3 points pour tracer une ellipse")
+# # ax.plot(x_curve, y_curve, label="Background curve")
+# ax.set_title("Click 3 points to draw an ellipse")
 # cid = fig.canvas.mpl_connect('button_press_event', onclick)
 # plt.grid(True)
 # plt.show()
 
-# print("Points cliqués :", clicked_points)
+# print("Clicked points:", clicked_points)

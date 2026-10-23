@@ -18,11 +18,11 @@ def read_ema_file(filepath, num_channels=22):
         byte_data = f.read()
     header_end = byte_data.find(b'EST_Header_End\n')
     if header_end == -1:
-        raise ValueError("En-tête EST non trouvé")
+        raise ValueError("EST header not found")
     byte_data = byte_data[header_end + len(b'EST_Header_End\n'):]
     total_values = len(byte_data) // 4
     if total_values % num_channels != 0:
-        raise ValueError("Dimensions incompatibles avec le nombre de canaux")
+        raise ValueError("Dimensions incompatible with the number of channels")
     data = struct.unpack('<' + 'f' * total_values, byte_data)
     return np.array(data, dtype=np.float32).reshape((-1, num_channels))
 
@@ -40,7 +40,7 @@ def draw_ellipse_from_three_points_direct(p1, p2, p3, theta):
         SD4[k1, :] = [d1, d2]
     return SD4
 
-# Accumulateurs
+# Accumulators
 accum = {
     'HPRO_vs_VLA': ([], []),
     'TTCL_vs_JAW': ([], []),
@@ -48,13 +48,13 @@ accum = {
     'TDCLx_vs_TDCLy': ([], [])
 }
 
-# Lecture des fichiers
-# NB : corpus MOCHA (fsew0, format EST 22 canaux) — NON inclus dans le dépôt
-# (hors périmètre USC-TIMIT). Indiquer le dossier via --mocha-dir.
+# Read the files
+# NB: MOCHA corpus (fsew0, EST 22-channel format) — NOT included in the repository
+# (outside the USC-TIMIT scope). Provide the folder via --mocha-dir.
 import argparse
 
-_p = argparse.ArgumentParser(description="Nuages EMA MOCHA + sélection de triplets de clics (ellipses).")
-_p.add_argument("--mocha-dir", default="MOCHA", help="Dossier contenant fsew0_*.ema")
+_p = argparse.ArgumentParser(description="MOCHA EMA scatter plots + click triplet selection (ellipses).")
+_p.add_argument("--mocha-dir", default="MOCHA", help="Folder containing fsew0_*.ema")
 _p.add_argument("--n-max", type=int, default=101)
 _a, _ = _p.parse_known_args()
 
@@ -78,14 +78,14 @@ for i in range(1, _a.n_max):
         TBx = data[:, channel_names.index('tb_x')]
         TBy = data[:, channel_names.index('tb_y')]
 
-        # Empiler les 6 dimensions dans une matrice (N, 6)
+        # Stack the 6 dimensions into a matrix (N, 6)
         # X = np.column_stack((TTx, TTy, TBx, TBy, TDx, TDy))
 
-        # # Centrer et réduire les données (important pour la PCA)
+        # # Center and scale the data (important for PCA)
         # scaler = StandardScaler()
         # X_scaled = scaler.fit_transform(X)
 
-        # # Appliquer la PCA
+        # # Apply PCA
         # pca = PCA(n_components=3)
         # X_pca = pca.fit_transform(X_scaled)
 
@@ -94,17 +94,17 @@ for i in range(1, _a.n_max):
         # PC2 = X_pca[:, 1]
         # PC3 = X_pca[:, 2]
 
-        # Affichage ou analyse
-        # print("Variance expliquée par les 3 premières composantes :", pca.explained_variance_ratio_)
+        # Display or analysis
+        # print("Variance explained by the first 3 components:", pca.explained_variance_ratio_)
 
-        # Etape de transformation des données
+        # Data transformation step
         # VLA = ULy - LLy
         VLA = np.sqrt(ULx**2 - LLx**2 + ULy**2 + LLy**2)
         HPRO = (ULx + LLx) / 2
         TTCL = TTy - LIy
         # TBCL_cos = TBx / np.sqrt(TBx**2 + TBy**2 + 1e-8)
         # TDCL_cos = TDx / np.sqrt(TDx**2 + TDy**2 + 1e-8)
- 
+
         JAW = LIy
 
         accum['HPRO_vs_VLA'][0].extend(HPRO)
@@ -117,9 +117,9 @@ for i in range(1, _a.n_max):
         accum['TDCLx_vs_TDCLy'][1].extend(TDy)
 
     except Exception as e:
-        print(f"Erreur avec {filename} : {e}")
+        print(f"Error with {filename}: {e}")
 
-# --- Affichage avec clics et ellipses ---
+# --- Display with clicks and ellipses ---
 fig, axes = plt.subplots(2, 2, figsize=(8, 12))
 titles = {
     'HPRO_vs_VLA': 'HPRO vs VLA',
@@ -139,7 +139,7 @@ for ax, (key, (x, y)) in zip(axes, accum.items()):
 
 plt.tight_layout()
 
-# Interactivité : clics pour dessiner des ellipses
+# Interactivity: clicks to draw ellipses
 clicked_points = []
 current_axis_index = 0
 
@@ -147,7 +147,7 @@ def onclick(event):
     global clicked_points, current_axis_index
 
     if current_axis_index >= len(axes):
-        return  # terminé
+        return  # done
 
     ax = axes[current_axis_index]
     if event.inaxes != ax:
@@ -174,7 +174,7 @@ def onclick(event):
         current_axis_index += 1
 
         if current_axis_index >= len(axes):
-            print("✅ Toutes les ellipses ont été dessinées.")
+            print("✅ All ellipses have been drawn.")
             fig.canvas.mpl_disconnect(cid)
 
 cid = fig.canvas.mpl_connect('button_press_event', onclick)

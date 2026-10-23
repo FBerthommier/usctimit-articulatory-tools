@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
-"""Démo (c) — Réalignement (warping) d'une vidéo IRM sur l'audio EMA de référence.
+"""Demo (c) — Time warping of an MRI video onto the reference EMA audio.
 
-Mode autonome (par défaut) : utilise les fichiers de tests/ — la vidéo IRM
-*avec audio* de la phrase f1_001_005 est warpée temporellement (DTW sur les
-MFCC avec renforcement des silences, warping OpenCV — cf.
-ema2polar/wrapvideo.py, ex-wrapvideo9.py) pour suivre l'audio de la session
-EMA de la même phrase.
+Standalone mode (default): uses the files in tests/ — the MRI video
+*with audio* of sentence f1_001_005 is time-warped (DTW on the
+MFCC with silence reinforcement, OpenCV warping — cf.
+ema2polar/wrapvideo.py, ex-wrapvideo9.py) to follow the audio of the EMA
+session of the same sentence.
 
-Sorties (outputs/demo_c/) : vidéo warpée `.avi` (audio EMA en piste) +
+Outputs (outputs/demo_c/): warped `.avi` video (EMA audio as track) +
 diagnostics (dtw_matrix.png, time_mapping.png, silence_masks_comparison.png).
 
-Pipeline complet (base USC-TIMIT requise) :
+Full pipeline (USC-TIMIT corpus required):
     python realign/batch_ctw2video.py --speaker F1 --usc-timit-root ...
     python realign/apply_dtw_video.py  --stem usctimit_mri_f1_011_015
 """
@@ -29,7 +29,7 @@ SCRIPT = REPO / "ema2polar" / "wrapvideo.py"
 
 def main():
     if not VIDEO.exists() or not REF_AUDIO.exists():
-        sys.exit(f"Entrées manquantes : {VIDEO} / {REF_AUDIO}")
+        sys.exit(f"Missing inputs: {VIDEO} / {REF_AUDIO}")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     cmd = [
@@ -40,13 +40,13 @@ def main():
         "--no-open",
     ]
     print("[demo_c]", " ".join(cmd))
-    # cwd=OUT_DIR : les PNG de diagnostic (dtw_matrix, time_mapping...) y sont écrits
+    # cwd=OUT_DIR: the diagnostic PNGs (dtw_matrix, time_mapping...) are written there
     ret = subprocess.call(cmd, cwd=OUT_DIR)
     if ret != 0:
         sys.exit(ret)
 
-    print(f"[demo_c] vidéo warpée : {OUT_VIDEO if OUT_VIDEO.exists() else OUT_DIR}")
-    print("[demo_c] pour le pipeline complet (base USC-TIMIT), voir l'en-tête de ce script.")
+    print(f"[demo_c] warped video: {OUT_VIDEO if OUT_VIDEO.exists() else OUT_DIR}")
+    print("[demo_c] for the full pipeline (USC-TIMIT corpus), see the header of this script.")
 
 
 if __name__ == "__main__":

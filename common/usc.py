@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
-"""Constantes et résolution de chemins partagées pour usctimit-articulatory-tools.
+"""Shared constants and path resolution for usctimit-articulatory-tools.
 
-Centralise :
-  - la racine de la base USC-TIMIT (CLI > variable d'env ``USCTIMIT_ROOT`` >
-    ``<dépôt>/USC-TIMIT/OneDrive_1_16-06-2025``) ;
-  - le chemin de ffmpeg (CLI > ``FFMPEG_PATH`` > PATH) ;
-  - le répertoire de sortie (CLI > ``OUTPUTS_DIR`` > ``<dépôt>/outputs``) ;
-  - les constantes EMA dupliquées entre scripts : capteurs USC-TIMIT,
-    canaux SPARC (12), sélection 9 paramètres (TTx..LA), fréquences
-    d'échantillonnage (EMA .mat 200 Hz natif, SPARC 50 Hz, vidéo MRI 25 Hz).
+Centralizes:
+  - the root of the USC-TIMIT corpus (CLI > ``USCTIMIT_ROOT`` env variable >
+    ``<repo>/USC-TIMIT/OneDrive_1_16-06-2025``) ;
+  - the ffmpeg path (CLI > ``FFMPEG_PATH`` > PATH) ;
+  - the output directory (CLI > ``OUTPUTS_DIR`` > ``<repo>/outputs``) ;
+  - the EMA constants duplicated across scripts: USC-TIMIT sensors,
+    SPARC channels (12), 9-parameter selection (TTx..LA), sampling
+    frequencies (native EMA .mat 200 Hz, SPARC 50 Hz, MRI video 25 Hz).
 """
 from __future__ import annotations
 
@@ -20,45 +20,45 @@ from pathlib import Path
 import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SPARC_PKG_DIR = REPO_ROOT / "sparc"          # dossier contenant le package ``sparc``
+SPARC_PKG_DIR = REPO_ROOT / "sparc"          # folder containing the ``sparc`` package
 DEFAULT_USC_ROOT = REPO_ROOT / "USC-TIMIT" / "OneDrive_1_16-06-2025"
 
 # ------------------------------------------------------------------
-# Constantes EMA / fréquences
+# EMA constants / frequencies
 # ------------------------------------------------------------------
 
-# Capteurs du .mat USC-TIMIT (ordre de la structure EMA), chaque capteur (N, 2) -> 12 canaux bruts
+# Sensors of the USC-TIMIT .mat (EMA structure order), each sensor (N, 2) -> 12 raw channels
 USC_EMA_SENSORS = ["TT", "TD", "TB", "JAW", "UL", "LL"]
 
-# Canaux EMA estimés par SPARC (ordre de sortie du modèle, 50 Hz)
+# EMA channels estimated by SPARC (model output order, 50 Hz)
 SPARC_EMA_CHANNELS_12 = ["TDX", "TDY", "TBX", "TBY", "TTX", "TTY",
                          "LIX", "LIY", "ULX", "ULY", "LLX", "LLY"]
 
-# Sélection 9 paramètres dérivés des 12 canaux (cf. view3d/View3DMRIema.py)
+# 9-parameter selection derived from the 12 channels (cf. view3d/View3DMRIema.py)
 EMA_CHANNELS_9 = ["TTx", "TTy", "TDx", "TDy", "TBx", "TBy", "JAW", "LP", "LA"]
-#   JAW = norme(JAWx, JAWy) ; LP = (ULx + LLx) / 2 ; LA = ||UL - LL||
+#   JAW = norm(JAWx, JAWy) ; LP = (ULx + LLx) / 2 ; LA = ||UL - LL||
 
-FS_EMA_USC = 100.08   # Hz, fréquence native des .mat USC-TIMIT (SRATE lu dans chaque fichier)
-FS_EMA_SPARC = 50.0   # Hz, sortie SPARC (features articulatoires)
-FS_VIDEO_MRI = 25.0   # Hz, vidéos IRM avi_25Hz
+FS_EMA_USC = 100.08   # Hz, native frequency of the USC-TIMIT .mat files (SRATE read from each file)
+FS_EMA_SPARC = 50.0   # Hz, SPARC output (articulatory features)
+FS_VIDEO_MRI = 25.0   # Hz, MRI videos avi_25Hz
 
 
 def ema12_to_9(data12: np.ndarray) -> np.ndarray:
-    """Réduit 12 canaux SPARC/USC vers les 9 paramètres EMA_CHANNELS_9.
+    """Reduce 12 SPARC/USC channels to the 9 EMA_CHANNELS_9 parameters.
 
-    data12 : array (12, n) ordonné comme SPARC_EMA_CHANNELS_12
+    data12 : array (12, n) ordered as SPARC_EMA_CHANNELS_12
     (TDX, TDY, TBX, TBY, TTX, TTY, LIX, LIY, ULX, ULY, LLX, LLY).
-    Retourne (9, n) : TTx, TTy, TDx, TDy, TBx, TBy, JAW, LP, LA.
+    Returns (9, n): TTx, TTy, TDx, TDy, TBx, TBy, JAW, LP, LA.
     """
     TDX, TDY, TBX, TBY, TTX, TTY, LIX, LIY, ULX, ULY, LLX, LLY = data12
-    JAW = np.sqrt(LIX**2 + LIY**2)                      # ouverture mâchoire
-    LP = (ULX + LLX) / 2                                # protrusion labiale
-    LA = np.sqrt((ULX - LLX)**2 + (ULY - LLY)**2)       # ouverture labiale
+    JAW = np.sqrt(LIX**2 + LIY**2)                      # jaw opening
+    LP = (ULX + LLX) / 2                                # lip protrusion
+    LA = np.sqrt((ULX - LLX)**2 + (ULY - LLY)**2)       # lip aperture
     return np.vstack([TTX, TTY, TDX, TDY, TBX, TBY, JAW, LP, LA])
 
 
 def lip_params(UL: np.ndarray, LL: np.ndarray):
-    """LP / LA depuis les capteurs lèvres (N, 2) d'un .mat USC-TIMIT."""
+    """LP / LA from the lip sensors (N, 2) of a USC-TIMIT .mat."""
     ULx, ULy = UL[:, 0], UL[:, 1]
     LLx, LLy = LL[:, 0], LL[:, 1]
     LP = (ULx + LLx) / 2
@@ -67,12 +67,12 @@ def lip_params(UL: np.ndarray, LL: np.ndarray):
 
 
 # ------------------------------------------------------------------
-# Résolution de chemins (CLI > variable d'environnement > défaut)
+# Path resolution (CLI > environment variable > default)
 # ------------------------------------------------------------------
 
 
 def usc_timit_root(cli_value=None) -> Path:
-    """Racine de la base USC-TIMIT décompressée."""
+    """Root of the extracted USC-TIMIT corpus."""
     if cli_value:
         return Path(cli_value)
     env = os.environ.get("USCTIMIT_ROOT")
@@ -82,7 +82,7 @@ def usc_timit_root(cli_value=None) -> Path:
 
 
 _USC_SUBDIRS = {
-    # clé        sous-dossier (relatif à <root>/{EMA,MRI}/Data/<speaker>)
+    # key        subfolder (relative to <root>/{EMA,MRI}/Data/<speaker>)
     "ema_wav": ("EMA", "wav"),
     "mat": ("EMA", "mat"),
     "trans": ("EMA", "trans"),
@@ -95,7 +95,7 @@ _USC_SUBDIRS = {
 
 
 def usc_dir(kind: str, speaker: str = "F1", root=None, cli_root=None) -> Path:
-    """Sous-dossier standard de la base USC-TIMIT.
+    """Standard subfolder of the USC-TIMIT corpus.
 
     kind : ema_wav | mat | trans | mri_wav | mri_wav2 | mri_trans |
            mri_avi | mri_avi_audio
@@ -103,13 +103,13 @@ def usc_dir(kind: str, speaker: str = "F1", root=None, cli_root=None) -> Path:
     try:
         modality, sub = _USC_SUBDIRS[kind]
     except KeyError:
-        raise ValueError(f"kind inconnu : {kind!r} (attendu : {sorted(_USC_SUBDIRS)})")
+        raise ValueError(f"unknown kind: {kind!r} (expected: {sorted(_USC_SUBDIRS)})")
     base = root if root is not None else usc_timit_root(cli_root)
     return Path(base) / modality / "Data" / speaker / sub
 
 
 def linear_model_path(cli_value=None) -> Path:
-    """Modèle linéaire d'inversion SPARC (wavlm_large-9_cut-10_mngu_linear.pkl)."""
+    """SPARC linear inversion model (wavlm_large-9_cut-10_mngu_linear.pkl)."""
     if cli_value:
         return Path(cli_value)
     env = os.environ.get("SPARC_LINEAR_MODEL")
@@ -119,7 +119,7 @@ def linear_model_path(cli_value=None) -> Path:
 
 
 def find_ffmpeg(cli_value=None) -> str:
-    """Chemin de l'exécutable ffmpeg (CLI > FFMPEG_PATH > PATH)."""
+    """Path to the ffmpeg executable (CLI > FFMPEG_PATH > PATH)."""
     if cli_value:
         return str(Path(cli_value))
     env = os.environ.get("FFMPEG_PATH")
@@ -129,13 +129,13 @@ def find_ffmpeg(cli_value=None) -> str:
     if found:
         return found
     raise FileNotFoundError(
-        "ffmpeg introuvable : installez-le, ajoutez-le au PATH, ou définissez "
+        "ffmpeg not found: install it, add it to the PATH, or set "
         "FFMPEG_PATH / --ffmpeg."
     )
 
 
 def outputs_dir(cli_value=None) -> Path:
-    """Répertoire de sortie des pipelines (gitignoré)."""
+    """Output directory of the pipelines (gitignored)."""
     if cli_value:
         return Path(cli_value)
     env = os.environ.get("OUTPUTS_DIR")
@@ -145,7 +145,7 @@ def outputs_dir(cli_value=None) -> Path:
 
 
 def add_repo_to_path() -> None:
-    """Rend importables le package ``sparc`` (vendorisé) et ``common``."""
+    """Make the ``sparc`` package (vendored) and ``common`` importable."""
     for p in (str(SPARC_PKG_DIR), str(REPO_ROOT)):
         if p not in sys.path:
             sys.path.insert(0, p)

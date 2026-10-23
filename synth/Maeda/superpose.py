@@ -7,16 +7,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from common.usc import find_ffmpeg, usc_dir
 
 _p = argparse.ArgumentParser(
-    description="Superposition ffmpeg de la vidéo modèle EMA (demi-taille, transparente) sur la vidéo IRM.")
+    description="FFmpeg overlay of the EMA model video (half-size, transparent) onto the MRI video.")
 _p.add_argument("--usc-timit-root", default=None)
 _p.add_argument("--speaker", default="F1")
-_p.add_argument("--fname", default="016_020", help="Suffixe du fichier IRM (ex. 016_020)")
+_p.add_argument("--fname", default="016_020", help="Suffix of the MRI file (e.g. 016_020)")
 _p.add_argument("--ema-video", default=None,
-                help="Vidéo modèle EMA (défaut : synth/Maeda/vlm_output_25fps_dubbed.mp4)")
+                help="EMA model video (default: synth/Maeda/vlm_output_25fps_dubbed.mp4)")
 _a, _ = _p.parse_known_args()
 
 # ------------------------------
-# PARAMÈTRES
+# PARAMETERS
 # ------------------------------
 FFMPEG_EXE = find_ffmpeg()
 
@@ -31,19 +31,19 @@ OUT_VIDEO = EMA_VIDEO.with_name(f"overlay_transparent_halfsize_{fname}.mp4")
 
 
 # ------------------------------
-# SUPERPOSITION EMA demi-taille
+# HALF-SIZE EMA OVERLAY
 # ------------------------------
-print("Création de la superposition EMA demi-taille...")
+print("Creating the half-size EMA overlay...")
 
 filter_complex = (
-    # 1) Redimensionner MRI
+    # 1) Resize MRI
     "[1:v]fps=25,scale=-1:480[mri];"
     
-    # 2) Redimensionner EMA à la même hauteur, puis réduire d'un facteur 2
+    # 2) Resize EMA to the same height, then reduce by a factor of 2
     "[0:v]fps=25,scale=-1:480,scale=iw/2:ih/2,format=rgba,"
     "colorchannelmixer=aa=0.40[ema_small];"
     
-    # 3) Superposer EMA réduite sur MRI
+    # 3) Overlay the reduced EMA on the MRI
     "[mri][ema_small]overlay=0:0[v]"
 )
 
@@ -64,4 +64,4 @@ cmd = [
 
 subprocess.run(cmd, check=True)
 
-print(f"Vidéo créée : {OUT_VIDEO}")
+print(f"Video created: {OUT_VIDEO}")

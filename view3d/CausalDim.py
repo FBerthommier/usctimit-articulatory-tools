@@ -24,7 +24,7 @@ def interpolate_nans(data):
     return data
 
 def read_audio_waveform(audio_path):
-    """Lit un fichier WAV et retourne le signal normalisé + fréquence d’échantillonnage."""
+    """Reads a WAV file and returns the normalized signal + sampling rate."""
     sr, audio = wavfile.read(audio_path)
     if len(audio.shape) > 1:
         audio = audio[:, 0]
@@ -53,7 +53,7 @@ def read_ema_npy_or_mat(file_path):
                     arr = arr[:, None]
                 arr_list.append(arr[:, :2])
             data = np.hstack(arr_list)
-            print(f"→ {file_path.name}: {len(arr_list)} capteurs, shape={data.shape}")
+            print(f"→ {file_path.name}: {len(arr_list)} sensors, shape={data.shape}")
             return data
 
     elif file_path.suffix == ".mat":
@@ -73,32 +73,32 @@ def read_ema_npy_or_mat(file_path):
         data = np.hstack(arr_list)
         return interpolate_nans(data)
     else:
-        raise ValueError(f"Format non supporté : {file_path.suffix}")
+        raise ValueError(f"Unsupported format: {file_path.suffix}")
 
 def read_audio_waveform(audio_path):
     """
-    Lit un fichier audio et retourne les données et le taux d'échantillonnage
+    Reads an audio file and returns the data and the sampling rate
     """
     sr, audio = wavfile.read(audio_path)
     return audio, sr
 
 def extract_mfcc_features(audio_data, audio_sample_rate, target_fs=100, n_mfcc=12):
     """
-    Extrait les MFCCs et les rééchantillonne à la fréquence cible
+    Extracts the MFCCs and resamples them to the target frequency
     """
-    # Conversion en mono si nécessaire
+    # Convert to mono if necessary
     if len(audio_data.shape) > 1:
         audio_data = np.mean(audio_data, axis=1)
     
-    # Normalisation du signal audio
+    # Normalize the audio signal
     audio_data = audio_data.astype(np.float32)
     audio_data /= np.max(np.abs(audio_data))
     
-    # Paramètres pour l'extraction MFCC
-    hop_length = int(audio_sample_rate / target_fs)  # Pour obtenir ~100 Hz
-    n_fft = min(2048, len(audio_data))  # Taille de FFT adaptée
+    # Parameters for MFCC extraction
+    hop_length = int(audio_sample_rate / target_fs)  # To get ~100 Hz
+    n_fft = min(2048, len(audio_data))  # Suitable FFT size
     
-    # Extraction des MFCCs
+    # MFCC extraction
     mfccs = librosa.feature.mfcc(
         y=audio_data,
         sr=audio_sample_rate,
@@ -112,17 +112,17 @@ def extract_mfcc_features(audio_data, audio_sample_rate, target_fs=100, n_mfcc=1
 
 def align_mfcc_to_ema(mfccs, ema_length, original_hop_length, audio_sample_rate, target_fs=100):
     """
-    Aligne les MFCCs sur la longueur des données EMA
+    Aligns the MFCCs to the length of the EMA data
     """
     n_coeffs, n_frames = mfccs.shape
     
-    # Calcul du temps pour chaque frame MFCC
+    # Compute the time of each MFCC frame
     frame_times = np.arange(n_frames) * (original_hop_length / audio_sample_rate)
     
-    # Temps cible pour l'EMA
+    # Target times for the EMA
     target_times = np.linspace(0, frame_times[-1], ema_length)
     
-    # Interpolation de chaque coefficient MFCC
+    # Interpolate each MFCC coefficient
     mfcc_aligned = np.zeros((n_coeffs, ema_length))
     
     for i in range(n_coeffs):
@@ -132,39 +132,39 @@ def align_mfcc_to_ema(mfccs, ema_length, original_hop_length, audio_sample_rate,
                               fill_value=(mfccs[i, 0], mfccs[i, -1]))
         mfcc_aligned[i, :] = interpolator(target_times)
     
-    return mfcc_aligned.T  # Transposer pour avoir (ema_length, n_coeffs)
+    return mfcc_aligned.T  # Transpose to get (ema_length, n_coeffs)
 
 def complete_mfcc_extraction(audio_data, audio_sample_rate, ema_shape, target_fs=100, n_mfcc=12):
     """
-    Pipeline complet d'extraction et d'alignement des MFCCs
-    SANS les coefficients delta
+    Full pipeline for MFCC extraction and alignment
+    WITHOUT the delta coefficients
     """
-    print("Extraction des MFCCs...")
+    print("Extracting MFCCs...")
     
-    # Extraction des MFCCs bruts
+    # Extract the raw MFCCs
     mfccs, hop_length = extract_mfcc_features(audio_data, audio_sample_rate, target_fs, n_mfcc)
     
-    print(f"MFCCs bruts: {mfccs.shape} (coeffs x frames)")
+    print(f"Raw MFCCs: {mfccs.shape} (coeffs x frames)")
     
-    # Alignement sur la longueur EMA
+    # Align to the EMA length
     ema_length = ema_shape[0]
     mfcc_aligned = align_mfcc_to_ema(mfccs, ema_length, hop_length, audio_sample_rate, target_fs)
     
-    print(f"MFCCs alignés: {mfcc_aligned.shape}")
+    print(f"Aligned MFCCs: {mfcc_aligned.shape}")
     
     return mfcc_aligned
 
 def compare_audio_ema_dimensionality(audio_file_path, ema_data, n_mfcc=12):
     """
-    Fonction principale pour comparer la dimensionalité audio-EMA
+    Main function to compare audio-EMA dimensionality
     """
-    # Chargement de l'audio
+    # Load the audio
     audio_data, audio_sample_rate = read_audio_waveform(audio_file_path)
     
-    print(f"Audio chargé: {len(audio_data)} points à {audio_sample_rate} Hz")
-    print(f"Données EMA: {ema_data.shape}")
+    print(f"Audio loaded: {len(audio_data)} points at {audio_sample_rate} Hz")
+    print(f"EMA data: {ema_data.shape}")
     
-    # Extraction des MFCCs alignés
+    # Extract the aligned MFCCs
     mfcc_features = complete_mfcc_extraction(
         audio_data, 
         audio_sample_rate, 
@@ -176,7 +176,7 @@ def compare_audio_ema_dimensionality(audio_file_path, ema_data, n_mfcc=12):
 
 @dataclass
 class CausalValidationReport:
-    """Rapport de validation causale entre dimensionnalité EMA et MFCC"""
+    """Causal validation report between EMA and MFCC dimensionality"""
     is_causal: bool
     confidence: float
     correlation_metrics: Dict[str, float]
@@ -193,61 +193,61 @@ def causal_oscillation_validation_mfcc(
     fs: float = 100.0
 ) -> CausalValidationReport:
     """
-    Validation causale des oscillations de dimensionnalité par matching avec les MFCCs
-    
+    Causal validation of dimensionality oscillations by matching with MFCCs
+
     Parameters:
     -----------
-    ema_data : ndarray (n_samples, n_capteurs)
-        Données articulatoires EMA
+    ema_data : ndarray (n_samples, n_sensors)
+        EMA articulatory data
     mfcc_features : ndarray (n_samples, 12)
-        12 coefficients MFCC extraits
+        12 extracted MFCC coefficients
     window_size : int
-        Taille de fenêtre en échantillons EMA
+        Window size in EMA samples
     step_size : int
-        Pas de glissement en échantillons EMA
+        Sliding step in EMA samples
     fs : float
-        Fréquence d'échantillonnage EMA (Hz)
+        EMA sampling frequency (Hz)
     """
     
     # ============================================================================
-    # PRÉPROCESSING ET ALIGNEMENT TEMPOREL
+    # PREPROCESSING AND TEMPORAL ALIGNMENT
     # ============================================================================
     
-    print("🔍 VALIDATION CAUSALE MFCC - Alignement temporel...")
+    print("🔍 MFCC CAUSAL VALIDATION - Temporal alignment...")
     
-    # Assurer la même longueur
+    # Ensure the same length
     min_length = min(ema_data.shape[0], mfcc_features.shape[0])
     ema_data = ema_data[:min_length, :]
     mfcc_features = mfcc_features[:min_length, :]
     
-    # Calcul de la dimensionnalité effective EMA
+    # Compute the EMA effective dimensionality
     d_eff_ema, times_ema = compute_entropy_dimensionality(ema_data.T, window_size, step_size, fs)
     
-    # Calcul de la dimensionnalité effective MFCC
+    # Compute the MFCC effective dimensionality
     d_eff_mfcc, times_mfcc = compute_entropy_dimensionality(mfcc_features.T, window_size, step_size, fs)
     
-    # Assurer l'alignement temporel
+    # Ensure temporal alignment
     min_time_length = min(len(d_eff_ema), len(d_eff_mfcc))
     d_eff_ema = d_eff_ema[:min_time_length]
     d_eff_mfcc = d_eff_mfcc[:min_time_length]
     
-    print(f"Dimensionnalité EMA: {len(d_eff_ema)} points")
-    print(f"Dimensionnalité MFCC: {len(d_eff_mfcc)} points")
+    print(f"EMA dimensionality: {len(d_eff_ema)} points")
+    print(f"MFCC dimensionality: {len(d_eff_mfcc)} points")
     
     # ============================================================================
-    # ANALYSE DE CORRÉLATION TEMPORELLE
+    # TEMPORAL CORRELATION ANALYSIS
     # ============================================================================
     
-    print("📊 Analyse de corrélation temporelle...")
+    print("📊 Temporal correlation analysis...")
     
     correlation_metrics = {}
     
-    # 1. Corrélation directe entre dimensionnalités
+    # 1. Direct correlation between dimensionalities
     direct_corr = np.corrcoef(d_eff_ema, d_eff_mfcc)[0, 1]
     correlation_metrics['correlation_directe'] = direct_corr
     
-    # 2. Corrélation croisée avec recherche de décalage optimal
-    max_lag = int(0.5 * fs / step_size)  # Décalage max de 500ms
+    # 2. Cross-correlation with optimal lag search
+    max_lag = int(0.5 * fs / step_size)  # Max lag of 500ms
     lags = np.arange(-max_lag, max_lag + 1)
     cross_corr = np.array([
         np.corrcoef(
@@ -265,7 +265,7 @@ def causal_oscillation_validation_mfcc(
     correlation_metrics['decalage_optimal_ech'] = best_lag
     correlation_metrics['decalage_optimal_ms'] = best_lag * step_size * 1000 / fs
     
-    # 3. Corrélation sur les dérivées (changements)
+    # 3. Correlation on the derivatives (changes)
     d_eff_ema_diff = np.diff(d_eff_ema)
     d_eff_mfcc_diff = np.diff(d_eff_mfcc)
     min_diff_length = min(len(d_eff_ema_diff), len(d_eff_mfcc_diff))
@@ -277,19 +277,19 @@ def causal_oscillation_validation_mfcc(
     correlation_metrics['correlation_derivees'] = diff_corr
     
     # ============================================================================
-    # ANALYSE TEMPORELLE AVANCÉE
+    # ADVANCED TEMPORAL ANALYSIS
     # ============================================================================
     
-    print("⏱️ Analyse temporelle avancée...")
+    print("⏱️ Advanced temporal analysis...")
     
     temporal_alignment = {}
     
-    # 1. Cohérence temporelle des pics
+    # 1. Temporal coherence of peaks
     d_eff_ema_peaks = find_significant_peaks(d_eff_ema, height_ratio=0.3)
     d_eff_mfcc_peaks = find_significant_peaks(d_eff_mfcc, height_ratio=0.3)
     
     if len(d_eff_ema_peaks) > 0 and len(d_eff_mfcc_peaks) > 0:
-        # Calcul des délais entre pics
+        # Compute the delays between peaks
         peak_delays = []
         for ema_peak in d_eff_ema_peaks[:min(10, len(d_eff_ema_peaks))]:
             closest_mfcc_peak = find_closest_peak(d_eff_mfcc_peaks, ema_peak)
@@ -302,24 +302,24 @@ def causal_oscillation_validation_mfcc(
             temporal_alignment['std_delai_pics_ms'] = np.std(peak_delays)
             temporal_alignment['proportion_pics_alignes'] = len(peak_delays) / len(d_eff_ema_peaks)
     
-    # 2. Analyse de phase
+    # 2. Phase analysis
     phase_sync = compute_phase_synchronization(d_eff_ema, d_eff_mfcc)
     temporal_alignment['synchronisation_phase'] = phase_sync
     
     # ============================================================================
-    # ANALYSE SPECTRALE ET DE COHÉRENCE
+    # SPECTRAL AND COHERENCE ANALYSIS
     # ============================================================================
     
-    print("📡 Analyse spectrale et cohérence...")
+    print("📡 Spectral analysis and coherence...")
     
     spectral_coherence = {}
     
-    # 1. Cohérence spectrale
+    # 1. Spectral coherence
     freq_coherence, coh_magnitude = compute_spectral_coherence(
         d_eff_ema, d_eff_mfcc, fs/step_size
     )
     
-    # Cohérence dans les bandes de fréquence pertinentes pour la parole
+    # Coherence in the frequency bands relevant to speech
     freq_bands = {
         'rythme_phrastique': (0.2, 0.5),
         'rythme_syllabique': (0.5, 2.0),
@@ -336,11 +336,11 @@ def causal_oscillation_validation_mfcc(
     spectral_coherence['coherence_max'] = np.max(coh_magnitude)
     spectral_coherence['frequence_coherence_max'] = freq_coherence[np.argmax(coh_magnitude)]
     
-    # 2. Similarité spectrale
+    # 2. Spectral similarity
     d_eff_ema_freq, d_eff_ema_psd = compute_spectrum(d_eff_ema, fs/step_size)
     d_eff_mfcc_freq, d_eff_mfcc_psd = compute_spectrum(d_eff_mfcc, fs/step_size)
     
-    # Interpolation pour comparer sur les mêmes fréquences
+    # Interpolation to compare over the same frequencies
     if len(d_eff_ema_freq) > 0 and len(d_eff_mfcc_freq) > 0:
         common_freq = np.linspace(0, min(d_eff_ema_freq[-1], d_eff_mfcc_freq[-1]), 100)
         d_eff_ema_psd_interp = np.interp(common_freq, d_eff_ema_freq, d_eff_ema_psd)
@@ -352,15 +352,15 @@ def causal_oscillation_validation_mfcc(
         spectral_coherence['similarite_spectrale'] = 0.0
     
     # ============================================================================
-    # TEST DE CAUSALITÉ DE GRANGER (SIMPLIFIÉ)
+    # GRANGER CAUSALITY TEST (SIMPLIFIED)
     # ============================================================================
     
-    print("🔗 Test de causalité (Granger simplifié)...")
+    print("🔗 Causality test (simplified Granger)...")
     
     granger_causality = {}
     
     try:
-        # Test de causalité simplifié basé sur la prédiction
+        # Simplified causality test based on prediction
         granger_score_ema_to_mfcc = compute_granger_causality_simple(d_eff_ema, d_eff_mfcc)
         granger_score_mfcc_to_ema = compute_granger_causality_simple(d_eff_mfcc, d_eff_ema)
         
@@ -373,15 +373,15 @@ def causal_oscillation_validation_mfcc(
         granger_causality['erreur'] = str(e)
     
     # ============================================================================
-    # SYNTHÈSE ET DÉCISION
+    # SUMMARY AND DECISION
     # ============================================================================
     
-    print("🎯 Synthèse des résultats...")
+    print("🎯 Summarizing results...")
     
-    # Score de confiance composite
+    # Composite confidence score
     confidence_indicators = []
     
-    # 1. Corrélation temporelle (poids fort)
+    # 1. Temporal correlation (strong weight)
     if abs(best_cross_corr) > 0.7:
         confidence_indicators.append(0.9)
     elif abs(best_cross_corr) > 0.5:
@@ -391,7 +391,7 @@ def causal_oscillation_validation_mfcc(
     else:
         confidence_indicators.append(0.1)
     
-    # 2. Cohérence spectrale (poids moyen)
+    # 2. Spectral coherence (medium weight)
     if spectral_coherence['coherence_moyenne'] > 0.6:
         confidence_indicators.append(0.8)
     elif spectral_coherence['coherence_moyenne'] > 0.4:
@@ -401,7 +401,7 @@ def causal_oscillation_validation_mfcc(
     else:
         confidence_indicators.append(0.1)
     
-    # 3. Alignement temporel (poids moyen)
+    # 3. Temporal alignment (medium weight)
     if 'proportion_pics_alignes' in temporal_alignment:
         if temporal_alignment['proportion_pics_alignes'] > 0.7:
             confidence_indicators.append(0.8)
@@ -410,7 +410,7 @@ def causal_oscillation_validation_mfcc(
         else:
             confidence_indicators.append(0.3)
     
-    # 4. Causalité Granger (poids faible)
+    # 4. Granger causality (weak weight)
     if granger_causality.get('difference_causalite', 0) > 0.2:
         confidence_indicators.append(0.7)
     elif granger_causality.get('difference_causalite', 0) > 0.1:
@@ -420,7 +420,7 @@ def causal_oscillation_validation_mfcc(
     
     confidence = np.mean(confidence_indicators) if confidence_indicators else 0.0
     
-    # Décision basée sur des critères stricts
+    # Decision based on strict criteria
     is_causal = (
         abs(best_cross_corr) > 0.5 and
         spectral_coherence['coherence_moyenne'] > 0.3 and
@@ -428,46 +428,46 @@ def causal_oscillation_validation_mfcc(
     )
     
     # ============================================================================
-    # RECOMMANDATIONS
+    # RECOMMENDATIONS
     # ============================================================================
     
     recommendations = []
     
     if is_causal:
-        dominant_direction = granger_causality.get('causalite_dominante', 'Indéterminée')
+        dominant_direction = granger_causality.get('causalite_dominante', 'Indeterminate')
         if dominant_direction == 'EMA → MFCC':
-            recommendations.append("✅ Forte évidence de relation causale : EMA → MFCC")
-            recommendations.append("🎯 La dimensionnalité articulatoire précède la dimensionnalité acoustique")
+            recommendations.append("✅ Strong evidence of a causal relationship: EMA → MFCC")
+            recommendations.append("🎯 Articulatory dimensionality precedes acoustic dimensionality")
         else:
-            recommendations.append("✅ Relation inverse détectée : MFCC → EMA")
-            recommendations.append("🎯 La dimensionnalité acoustique précède la dimensionnalité articulatoire")
+            recommendations.append("✅ Inverse relationship detected: MFCC → EMA")
+            recommendations.append("🎯 Acoustic dimensionality precedes articulatory dimensionality")
         
         if spectral_coherence['coherence_moyenne'] > 0.6:
-            recommendations.append("📊 Excellente cohérence spectrale dans les bandes de parole")
+            recommendations.append("📊 Excellent spectral coherence in the speech bands")
     else:
         if abs(best_cross_corr) < 0.3:
-            recommendations.append("❌ Faible corrélation entre dimensionnalités EMA et MFCC")
+            recommendations.append("❌ Low correlation between EMA and MFCC dimensionalities")
         if spectral_coherence['coherence_moyenne'] < 0.2:
-            recommendations.append("❌ Faible cohérence spectrale")
+            recommendations.append("❌ Low spectral coherence")
         if confidence < 0.4:
-            recommendations.append("💡 Envisager d'autres représentations acoustiques (formants, prosodie)")
+            recommendations.append("💡 Consider other acoustic representations (formants, prosody)")
     
-    # Recommandation spécifique sur le délai
+    # Specific recommendation on the delay
     if 'delai_moyen_pics_ms' in temporal_alignment:
         delay = temporal_alignment['delai_moyen_pics_ms']
         if abs(delay) < 50:
-            recommendations.append("⏱️ Délai temporel court - relation directe probable")
+            recommendations.append("⏱️ Short temporal delay - direct relationship likely")
         elif delay > 0:
-            recommendations.append(f"⏱️ Dimensionnalité EMA précède MFCC de {delay:.0f}ms")
+            recommendations.append(f"⏱️ EMA dimensionality precedes MFCC by {delay:.0f}ms")
         else:
-            recommendations.append(f"⏱️ Dimensionnalité MFCC précède EMA de {abs(delay):.0f}ms")
+            recommendations.append(f"⏱️ MFCC dimensionality precedes EMA by {abs(delay):.0f}ms")
     
-    # Recommandation basée sur Granger
+    # Recommendation based on Granger
     if 'difference_causalite' in granger_causality:
         diff = granger_causality['difference_causalite']
         if diff > 0.3:
             dom_dir = granger_causality['causalite_dominante']
-            recommendations.append(f"🔗 Causalité {dom_dir} fortement suggérée (Δ={diff:.2f})")
+            recommendations.append(f"🔗 Causality {dom_dir} strongly suggested (Δ={diff:.2f})")
     
     return CausalValidationReport(
         is_causal=is_causal,
@@ -480,24 +480,24 @@ def causal_oscillation_validation_mfcc(
     )
 
 # ============================================================================
-# FONCTIONS SPÉCIFIQUES POUR L'ANALYSE MFCC
+# MFCC-SPECIFIC ANALYSIS FUNCTIONS
 # ============================================================================
 
 def compute_mfcc_dimensionality(mfcc_features: np.ndarray, window_size: int, step_size: int, fs: float = 100.0):
     """
-    Calcule la dimensionnalité effective des features MFCC
+    Compute the effective dimensionality of the MFCC features
     """
-    # Transposer pour avoir (n_canaux, n_échantillons)
+    # Transpose to get (n_channels, n_samples)
     mfcc_transposed = mfcc_features.T
     
-    # Calcul de la dimensionnalité effective
+    # Compute the effective dimensionality
     d_eff, times = compute_entropy_dimensionality(mfcc_transposed, window_size, step_size, fs)
     
     return d_eff, times
 
 def analyze_mfcc_ema_correlations(mfcc_features: np.ndarray, ema_data: np.ndarray):
     """
-    Analyse les corrélations entre chaque coefficient MFCC et chaque capteur EMA
+    Analyze the correlations between each MFCC coefficient and each EMA sensor
     """
     n_mfcc = mfcc_features.shape[1]
     n_ema = ema_data.shape[1]
@@ -512,11 +512,11 @@ def analyze_mfcc_ema_correlations(mfcc_features: np.ndarray, ema_data: np.ndarra
     return correlation_matrix
 
 # ============================================================================
-# FONCTIONS AUXILIAIRES (conservées de la version originale)
+# HELPER FUNCTIONS (kept from the original version)
 # ============================================================================
 
 def compute_entropy_dimensionality(data, window_size, step_size, fs):
-    """Calcule la dimension effective par entropie de Shannon"""
+    """Compute the effective dimension via Shannon entropy"""
     n_channels, n_samples = data.shape
     
     if window_size > n_samples:
@@ -570,7 +570,7 @@ def compute_entropy_dimensionality(data, window_size, step_size, fs):
     return d_effs, times
 
 def find_significant_peaks(signal_data, height_ratio=0.3, min_distance=5):
-    """Trouve les pics significatifs dans un signal"""
+    """Find the significant peaks in a signal"""
     if len(signal_data) == 0:
         return []
     
@@ -580,7 +580,7 @@ def find_significant_peaks(signal_data, height_ratio=0.3, min_distance=5):
     return peaks
 
 def find_closest_peak(peaks_array, target_index, max_distance=20):
-    """Trouve le pic le plus proche d'un index cible"""
+    """Find the peak closest to a target index"""
     if len(peaks_array) == 0:
         return None
     
@@ -593,27 +593,27 @@ def find_closest_peak(peaks_array, target_index, max_distance=20):
         return None
 
 def compute_phase_synchronization(signal1, signal2):
-    """Calcule la synchronisation de phase entre deux signaux"""
+    """Compute the phase synchronization between two signals"""
     if len(signal1) != len(signal2) or len(signal1) < 10:
         return 0.0
     
-    # Calcul de l'phase instantanée via transformée de Hilbert
+    # Compute the instantaneous phase via the Hilbert transform
     analytic_signal1 = signal.hilbert(signal1)
     analytic_signal2 = signal.hilbert(signal2)
     
     phase1 = np.unwrap(np.angle(analytic_signal1))
     phase2 = np.unwrap(np.angle(analytic_signal2))
     
-    # Différence de phase
+    # Phase difference
     phase_diff = phase1 - phase2
     
-    # Synchronisation de phase (1 = parfaite, 0 = aucune)
+    # Phase synchronization (1 = perfect, 0 = none)
     phase_sync = np.abs(np.mean(np.exp(1j * phase_diff)))
     
     return phase_sync
 
 def compute_spectral_coherence(signal1, signal2, fs):
-    """Calcule la cohérence spectrale entre deux signaux"""
+    """Compute the spectral coherence between two signals"""
     min_len = min(len(signal1), len(signal2))
     if min_len < 8:
         return np.array([0]), np.array([0])
@@ -628,7 +628,7 @@ def compute_spectral_coherence(signal1, signal2, fs):
         return np.array([0]), np.array([0])
 
 def compute_spectrum(signal_data, fs):
-    """Calcule le spectre de puissance"""
+    """Compute the power spectrum"""
     if len(signal_data) == 0:
         return np.array([]), np.array([])
     
@@ -644,8 +644,8 @@ def compute_spectrum(signal_data, fs):
 
 def compute_granger_causality_simple(x, y, max_lag=5):
     """
-    Test de causalité de Granger simplifié
-    Retourne un score entre 0 et 1 indiquant dans quelle mesure x cause y
+    Simplified Granger causality test
+    Returns a score between 0 and 1 indicating to what extent x causes y
     """
     if len(x) != len(y) or len(x) < max_lag * 3:
         return 0.5
@@ -653,19 +653,19 @@ def compute_granger_causality_simple(x, y, max_lag=5):
     n = len(x)
     
     try:
-        # Modèle 1: y(t) = f(y(t-1), y(t-2), ...)
+        # Model 1: y(t) = f(y(t-1), y(t-2), ...)
         X_lag = np.zeros((n - max_lag, max_lag))
         for lag in range(1, max_lag + 1):
             X_lag[:, lag-1] = y[max_lag - lag:n - lag]
         
         y_target = y[max_lag:]
         
-        # Ajustement du modèle
+        # Model fitting
         coeffs_y = np.linalg.lstsq(X_lag, y_target, rcond=None)[0]
         y_pred_y = X_lag @ coeffs_y
         mse_y = np.mean((y_target - y_pred_y)**2)
         
-        # Modèle 2: y(t) = f(y(t-1), y(t-2), ..., x(t-1), x(t-2), ...)
+        # Model 2: y(t) = f(y(t-1), y(t-2), ..., x(t-1), x(t-2), ...)
         X_lag_combined = np.zeros((n - max_lag, 2 * max_lag))
         for lag in range(1, max_lag + 1):
             X_lag_combined[:, lag-1] = y[max_lag - lag:n - lag]
@@ -675,7 +675,7 @@ def compute_granger_causality_simple(x, y, max_lag=5):
         y_pred_combined = X_lag_combined @ coeffs_combined
         mse_combined = np.mean((y_target - y_pred_combined)**2)
         
-        # Score de causalité (amélioration relative)
+        # Causality score (relative improvement)
         if mse_y > 0:
             granger_score = max(0, (mse_y - mse_combined) / mse_y)
         else:
@@ -687,38 +687,38 @@ def compute_granger_causality_simple(x, y, max_lag=5):
         return 0.5
 
 # ============================================================================
-# VISUALISATION SPÉCIFIQUE POUR MFCC
+# MFCC-SPECIFIC VISUALIZATION
 # ============================================================================
 
 def plot_mfcc_causal_validation_results(ema_data, mfcc_features, d_eff_ema, d_eff_mfcc, times, report):
-    """Génère des visualisations complètes des résultats de validation causale MFCC"""
+    """Generate full visualizations of the MFCC causal validation results"""
     
     fig, axes = plt.subplots(3, 2, figsize=(15, 12))
     
-    # 1. Signaux temporels superposés
+    # 1. Superimposed temporal signals
     ax1 = axes[0, 0]
-    time_axis = times * 1000 / 100  # Conversion en ms (si fs=100Hz)
+    time_axis = times * 1000 / 100  # Convert to ms (if fs=100Hz)
     
-    ax1.plot(time_axis, d_eff_ema, 'b-', linewidth=2, label='Dimension effective EMA')
-    ax1.set_ylabel('Dimension EMA', color='b')
+    ax1.plot(time_axis, d_eff_ema, 'b-', linewidth=2, label='EMA effective dimension')
+    ax1.set_ylabel('EMA dimension', color='b')
     ax1.tick_params(axis='y', labelcolor='b')
     ax1.grid(True, alpha=0.3)
     
     ax1_twin = ax1.twinx()
-    ax1_twin.plot(time_axis, d_eff_mfcc, 'r-', alpha=0.7, label='Dimension effective MFCC')
-    ax1_twin.set_ylabel('Dimension MFCC', color='r')
+    ax1_twin.plot(time_axis, d_eff_mfcc, 'r-', alpha=0.7, label='MFCC effective dimension')
+    ax1_twin.set_ylabel('MFCC dimension', color='r')
     ax1_twin.tick_params(axis='y', labelcolor='r')
     
-    ax1.set_xlabel('Temps (ms)')
-    ax1.set_title('Dimension effective EMA vs MFCC')
+    ax1.set_xlabel('Time (ms)')
+    ax1.set_title('EMA vs MFCC effective dimension')
     ax1.legend(loc='upper left')
     ax1_twin.legend(loc='upper right')
     
-    # 2. Corrélation croisée
+    # 2. Cross-correlation
     ax2 = axes[0, 1]
-    max_lag = int(0.5 * 100 / 2)  # 500ms à 100Hz avec step=2
+    max_lag = int(0.5 * 100 / 2)  # 500ms at 100Hz with step=2
     lags = np.arange(-max_lag, max_lag + 1)
-    lag_times = lags * 2 * 1000 / 100  # Conversion en ms
+    lag_times = lags * 2 * 1000 / 100  # Convert to ms
     
     cross_corr = []
     for lag in lags:
@@ -732,42 +732,42 @@ def plot_mfcc_causal_validation_results(ema_data, mfcc_features, d_eff_ema, d_ef
     ax2.axvline(0, color='k', linestyle='--', alpha=0.5)
     best_lag_ms = report.correlation_metrics['decalage_optimal_ms']
     ax2.axvline(best_lag_ms, color='r', linestyle='--', 
-                label=f'Décalage optimal: {best_lag_ms:.0f}ms')
-    ax2.set_xlabel('Décalage (ms)')
-    ax2.set_ylabel('Corrélation')
-    ax2.set_title('Corrélation Croisée EMA-MFCC')
+                label=f'Optimal lag: {best_lag_ms:.0f}ms')
+    ax2.set_xlabel('Lag (ms)')
+    ax2.set_ylabel('Correlation')
+    ax2.set_title('EMA-MFCC Cross-Correlation')
     ax2.legend()
     ax2.grid(True, alpha=0.3)
     
-    # 3. Cohérence spectrale
+    # 3. Spectral coherence
     ax3 = axes[1, 0]
     freqs, coh = compute_spectral_coherence(d_eff_ema, d_eff_mfcc, 100/2)
     ax3.plot(freqs, coh, 'purple', linewidth=2)
-    ax3.set_xlabel('Fréquence (Hz)')
-    ax3.set_ylabel('Cohérence')
-    ax3.set_title('Cohérence Spectrale EMA-MFCC')
+    ax3.set_xlabel('Frequency (Hz)')
+    ax3.set_ylabel('Coherence')
+    ax3.set_title('EMA-MFCC Spectral Coherence')
     ax3.set_xlim([0, 10])
     ax3.grid(True, alpha=0.3)
     
-    # 4. Spectres comparés
+    # 4. Compared spectra
     ax4 = axes[1, 1]
     d_eff_ema_freq, d_eff_ema_psd = compute_spectrum(d_eff_ema, 100/2)
     d_eff_mfcc_freq, d_eff_mfcc_psd = compute_spectrum(d_eff_mfcc, 100/2)
     
     ax4.semilogy(d_eff_ema_freq, d_eff_ema_psd, 'b-', label='EMA', alpha=0.7)
     ax4.semilogy(d_eff_mfcc_freq, d_eff_mfcc_psd, 'r-', label='MFCC', alpha=0.7)
-    ax4.set_xlabel('Fréquence (Hz)')
-    ax4.set_ylabel('Densité Spectrale')
-    ax4.set_title('Spectres de Puissance des Dimensionnalités')
+    ax4.set_xlabel('Frequency (Hz)')
+    ax4.set_ylabel('Spectral Density')
+    ax4.set_title('Power Spectra of the Dimensionalities')
     ax4.set_xlim([0, 10])
     ax4.legend()
     ax4.grid(True, alpha=0.3)
     
-    # 5. Nuage de points avec ligne de régression
+    # 5. Scatter plot with regression line
     ax5 = axes[2, 0]
     ax5.scatter(d_eff_ema, d_eff_mfcc, alpha=0.5, s=20)
     
-    # Ligne de régression
+    # Regression line
     if len(d_eff_ema) > 1:
         slope, intercept, r_value, p_value, std_err = stats.linregress(d_eff_ema, d_eff_mfcc)
         x_fit = np.linspace(np.min(d_eff_ema), np.max(d_eff_ema), 100)
@@ -775,35 +775,35 @@ def plot_mfcc_causal_validation_results(ema_data, mfcc_features, d_eff_ema, d_ef
         ax5.plot(x_fit, y_fit, 'r-', linewidth=2, 
                 label=f'R² = {r_value**2:.3f}')
     
-    ax5.set_xlabel('Dimension effective EMA')
-    ax5.set_ylabel('Dimension effective MFCC')
-    ax5.set_title('Relation Dimensionnalité EMA-MFCC')
+    ax5.set_xlabel('EMA effective dimension')
+    ax5.set_ylabel('MFCC effective dimension')
+    ax5.set_title('EMA-MFCC Dimensionality Relationship')
     ax5.legend()
     ax5.grid(True, alpha=0.3)
     
-    # 6. Résumé textuel
+    # 6. Text summary
     ax6 = axes[2, 1]
     ax6.axis('off')
     
-    status = "✅ RELATION CAUSALE DÉTECTÉE" if report.is_causal else "❌ RELATION CAUSALE NON CONFIRMÉE"
-    conf_str = f"Confiance: {report.confidence:.1%}"
+    status = "✅ CAUSAL RELATIONSHIP DETECTED" if report.is_causal else "❌ CAUSAL RELATIONSHIP NOT CONFIRMED"
+    conf_str = f"Confidence: {report.confidence:.1%}"
     
     summary_text = f"{status}\n{conf_str}\n\n"
-    summary_text += "MÉTRIQUES CLÉS:\n"
-    summary_text += f"• Corrélation max: {report.correlation_metrics['correlation_croisee_max']:.3f}\n"
-    summary_text += f"• Décalage optimal: {report.correlation_metrics['decalage_optimal_ms']:.0f} ms\n"
-    summary_text += f"• Cohérence moyenne: {report.spectral_coherence['coherence_moyenne']:.3f}\n"
+    summary_text += "KEY METRICS:\n"
+    summary_text += f"• Max correlation: {report.correlation_metrics['correlation_croisee_max']:.3f}\n"
+    summary_text += f"• Optimal lag: {report.correlation_metrics['decalage_optimal_ms']:.0f} ms\n"
+    summary_text += f"• Mean coherence: {report.spectral_coherence['coherence_moyenne']:.3f}\n"
     
     if 'delai_moyen_pics_ms' in report.temporal_alignment:
-        summary_text += f"• Délai pics: {report.temporal_alignment['delai_moyen_pics_ms']:.0f} ms\n"
+        summary_text += f"• Peak delay: {report.temporal_alignment['delai_moyen_pics_ms']:.0f} ms\n"
     
-    summary_text += f"• Synchronisation phase: {report.temporal_alignment['synchronisation_phase']:.3f}\n"
+    summary_text += f"• Phase synchronization: {report.temporal_alignment['synchronisation_phase']:.3f}\n"
     
     if 'score_causalite_ema_vers_mfcc' in report.granger_causality:
         granger_ema_mfcc = report.granger_causality['score_causalite_ema_vers_mfcc']
         granger_mfcc_ema = report.granger_causality['score_causalite_mfcc_vers_ema']
-        summary_text += f"• Causalité EMA→MFCC: {granger_ema_mfcc:.3f}\n"
-        summary_text += f"• Causalité MFCC→EMA: {granger_mfcc_ema:.3f}\n"
+        summary_text += f"• Causality EMA→MFCC: {granger_ema_mfcc:.3f}\n"
+        summary_text += f"• Causality MFCC→EMA: {granger_mfcc_ema:.3f}\n"
         summary_text += f"• Direction: {report.granger_causality['causalite_dominante']}\n"
     
     ax6.text(0.1, 0.95, summary_text, transform=ax6.transAxes, 
@@ -814,11 +814,11 @@ def plot_mfcc_causal_validation_results(ema_data, mfcc_features, d_eff_ema, d_ef
     plt.show()
 
 # ============================================================================
-# EXEMPLE D'UTILISATION AVEC MFCC
+# USAGE EXAMPLE WITH MFCC
 # ============================================================================
 
 if __name__ == "__main__":
-    # Configuration pour éviter les warnings
+    # Configuration to avoid warnings
     warnings.filterwarnings('ignore', category=RuntimeWarning)
     warnings.filterwarnings('ignore', category=UserWarning)
 
@@ -826,24 +826,24 @@ if __name__ == "__main__":
     fs = 100.0
     WSIZE=32
 
-    print("🔬 VALIDATION CAUSALE MFCC - Données MODELE")
+    print("🔬 MFCC CAUSAL VALIDATION - MODEL data")
     print("="*60)
    
     # data = np.load('1000Syllabes.npy', allow_pickle=True).item()
     data = np.load('100Syllabes.npy', allow_pickle=True).item()
     # data = np.load('1000Syllabes-K1000.npy', allow_pickle=True).item()
 
-    # Choix entre Fréquences et Paramètres articulatoires
+    # Choice between Frequencies and articulatory Parameters
     mfcc_features = np.squeeze(data['fval']).T
     ema_data = np.squeeze(data['Pv'])
    
-    print(f"\nRésultat final:")
-    print(f"MFCC features shape: {mfcc_features.shape} (identique à EMA)")
+    print(f"\nFinal result:")
+    print(f"MFCC features shape: {mfcc_features.shape} (same as EMA)")
     print(f"EMA data shape: {ema_data.shape}")
       
     
     # np.random.seed(42)   
-    # # Génération de données simulées
+    # # Generation of simulated data
     # n_ema_channels = 12
     # n_mfcc_coeffs = 12
     # duration = 20  # secondes
@@ -851,57 +851,57 @@ if __name__ == "__main__":
     
     # t = np.linspace(0, duration, n_samples)
     
-    # # Données EMA simulées avec oscillation structurelle
+    # # Simulated EMA data with a structural oscillation
     # ema_data = np.random.randn(n_samples, n_ema_channels) * 0.3
     # for i in range(n_ema_channels):
         # phase_shift = i * 0.5
         # structural_oscillation = 0.4 * np.sin(2 * np.pi * 1.5 * t + phase_shift)
         # ema_data[:, i] += structural_oscillation
     
-    # # Données MFCC simulées (corrélées avec les données EMA mais avec un décalage)
+    # # Simulated MFCC data (correlated with the EMA data but with a lag)
     # mfcc_features = np.random.randn(n_samples, n_mfcc_coeffs) * 0.3
     # for i in range(n_mfcc_coeffs):
-        # phase_shift = i * 0.5 + 0.2  # Léger décalage de phase
+        # phase_shift = i * 0.5 + 0.2  # Slight phase lag
         # structural_oscillation = 0.4 * np.sin(2 * np.pi * 1.5 * t + phase_shift)
         # mfcc_features[:, i] += structural_oscillation
     
-    # print("🔬 VALIDATION CAUSALE MFCC - Données simulées")
+    # print("🔬 MFCC CAUSAL VALIDATION - Simulated data")
     # print("="*60)
     
-    # Validation causale
+    # Causal validation
     report = causal_oscillation_validation_mfcc(
         ema_data=ema_data,
         mfcc_features=mfcc_features,
-        window_size=25,  # 250ms à 100Hz
+        window_size=25,  # 250ms at 100Hz
         step_size=2,     # 20ms
         fs=fs
     )
     
-    # Affichage des résultats
-    print(f"Résultat: {'✅ CAUSAL' if report.is_causal else '❌ NON CAUSAL'}")
-    print(f"Confiance: {report.confidence:.1%}")
-    print(f"Corrélation max: {report.correlation_metrics['correlation_croisee_max']:.3f}")
-    print(f"Décalage optimal: {report.correlation_metrics['decalage_optimal_ms']:.0f} ms")
-    print(f"Cohérence spectrale: {report.spectral_coherence['coherence_moyenne']:.3f}")
+    # Display the results
+    print(f"Result: {'✅ CAUSAL' if report.is_causal else '❌ NON CAUSAL'}")
+    print(f"Confidence: {report.confidence:.1%}")
+    print(f"Max correlation: {report.correlation_metrics['correlation_croisee_max']:.3f}")
+    print(f"Optimal lag: {report.correlation_metrics['decalage_optimal_ms']:.0f} ms")
+    print(f"Spectral coherence: {report.spectral_coherence['coherence_moyenne']:.3f}")
     
     if 'score_causalite_ema_vers_mfcc' in report.granger_causality:
-        print(f"Causalité EMA→MFCC: {report.granger_causality['score_causalite_ema_vers_mfcc']:.3f}")
-        print(f"Causalité MFCC→EMA: {report.granger_causality['score_causalite_mfcc_vers_ema']:.3f}")
-        print(f"Direction dominante: {report.granger_causality['causalite_dominante']}")
+        print(f"Causality EMA→MFCC: {report.granger_causality['score_causalite_ema_vers_mfcc']:.3f}")
+        print(f"Causality MFCC→EMA: {report.granger_causality['score_causalite_mfcc_vers_ema']:.3f}")
+        print(f"Dominant direction: {report.granger_causality['causalite_dominante']}")
     
-    print("\nRecommandations:")
+    print("\nRecommendations:")
     for rec in report.recommendations:
         print(f"  • {rec}")
     
-    # Calcul des dimensionnalités pour la visualisation
+    # Compute the dimensionalities for the visualization
     d_eff_ema, times_ema = compute_entropy_dimensionality(ema_data.T, 25, 2, fs)
     d_eff_mfcc, times_mfcc = compute_entropy_dimensionality(mfcc_features.T, 25, 2, fs)
     
-    # Alignement temporel
+    # Temporal alignment
     min_time_length = min(len(d_eff_ema), len(d_eff_mfcc))
     d_eff_ema = d_eff_ema[:min_time_length]
     d_eff_mfcc = d_eff_mfcc[:min_time_length]
     times = times_ema[:min_time_length]
     
-    # Visualisation
+    # Visualization
     plot_mfcc_causal_validation_results(ema_data, mfcc_features, d_eff_ema, d_eff_mfcc, times, report)

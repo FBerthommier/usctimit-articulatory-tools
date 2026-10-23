@@ -19,47 +19,47 @@ SENSOR_NAMES = ['Tip', 'Drsm', 'Body', 'JAW', 'LP', 'LA']
 
 
 # ================================================================
-# FONCTIONS POUR CHARGER LES DONNÉES DE CORRÉLATION ET DIMENSIONNALITÉ
+# FUNCTIONS TO LOAD CORRELATION AND DIMENSIONALITY DATA
 # ================================================================
 
 def load_correlation_and_dimensionality(file_path):
     """
-    Charge les données de corrélation et dimensionnalité pour un fichier donné.
-    
+    Load correlation and dimensionality data for a given file.
+
     Args:
-        file_path: chemin complet du fichier à charger
-    
+        file_path: full path of the file to load
+
     Returns:
-        correlations: vecteur des corrélations
-        dimensionality: vecteur des rangs effectifs
-        success: booléen indiquant si le chargement a réussi
+        correlations: vector of correlations
+        dimensionality: vector of effective ranks
+        success: boolean indicating whether loading succeeded
     """
     
     if not file_path.exists():
-        print(f"⚠️ Fichier de corrélation/dimensionnalité non trouvé : {file_path}")
+        print(f"⚠️ Correlation/dimensionality file not found: {file_path}")
         return None, None, False
     
     try:
-        # Déterminer le format du fichier par son extension
+        # Determine the file format from its extension
         if file_path.suffix == '.npy':
             data = np.load(file_path, allow_pickle=True).item()
         else:
-            print(f"✗ Format de fichier non supporté : {file_path.suffix}")
+            print(f"✗ Unsupported file format: {file_path.suffix}")
             return None, None, False
         
-        # Extraire les données
+        # Extract the data
         correlations = data['correlations'].flatten()
         dimensionality = data['dimensionality'].flatten()
         
-        print(f"✓ Données de corrélation/dimensionnalité chargées depuis : {file_path.name}")
+        print(f"✓ Correlation/dimensionality data loaded from: {file_path.name}")
         return correlations, dimensionality, True
         
     except Exception as e:
-        print(f"✗ Erreur lors du chargement des données de corrélation/dimensionnalité : {e}")
+        print(f"✗ Error while loading correlation/dimensionality data: {e}")
         return None, None, False
 
 # ================================================================
-# UTILITAIRES
+# UTILITIES
 # ================================================================
 
 def reduce_to_6vars(data12):
@@ -94,7 +94,7 @@ def reduce_to_6vars_mat(data12):
     return np.vstack([Tip, Drsm, Body, JAW, LP, LA])
 
 
-# Ces fonctions en l'état ne servent à rien
+# These functions, as-is, serve no purpose
 def read_ema_npy(file_path, reduce_data=True):
     data = np.load(file_path, allow_pickle=True)
     if isinstance(data, np.ndarray) and data.ndim == 2:
@@ -108,7 +108,7 @@ def read_ema_npy(file_path, reduce_data=True):
         # data = data.item()['ema']
         # return reduce_to_6vars(data.T)
     else:
-        raise ValueError("Format EMA non reconnu")
+        raise ValueError("Unrecognized EMA format")
 
 
 def read_ema_npy_old(file_path):
@@ -120,7 +120,7 @@ def read_ema_npy_old(file_path):
         data = data.item()['ema']
         return reduce_to_6vars_mat(data.T)
     else:
-        raise ValueError("Format EMA non reconnu")
+        raise ValueError("Unrecognized EMA format")
 
 
 def upsample_ema(data, fs_in=50, fs_out=100):
@@ -152,7 +152,7 @@ def extract_phonemes(trans_path, n_frames, srate):
     return labels
 
 # ================================================================
-# VIEWER MULTI-PISTES AVEC CORRÉLATION/DIMENSION
+# MULTI-TRACK VIEWER WITH CORRELATION/DIMENSION
 # ================================================================
 
 def plot_correlation_dimensionality_viewer(
@@ -167,16 +167,16 @@ def plot_correlation_dimensionality_viewer(
 ):
     
     # ------------------------------------------------------------------
-    # Vérification et préparation des données
+    # Check and prepare the data
     # ------------------------------------------------------------------
-    # S'assurer que toutes les données ont la même longueur
+    # Make sure all data have the same length
     min_length = min(
         len(correlations1), len(dimensionality1),
         len(correlations2), len(dimensionality2),
         len(correlations3), len(dimensionality3)
     )
     
-    # Tronquer toutes les données à la même longueur
+    # Truncate all data to the same length
     corr1 = correlations1[:min_length]
     dim1 = dimensionality1[:min_length]
     corr2 = correlations2[:min_length]
@@ -184,33 +184,33 @@ def plot_correlation_dimensionality_viewer(
     corr3 = correlations3[:min_length]
     dim3 = dimensionality3[:min_length]
     
-    if 1: # affichage des corrélations
+    if 1: # display the correlations
         # r = np.corrcoef(corr1, corr2)[0, 1]
         r = np.corrcoef(dim1, dim2)[0, 1]
  
-        print("Corrélations canal-par-canal 1-2 :", r)
+        print("Channel-by-channel correlations 1-2:", r)
 
         # r = np.corrcoef(corr1, corr3)[0, 1]
         r = np.corrcoef(dim1, dim3)[0, 1]
 
-        print("Corrélations canal-par-canal 1-3 :", r)
+        print("Channel-by-channel correlations 1-3:", r)
 
         # r = np.corrcoef(corr2, corr3)[0, 1]
         r = np.corrcoef(dim2, dim3)[0, 1]
 
-        print("Corrélations canal-par-canal 2-3 :", r)
+        print("Channel-by-channel correlations 2-3:", r)
 
     n_timepoints = min_length
     ema_duration = n_timepoints / ema_sample_rate
     
     # ------------------------------------------------------------------
-    # Calcul des limites pour la dimensionnalité
+    # Compute limits for dimensionality
     # ------------------------------------------------------------------
     dim_data = np.concatenate([dim1, dim2, dim3])
     dim_min = np.nanmin(dim_data) if len(dim_data) > 0 else 1.0
     dim_max = np.nanmax(dim_data) if len(dim_data) > 0 else 6.0
     
-    # Ajouter une marge de 10%
+    # Add a 10% margin
     margin = (dim_max - dim_min) * 0.1 if dim_max > dim_min else 0.1
     dim_min = max(1.0, dim_min - margin)
     dim_max = min(6.0, dim_max + margin)
@@ -228,23 +228,23 @@ def plot_correlation_dimensionality_viewer(
         wspace=0.25
     )
 
-    # Axe pour la vidéo MRI
+    # Axis for the MRI video
     ax_mri = fig.add_subplot(gs[0, 1])
-    ax_mri.set_title("Vidéo MRI (trame courante)")
+    ax_mri.set_title("MRI video (current frame)")
     ax_mri.axis("off")
 
-    # Lecture première frame
+    # Read the first frame
     first_frame = mri_video.get_data(0)
     if first_frame.ndim == 3:
         mri_img = ax_mri.imshow(first_frame, interpolation="nearest")
     else:
         mri_img = ax_mri.imshow(first_frame, cmap="gray", vmin=0, vmax=255)
 
-    # Axe pour les statistiques globales
+    # Axis for the global statistics
     ax_stats = fig.add_subplot(gs[0, 0])
     ax_stats.axis("off")
     
-    # --- Pistes de corrélation/dimensionnalité empilées ---
+    # --- Stacked correlation/dimensionality tracks ---
     ax_piste1 = fig.add_subplot(gs[1, :])
     ax_piste2 = fig.add_subplot(gs[2, :], sharex=ax_piste1)
     ax_piste3 = fig.add_subplot(gs[3, :], sharex=ax_piste1)
@@ -255,19 +255,19 @@ def plot_correlation_dimensionality_viewer(
     dim_data = [dim1, dim2, dim3]
 
     # ------------------------------------------------------------------
-    # Tracé des courbes de corrélation et dimensionnalité
+    # Plot correlation and dimensionality curves
     # ------------------------------------------------------------------
     t_corr = np.arange(n_timepoints) / ema_sample_rate
-    ax_dim_list = []  # Pour stocker les axes secondaires
+    ax_dim_list = []  # To store the secondary axes
     
     for k, ax in enumerate(piste_axes):
-        # Courbe de corrélation (axe gauche)
-        line_corr, = ax.plot(t_corr, corr_data[k], color='tab:blue', lw=1.5, label="Corrélation")
+        # Correlation curve (left axis)
+        line_corr, = ax.plot(t_corr, corr_data[k], color='tab:blue', lw=1.5, label="Correlation")
         ax.set_ylabel(f"{piste_names[k]}", color='tab:blue')
         ax.tick_params(axis='y', labelcolor='tab:blue')
         ax.set_ylim(0, 1)
         
-        # Courbe de dimensionnalité (axe droit)
+        # Dimensionality curve (right axis)
         ax_dim = ax.twinx()
         line_dim, = ax_dim.plot(t_corr, dim_data[k], color='tab:green', lw=1.5, label="Dimension")
         ax_dim.set_ylabel("Dimension", color='tab:green')
@@ -276,31 +276,31 @@ def plot_correlation_dimensionality_viewer(
         
         ax_dim_list.append(ax_dim)
         
-        # Grid et légende
+        # Grid and legend
         ax.grid(True, alpha=0.3)
         ax.tick_params(axis='x', which='both', 
                       bottom=False, top=False, 
                       labelbottom=False, labeltop=False)
         
-        # Légende combinée
+        # Combined legend
         lines = [line_corr, line_dim]
         labels = [l.get_label() for l in lines]
         ax.legend(lines, labels, loc='upper right')
 
-    # Ajouter les étiquettes de temps sur la dernière piste
+    # Add time labels on the last track
     ax_piste3.tick_params(axis='x', which='both', 
                          bottom=True, top=False, 
                          labelbottom=True, labeltop=False)
-    ax_piste3.set_xlabel("Temps (s)")
+    ax_piste3.set_xlabel("Time (s)")
 
     # ------------------------------------------------------------------
-    # Phonèmes sur la première piste
+    # Phonemes on the first track
     # ------------------------------------------------------------------
     if phoneme_labels is not None and len(phoneme_labels) > 0:
         current_label = None
         start_idx = 0
         
-        # Tronquer les labels à la longueur des données
+        # Truncate the labels to the data length
         phoneme_labels = phoneme_labels[:min_length]
         
         for i, label in enumerate(phoneme_labels + ['_END_']):
@@ -311,7 +311,7 @@ def plot_correlation_dimensionality_viewer(
                     
                     ax_piste1.axvspan(t0, t1, color='lightblue', alpha=0.3, zorder=0)
                     
-                    # Positionner le texte au centre du segment
+                    # Position the text at the center of the segment
                     y_pos = ax_piste1.get_ylim()[1] * 0.9
                     ax_piste1.text((t0 + t1) / 2, y_pos, current_label,
                                   ha='center', va='top',
@@ -325,7 +325,7 @@ def plot_correlation_dimensionality_viewer(
     # ------------------------------------------------------------------
     slider = Slider(
         ax=ax_slider,
-        label='Fenêtre',
+        label='Window',
         valmin=0,
         valmax=max(0, n_timepoints - window_size),
         valinit=0,
@@ -337,13 +337,13 @@ def plot_correlation_dimensionality_viewer(
     window_rects = [None, None, None]
 
     # ------------------------------------------------------------------
-    # Fonction de mise à jour
+    # Update function
     # ------------------------------------------------------------------
     def update_plot(val):
         window_start = int(val)
         window_end = window_start + window_size
         
-        # Mise à jour de la vidéo MRI
+        # Update the MRI video
         if mri_video is not None:
             idx = min(window_start + window_size // 2, n_timepoints - 1)
             try:
@@ -351,26 +351,26 @@ def plot_correlation_dimensionality_viewer(
             except Exception:
                 pass
         
-        # Calcul des statistiques pour la fenêtre courante
+        # Compute statistics for the current window
         if window_end <= n_timepoints:
-            # Corrélations moyennes dans la fenêtre
+            # Mean correlations within the window
             corr_window1 = np.mean(corr1[window_start:window_end])
             corr_window2 = np.mean(corr2[window_start:window_end])
             corr_window3 = np.mean(corr3[window_start:window_end])
             
-            # Dimensions moyennes dans la fenêtre
+            # Mean dimensions within the window
             dim_window1 = np.mean(dim1[window_start:window_end])
             dim_window2 = np.mean(dim2[window_start:window_end])
             dim_window3 = np.mean(dim3[window_start:window_end])
             
-            # Mise à jour des statistiques
+            # Update the statistics
             stats_text = (
-                f"Statistiques fenêtre {window_start}-{window_end}\n"
-                f"Corrélations moyennes:\n"
+                f"Window statistics {window_start}-{window_end}\n"
+                f"Mean correlations:\n"
                 f"  {piste_names[0]}: {corr_window1:.3f}\n"
                 f"  {piste_names[1]}: {corr_window2:.3f}\n"
                 f"  {piste_names[2]}: {corr_window3:.3f}\n\n"
-                f"Dimensions moyennes:\n"
+                f"Mean dimensions:\n"
                 f"  {piste_names[0]}: {dim_window1:.3f}\n"
                 f"  {piste_names[1]}: {dim_window2:.3f}\n"
                 f"  {piste_names[2]}: {dim_window3:.3f}"
@@ -381,11 +381,11 @@ def plot_correlation_dimensionality_viewer(
                          verticalalignment='center', fontsize=9)
             ax_stats.axis("off")
         
-        # Temps central
+        # Central time
         center_sample = window_start + window_size // 2
         center_time = center_sample / ema_sample_rate
         
-        # Zoom sur les pistes
+        # Zoom on the tracks
         view_margin = 0.5
         xmin = max(0, center_time - view_margin)
         xmax = min(ema_duration, center_time + view_margin + window_size / ema_sample_rate)
@@ -393,18 +393,18 @@ def plot_correlation_dimensionality_viewer(
         for ax in piste_axes:
             ax.set_xlim(xmin, xmax)
         
-        # Mise à jour des lignes verticales et fenêtres
+        # Update vertical lines and windows
         for k, ax in enumerate(piste_axes):
             if current_time_lines[k] is None:
                 current_time_lines[k] = ax.axvline(center_time, color='red', lw=2, zorder=10)
             else:
                 current_time_lines[k].set_xdata([center_time, center_time])
             
-            # Supprimer l'ancien rectangle s'il existe
+            # Remove the previous rectangle if it exists
             if window_rects[k] is not None and window_rects[k] in ax.patches:
                 window_rects[k].remove()
             
-            # Créer un nouveau rectangle
+            # Create a new rectangle
             window_rects[k] = ax.axvspan(
                 window_start / ema_sample_rate,
                 window_end / ema_sample_rate,
@@ -430,37 +430,37 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from common.usc import outputs_dir, usc_dir
 
-    _p = argparse.ArgumentParser(description="Vue 3D simplifiée EMA/vidéo IRM (matplotlib interactif).")
+    _p = argparse.ArgumentParser(description="Simplified EMA/MRI video 3D view (interactive matplotlib).")
     _p.add_argument("--usc-timit-root", default=None)
     _p.add_argument("--speaker", default="F1")
     _p.add_argument("--outputs-dir", default=None)
-    _p.add_argument("--fname", default="006_010", help="Suffixe des fichiers (ex. 006_010)")
+    _p.add_argument("--fname", default="006_010", help="File suffix (e.g. 006_010)")
     _a, _ = _p.parse_known_args()
 
     fname = _a.fname
-    window_size_calc = 25  # Taille de fenêtre utilisée pour le calcul
+    window_size_calc = 25  # Window size used for the computation
     _VID = outputs_dir(_a.outputs_dir) / "video" / f"{_a.speaker}ctw"
 
-    # Chemins des fichiers EMA
+    # Paths of the EMA files
     # EMA_FILE1 = _VID / f"SPARC/usctimit_mri_f1_{fname}.npy"
     # EMA_FILE2 = _VID / f"SPARCdtw/usctimit_mri_f1_{fname}_ctw_aligned.npy"
     # EMA_FILE3 = _VID / f"EMAok/usctimit_ema_f1_{fname}.npy"
 
     if 0:  # ema > mri
         label_names = ["SPARC", "SPARCdtw", "EMA"]
-        # Chemins des fichiers de transcription et vidéo
+        # Paths of the transcription and video files
         TRANS_FILE = usc_dir("mri_trans", speaker=_a.speaker, cli_root=_a.usc_timit_root) / f"usctimit_mri_f1_{fname}.trans"
         VIDEO_FILE = _VID / "sIRM" / f"usctimit_mri_f1_{fname}_slow.mp4"
 
-        # Chargement des données de corrélation/dimensionnalité
-        print("\nChargement des données de corrélation/dimensionnalité...")
+        # Load the correlation/dimensionality data
+        print("\nLoading correlation/dimensionality data...")
 
-        # Répertoires pour les données de corrélation et dimensionnalité
+        # Directories for the correlation and dimensionality data
         EMA_COR_DIR = _VID / "EMAcor"
         SPARC_COR_DIR1 = _VID / "SPARCemacor"
         SPARC_COR_DIR2 = _VID / "SPARCdtwcor"
 
-        # Construire les chemins des fichiers de corrélation/dimensionnalité
+        # Build the correlation/dimensionality file paths
         suffix = f"_{window_size_calc}"
 
         # SPARC (.npy format)
@@ -468,7 +468,7 @@ if __name__ == "__main__":
         corr1, dim1, success1 = load_correlation_and_dimensionality(file_path1)
         
         # SPARCdtw (.npy format)
-        file_path2 = SPARC_COR_DIR2 / f"usctimit_mri_f1_{fname}_ctw_aligned{suffix}.npy"  # Remplacer par SPARCdtw
+        file_path2 = SPARC_COR_DIR2 / f"usctimit_mri_f1_{fname}_ctw_aligned{suffix}.npy"  # Replace with SPARCdtw
         corr2, dim2, success2 = load_correlation_and_dimensionality(file_path2)
         
         # EMA (.npy format)
@@ -476,19 +476,19 @@ if __name__ == "__main__":
         corr3, dim3, success3 = load_correlation_and_dimensionality(file_path3)
     else:   # mri > ema
         label_names = ["SPARCema", "SPARCdtw2", "EMA"]
-        # Chemins des fichiers de transcription et vidéo
+        # Paths of the transcription and video files
         TRANS_FILE = usc_dir("trans", speaker=_a.speaker, cli_root=_a.usc_timit_root) / f"usctimit_ema_f1_{fname}.trans"
         VIDEO_FILE = _VID / "sIRMdtw" / f"usctimit_mri_f1_{fname}_slow.mp4"
 
-        # Chargement des données de corrélation/dimensionnalité
-        print("\nChargement des données de corrélation/dimensionnalité...")
+        # Load the correlation/dimensionality data
+        print("\nLoading correlation/dimensionality data...")
 
-        # Répertoires pour les données de corrélation et dimensionnalité
+        # Directories for the correlation and dimensionality data
         EMA_COR_DIR = _VID / "EMAcor2"
         SPARC_COR_DIR1 = _VID / "SPARCemacor2"
         SPARC_COR_DIR2 = _VID / "SPARCdtwcor2"
 
-        # Construire les chemins des fichiers de corrélation/dimensionnalité
+        # Build the correlation/dimensionality file paths
         suffix = f"_{window_size_calc}"
 
         # SPARCema (.npy format)
@@ -496,58 +496,58 @@ if __name__ == "__main__":
         corr1, dim1, success1 = load_correlation_and_dimensionality(file_path1)
         
         # SPARCdtw2 (.npy format)
-        # file_path2 = SPARC_COR_DIR2 / f"usctimit_mri_f1_{fname}_ctw_aligned{suffix}.npy"  # Remplacer par SPARCdtw
-        file_path2 = SPARC_COR_DIR2 / f"usctimit_ema_f1_{fname}{suffix}.npy"  # Remplacer par SPARCdtw
+        # file_path2 = SPARC_COR_DIR2 / f"usctimit_mri_f1_{fname}_ctw_aligned{suffix}.npy"  # Replace with SPARCdtw
+        file_path2 = SPARC_COR_DIR2 / f"usctimit_ema_f1_{fname}{suffix}.npy"  # Replace with SPARCdtw
         corr2, dim2, success2 = load_correlation_and_dimensionality(file_path2)
         
-        # EMA d'origine (.npy format)
+        # Original EMA (.npy format)
         file_path3 = EMA_COR_DIR / f"usctimit_ema_f1_{fname}{suffix}.npy"
         corr3, dim3, success3 = load_correlation_and_dimensionality(file_path3)
      
  
-    # Vérifier que toutes les données sont chargées
+    # Check that all data were loaded
     if not all([success1, success2, success3]):
-        print("❌ Erreur: Impossible de charger toutes les données de corrélation/dimensionnalité")
+        print("❌ Error: Could not load all correlation/dimensionality data")
         exit(1)
     
-    print(f"✓ Toutes les données chargées avec succès")
-    print(f"  - Corrélations 1: {len(corr1)} points")
+    print(f"✓ All data loaded successfully")
+    print(f"  - Correlations 1: {len(corr1)} points")
     print(f"  - Dimensions 1: {len(dim1)} points")
-    print(f"  - Corrélations 2: {len(corr2)} points")
+    print(f"  - Correlations 2: {len(corr2)} points")
     print(f"  - Dimensions 2: {len(dim2)} points")
-    print(f"  - Corrélations 3: {len(corr3)} points")
+    print(f"  - Correlations 3: {len(corr3)} points")
     print(f"  - Dimensions 3: {len(dim3)} points")
     
-    # Chargement des phonèmes
+    # Load the phonemes
     if TRANS_FILE.exists():
-        # Estimer le nombre de frames à partir des données de corrélation
+        # Estimate the number of frames from the correlation data
         n_frames = len(corr1)
         phonemes = extract_phonemes(TRANS_FILE, n_frames, SRATE)
-        print(f"✓ Phonèmes chargés: {len(phonemes)} labels")
+        print(f"✓ Phonemes loaded: {len(phonemes)} labels")
     else:
         phonemes = None
-        print("⚠️ Aucun fichier de transcription trouvé")
+        print("⚠️ No transcription file found")
     
-    # Chargement de la vidéo
+    # Load the video
     vid = imageio.get_reader(VIDEO_FILE, format='ffmpeg')
     
     try:
         n_video_frames = vid.count_frames()
-        print(f"✓ Vidéo chargée: {n_video_frames} frames")
+        print(f"✓ Video loaded: {n_video_frames} frames")
     except Exception as e:
-        print(f"Erreur lors du comptage des frames vidéo: {e}")
+        print(f"Error while counting video frames: {e}")
         n_video_frames = sum(1 for _ in vid)
-        print(f"✓ Vidéo chargée (fallback): {n_video_frames} frames")
+        print(f"✓ Video loaded (fallback): {n_video_frames} frames")
     
-    # Création de la visualisation
-    print("\nCréation de la visualisation interactive...")
+    # Create the visualization
+    print("\nCreating the interactive visualization...")
     
     fig, slider = plot_correlation_dimensionality_viewer(
         correlations1=corr1, dimensionality1=dim1,
         correlations2=corr2, dimensionality2=dim2,
         correlations3=corr3, dimensionality3=dim3,
         ema_sample_rate=SRATE,
-        window_size=window_size_calc,  # Fenêtre pour l'affichage interactif
+        window_size=window_size_calc,  # Window for the interactive display
         mri_video=vid,
         phoneme_labels=phonemes,
         piste_names=label_names

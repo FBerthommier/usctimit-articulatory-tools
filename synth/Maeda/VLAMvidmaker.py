@@ -51,7 +51,7 @@ def initVLAMLength(Ap, L):
 
 # DV Deepseek 
 def vlam2009NN(gui):
-    # Extraction et réorganisation des paramètres (identique à l'original)
+    # Parameter extraction and reordering (identical to the original)
     parametres = np.zeros(10)
     parametres[0] = gui['prm'][0]  # Jaw
     parametres[1] = gui['prm'][1]  # Body
@@ -62,17 +62,17 @@ def vlam2009NN(gui):
     parametres[6] = gui['prm'][6]  # Larynx
     parametres[7] = gui['prm'][7]  # Age
     
-    # mode Human (identique à l'original)
+    # Human mode (identical to the original)
     parametres[8] = 0.8   # k_Pharynx
     parametres[9] = 0.35  # k_Mouth
     
-    # paramètres d'applatissement et de rotation (identique à l'original)
+    # flattening and rotation parameters (identical to the original)
     Flat_P = -gui['prm'][8]
     Flat_T = -gui['prm'][10]
     phi = gui['prm'][9]
     AF_correc = 1
     
-    # Matrices et vecteurs constants (identiques à l'original)
+    # Constant matrices and vectors (identical to the original)
     A_tng = np.array([[1.000000, 0.000000, 0.000000, 0.000000],
                       [-0.464047, 0.098776, -0.251690, 0.000000],
                       [-0.328015, 0.337579, -0.283667, 0.000000],
@@ -136,7 +136,7 @@ def vlam2009NN(gui):
                       703.098267, 600, 610, 610, 605, 600, 600, 600, 600, 600,
                       600, 600, 600, 600, 600])
 
-    # Calculs initiaux (identique à l'original)
+    # Initial computations (identical to the original)
     k_age = parametres[7]
     k_age_max = 650
     Pharynx_scale = k_age * parametres[8] / k_age_max + 0.3
@@ -147,7 +147,7 @@ def vlam2009NN(gui):
     TEKvt = 188.679245
     TEKvt *= vp_map
     
-    # Mise à l'échelle (identique à l'original)
+    # Scaling (identical to the original)
     s_tng /= TEKvt
     u_tng /= TEKvt
     s_lip /= TEKvt
@@ -156,25 +156,25 @@ def vlam2009NN(gui):
     u_lrx /= TEKvt
     u_wal /= TEKvt
     
-    # Calculs des contours (identique à l'original)
+    # Contour computations (identical to the original)
     v_tng = s_tng * (A_tng @ parametres[:4]) + u_tng
     v_lip = s_lip * (A_lip @ [parametres[0], parametres[4], parametres[5]]) + u_lip
     v_lip[v_lip < 0] = 0
     v_lrx = s_lrx * (A_lrx @ [parametres[0], parametres[6]]) + u_lrx
     
-    # Points de référence (identique à l'original)
+    # Reference points (identical to the original)
     ix0, iy0 = 2200, 2000
     r, dl, m1, m2, m3 = 5, 0.5, 14, 11, 6
     omega, theta = -11.25, 11.25
     
-    # Conversion en unités virtuelles
+    # Conversion to virtual units
     r_vp = r / vp_map
     dlPharynx_vp = Pharynx_scale * dl / vp_map
     dlPalatal_vp = Mouth_scale * dl / vp_map
     ome = np.radians(omega)
     the = np.radians(theta)
     
-    # Construction de la grille (corrigée selon l'original)
+    # Grid construction (fixed with respect to the original)
     # Partie pharyngale
     dx_i = dlPharynx_vp * np.cos(ome - np.pi/2)
     dy_i = dlPharynx_vp * np.sin(ome - np.pi/2)
@@ -200,16 +200,16 @@ def vlam2009NN(gui):
                            dy_i * np.arange(1, m3+1) + iy0))
     egd3 = np.column_stack((dx_e + igd3[:, 0], dy_e + igd3[:, 1]))
     
-    # Assemblage final
+    # Final assembly
     igd = np.vstack((igd1, igd2, igd3))
     egd = np.vstack((egd1, egd2, egd3))
     
-    # Vecteurs normalisés
+    # Normalized vectors
     p, q = egd[:, 0] - igd[:, 0], egd[:, 1] - igd[:, 1]
     s = np.hypot(p, q)
     vtos = np.column_stack((p/s, q/s))
     
-    # Calculs de la mâchoire (corrigé selon l'original)
+    # Jaw computations (fixed with respect to the original)
     omg = np.radians(omega)
     JAW = 0
     
@@ -243,24 +243,24 @@ def vlam2009NN(gui):
     evt1 = np.array([[Pharynx_scale * (x1 - x0) + x0 + ix0,
                      Pharynx_scale * (y1 - y0) + y0 + iy0]])
     
-    # Facteurs d'échelle (identique à l'original)
+    # Scale factors (identical to the original)
     scale_factor1 = Pharynx_scale * np.ones((8, 1))
     scale_factor2 = (Mouth_scale - Pharynx_scale) * np.arange(1, m2+1).reshape(-1, 1) / m2 + Pharynx_scale
     scale_factor3 = Mouth_scale * np.ones((6, 1))
     scale_factor = np.vstack((scale_factor1, scale_factor2, scale_factor3)).flatten()
     
-    # Contour de la langue (identique à l'original)
+    # Tongue contour (identical to the original)
     v = scale_factor[:25] * np.minimum(v_tng[1:26], u_wal)
     xy1 = igd[6:31] + vtos[6:31] * v.reshape(-1, 1)
     xy2 = igd[6:31] + vtos[6:31] * (u_wal * scale_factor[:25]).reshape(-1, 1)
     
-    # Assemblage des points
+    # Assembling the points
     ivt2 = (ivt1 + xy1[0]) / 2
     evt2 = (evt1 + xy2[0]) / 2
     ivt4 = np.vstack((ivt1, ivt2, xy1))
     evt4 = np.vstack((evt1, evt2, xy2))
     
-    # Points labiaux (corrigé selon l'original)
+    # Lip points (fixed with respect to the original)
     inci_x, inci_y, inci_lip = 2212.354492, 1999.574219, 0.8
     inci_x = (inci_x - 3000) / TEKvt
     inci_y = (inci_y - 1850) / TEKvt
@@ -286,12 +286,12 @@ def vlam2009NN(gui):
     evtn = np.vstack((evtn, [evtn[0, 0] - Mouth_scale * v_lip[1], evtn[0, 1]]))
     ivtn = np.vstack((ivtn, [evtn[1, 0], ivtn[0, 1]]))
     
-    # Assemblage sagittal
+    # Sagittal assembly
     ivt = np.vstack((ivt4, ivtn))
     evt = np.vstack((evt4, evtn))
     sagittal = np.vstack((np.flipud(ivt), evt))
     
-    # Calcul des métriques
+    # Metric computation
     x56, y56 = sagittal[55]
     x42, y42 = sagittal[41]
     x29_30 = np.mean(sagittal[28:30], axis=0)
@@ -300,7 +300,7 @@ def vlam2009NN(gui):
     gui['LH'] = np.hypot(x29_30[0] - x42, x29_30[1] - y42)
     gui['LHI'] = gui['LH'] / gui['PD']
     
-    # Aplatissement et rotation (identiques à l'original)
+    # Flattening and rotation (identical to the original)
     if Flat_P != 0 or Flat_T != 0:
         x50, y50 = sagittal[49]
         x9, y9 = sagittal[8]
@@ -345,7 +345,7 @@ def vlam2009NN(gui):
     gui['inci'] = sagittal[55]
     gui['sagittal'] = sagittal
     
-    # Calcul des aires (identiques à l'original)
+    # Area computation (identical to the original)
     alpha = np.array([1.8]*13 + [1.7]*9 + [1.8, 1.8, 1.9, 2.0, 2.6])
     beta = np.array([1.2]*12 + [1.3] + [1.4]*2 + [1.5]*12)
     
@@ -469,13 +469,13 @@ def plot_Pv(Pv,
 
 def playVLAMvid_fast(output_video, fps, gui, Pval, valrect):
     """
-    Version simplifiée avec pré-calcul et écriture optimisée.
+    Simplified version with pre-computation and optimized writing.
     """
     if Pval is None or len(Pval) == 0:
         raise ValueError("Pval is empty. Nothing to render.")
     
-    # Pré-calcul des états
-    print("Pré-calcul des états...")
+    # Pre-compute the states
+    print("Pre-computing the states...")
     gui_states = []
     current_gui = gui.copy()
     
@@ -484,35 +484,35 @@ def playVLAMvid_fast(output_video, fps, gui, Pval, valrect):
         gui_states.append(updated_gui.copy())
         current_gui = updated_gui
     
-    # Initialisation du writer
+    # Writer initialization
     fourcc = cv2.VideoWriter_fourcc(*'XVID')
     video_writer = None
     
-    # Génération et écriture des frames
-    print(f"Génération des {len(gui_states)} frames...")
+    # Frame generation and writing
+    print(f"Generating {len(gui_states)} frames...")
     
     for idx, state in enumerate(gui_states):
-        # Création de la figure avec taille fixe pour éviter les réallocations
+        # Create the figure with a fixed size to avoid reallocations
         fig = showgui(state)
-        fig.set_dpi(100)  # DPI fixe pour une taille cohérente
+        fig.set_dpi(100)  # Fixed DPI for a consistent size
         
         canvas = FigureCanvas(fig)
         canvas.draw()
         
-        # Récupération optimisée du buffer
+        # Optimized buffer retrieval
         buf = canvas.buffer_rgba()
         img_array = np.array(buf, dtype=np.uint8)
         height, width = img_array.shape[:2]
         
-        # Conversion RGB -> BGR (sans copie supplémentaire)
+        # RGB -> BGR conversion (no extra copy)
         img_bgr = cv2.cvtColor(img_array[:, :, :3], cv2.COLOR_RGB2BGR)
         
-        # Initialisation du writer si nécessaire
+        # Initialize the writer if necessary
         if video_writer is None:
             video_writer = cv2.VideoWriter(output_video, fourcc, float(fps), (width, height))
-            print(f"Vidéo initialisée: {width}x{height}")
+            print(f"Video initialized: {width}x{height}")
         
-        # Écriture
+        # Writing
         video_writer.write(img_bgr)
         
         # Fermeture propre
@@ -525,15 +525,15 @@ def playVLAMvid_fast(output_video, fps, gui, Pval, valrect):
     # Fermeture
     if video_writer is not None:
         video_writer.release()
-        print(f"Vidéo sauvegardée: {output_video}")
+        print(f"Video saved: {output_video}")
         
 def playVLAMvid(output_video, fps, gui, Pval, valrect):
     """
     Render frames using showgui after updating gui via freqevalNN and write to AVI.
     """
-    # Paramètres pour l'objet VideoWriter (OpenCV)
+    # Parameters for the VideoWriter object (OpenCV)
     fourcc = cv2.VideoWriter_fourcc(*'XVID')
-    video = None  # VideoWriter initialisé après première frame
+    video = None  # VideoWriter initialized after the first frame
 
     if Pval is None or len(Pval) == 0:
         raise ValueError("Pval is empty. Nothing to render.")
@@ -543,7 +543,7 @@ def playVLAMvid(output_video, fps, gui, Pval, valrect):
         _, _, _, gui, _ = freqevalNN(Pval[k, :], gui, valrect)
         fig = showgui(gui)
 
-        # Convertir figure -> RGB image
+        # Convert figure -> RGB image
         canvas = FigureCanvas(fig)
         canvas.draw()
         width, height = fig.canvas.get_width_height()
@@ -553,7 +553,7 @@ def playVLAMvid(output_video, fps, gui, Pval, valrect):
         img = np.frombuffer(buf, dtype='uint8').reshape(height, width, 4)
         plt.close(fig)
 
-        # Initialiser VideoWriter avec (width, height)
+        # Initialize VideoWriter with (width, height)
         if video is None:
             video = cv2.VideoWriter(output_video, fourcc, float(fps), (width, height))
 
@@ -580,8 +580,8 @@ def playVLAM(output_gif, fps, gui, Pval, valrect):
         # img = np.frombuffer(canvas.tostring_rgb(), dtype='uint8').reshape((height, width, 3))
         buf = canvas.buffer_rgba()
         img = np.frombuffer(buf, dtype='uint8').reshape(height, width, 4)
-        # Si vous avez besoin de réorganiser les canaux ARGB vers RGBA:
-        # img = np.roll(img, 1, axis=2)  # Décale les canaux pour passer ARGB->RGBA
+        # If you need to reorder the ARGB channels to RGBA:
+        # img = np.roll(img, 1, axis=2)  # Shift the channels to convert ARGB->RGBA
 
         plt.close(fig)
         frames.append(Image.fromarray(img))
@@ -631,10 +631,10 @@ def main():
     p.add_argument("--out", type=str, default="vlm_output.avi", help="Output video filename (default vlm_output.avi)")
     p.add_argument("--valrect", type=float, default=0.75, help="valrect parameter for playVLAMvid (kept from your script)")
     p.add_argument("--gui-len", type=int, default=195, help="Length argument for initVLAMLength")
-    p.add_argument("--ffmpeg", type=str, default=None, help="Chemin ffmpeg (défaut : $FFMPEG_PATH / PATH)")
+    p.add_argument("--ffmpeg", type=str, default=None, help="ffmpeg path (default: $FFMPEG_PATH / PATH)")
     args = p.parse_args()
 
-    # ffmpeg pour la conversion 25 fps / doublage audio
+    # ffmpeg for the 25 fps conversion / audio dubbing
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from common.usc import find_ffmpeg
@@ -646,11 +646,11 @@ def main():
         if not param_path.exists():
             raise FileNotFoundError(f"Parameter file not found: {param_path}")
 
-        # Lecture et préparation Pval (N,7)
+        # Read and prepare Pval (N,7)
         Pval = read_params_npy(param_path)
         print(f"Loaded params: {Pval.shape[0]} frames x {Pval.shape[1]} params (should be 7)")
 
-        # Rééchantillonnage temporel vers fs_out si nécessaire
+        # Temporal resampling to fs_out if necessary
         if args.fs_in != args.fs_out:
             Pval_resampled = resample_to_fs(Pval, fs_in=args.fs_in, fs_out=args.fs_out)
             print(f"Resampled: {Pval.shape[0]} -> {Pval_resampled.shape[0]} frames ({args.fs_out} Hz)")
@@ -661,7 +661,7 @@ def main():
         Pval = np.nan_to_num(Pval, nan=0.0, posinf=0.0, neginf=0.0)
         Pval = (Pval - np.mean(Pval, axis=0, keepdims=True)) / \
                (np.std(Pval, axis=0, keepdims=True) + 1e-9)
-        # Correctifs après normalisation (amplitude et onset)
+        # Corrections after normalization (amplitude and onset)
         Pval[:, 0] = Pval[:, 0]+1
         Pval[:, 1] = 0.75*Pval[:, 1]
 
@@ -669,26 +669,26 @@ def main():
         # data = np.load('1000syllabes-K1000.npy', allow_pickle=True).item()
         data = np.load('Ohman.npy', allow_pickle=True).item()
 
-        # Choix entre Fréquences et Paramètres articulatoires
+        # Choose between Formants and articulatory Parameters
         # ema_data = np.squeeze(data['fval']).T
         Pval = np.squeeze(data['Pv'])
         # Prise en compte de 10 secondes
         n_frames_10s = 10 * SRATE
         if Pval.shape[0] > n_frames_10s:
             Pval = Pval[:n_frames_10s, :]
-            print(f"Données articulatoires tronquées à {n_frames_10s} trames (10 secondes)")
+            print(f"Articulatory data truncated to {n_frames_10s} frames (10 seconds)")
         
-        # Normalisation centrée et renormalisation entre -3 et +3
-        # On normalise par capteur sur la fenêtre utilisée (après troncature)
+        # Centered normalization and renormalization between -3 and +3
+        # Normalize per sensor over the used window (after truncation)
         # ema_mean = np.mean(ema_data, axis=1, keepdims=True)
         # ema_std = np.std(ema_data, axis=1, keepdims=True) + 1e-8
         # ema_params_norm = (ema_data - ema_mean) / ema_std
         # Pval = np.clip(ema_params_norm, -3.0, 3.0)
 
-    # ----- Initialisation VLAM (ton code existant) -----
+    # ----- VLAM initialization (your existing code) -----
     gui = initVLAMLength(np.zeros(7), args.gui_len)
 
-    # ----- Produire la vidéo via ton moteur existant -----
+    # ----- Produce the video via your existing engine -----
     # if not args.no_video:
         # out_path = Path(args.out)
         # print(f"Producing video '{out_path}' at {args.fs_out} Hz, frames={Pval.shape[0]} ...")
@@ -697,7 +697,7 @@ def main():
     # else:
         # print("Video production suppressed (--no-video).")
     
-    # ----- Produire la vidéo via ton moteur existant -----
+    # ----- Produce the video via your existing engine -----
     if not args.no_video:
         out_path = Path(args.out)
         print(f"Producing video '{out_path}' at {args.fs_out} Hz, frames={Pval.shape[0]} ...")
@@ -719,7 +719,7 @@ def main():
         subprocess.run(cmd_fps, check=True)
         print(f"25 fps video created: {video_25fps_path}")
 
-        # ---------- DOUBLAGE AVEC essai.wav ----------
+        # ---------- DUBBING WITH essai.wav ----------
         audio_path = out_path.with_name("essai.wav")
         dubbed_path = out_path.with_name(out_path.stem + "_25fps_dubbed.mp4")
 
@@ -754,7 +754,7 @@ def main():
         # plot_Pv(Pval, labels=['JAW', 'Body', 'Drsm', 'Tip', 'LP', 'LA', 'Hy'],
                 # x_range=(0, Pval.shape[0]-1), y_range=(-4, 5), fig_number=5)
     # except Exception:
-        # print("plot_Pv() introuvable ou erreur d'affichage : saut de l'affichage Pv.")
+        # print("plot_Pv() not found or display error: skipping the Pv display.")
 
     print("Done.")
 

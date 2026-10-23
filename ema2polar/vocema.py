@@ -3,7 +3,7 @@ import struct
 import numpy as np
 import matplotlib.pyplot as plt
 
-# Canaux connus du fichier .ema
+# Known channels of the .ema file
 channel_names = [
     'time', 'valid',
     'ui_x', 'li_x', 'ul_x', 'll_x', 'tt_x',
@@ -12,7 +12,7 @@ channel_names = [
     'tb_y', 'td_y', 'v_y', '****', 'bn_y'
 ]
 
-# Couples (x, y) sélectionnés
+# Selected (x, y) pairs
 selected_pairs = [
     ('ul_x', 'ul_y'),
     ('li_x', 'li_y'),
@@ -27,11 +27,11 @@ def read_ema_file(filepath, num_channels=22):
         byte_data = f.read()
     header_end = byte_data.find(b'EST_Header_End\n')
     if header_end == -1:
-        raise ValueError("En-tête EST non trouvé")
+        raise ValueError("EST header not found")
     byte_data = byte_data[header_end + len(b'EST_Header_End\n'):]
     total_values = len(byte_data) // 4
     if total_values % num_channels != 0:
-        raise ValueError("Dimensions incompatibles avec le nombre de canaux")
+        raise ValueError("Dimensions incompatible with the number of channels")
     data = struct.unpack('<' + 'f' * total_values, byte_data)
     return np.array(data, dtype=np.float32).reshape((-1, num_channels))
 
@@ -46,17 +46,17 @@ def read_lab_file(filepath, vowel_set={'i', 'a', 'u', 'e', 'o'}):
             if label in vowel_set:
                 intervals.append((start, end, label))
     return intervals
-    
+
 def extract_vowel_segments(ema_data, time_array, vowel_intervals):
     mask = np.zeros_like(time_array, dtype=bool)
     for start, end, _ in vowel_intervals:
         mask |= (time_array >= start) & (time_array <= end)
     return ema_data[mask]
 
-# Accumulateurs
+# Accumulators
 accumulated_data = {x_name.replace('_x', ''): ([], []) for x_name, y_name in selected_pairs}
 
-# Lecture des fichiers
+# Read the files
 # for i in range(1, 101):
     # filename = f"MOCHA/fsew0_{i:03d}.ema"
     # if not os.path.exists(filename):
@@ -65,22 +65,22 @@ accumulated_data = {x_name.replace('_x', ''): ([], []) for x_name, y_name in sel
         # print(filename)
         # data = read_ema_file(filename)
         # for label in accumulated_data:
-            # pass  # pour cohérence
+            # pass  # for consistency
         # for x_name, y_name in selected_pairs:
             # x_idx = channel_names.index(x_name)
             # y_idx = channel_names.index(y_name)
-            # label = x_name.replace('_x', '')  # eg. 'ul'
+            # label = x_name.replace('_x', '')  # e.g. 'ul'
             # accumulated_data[label][0].extend(data[:, x_idx])
             # accumulated_data[label][1].extend(data[:, y_idx])
     # except Exception as e:
-        # print(f"Erreur avec {filename} : {e}")
-        
-# NB : corpus MOCHA (fsew0, .ema + .lab) — NON inclus dans le dépôt (hors périmètre
-# USC-TIMIT). Indiquer le dossier via --mocha-dir.
+        # print(f"Error with {filename}: {e}")
+
+# NB: MOCHA corpus (fsew0, .ema + .lab) — NOT included in the repository (outside the
+# USC-TIMIT scope). Provide the folder via --mocha-dir.
 import argparse
 
-_p = argparse.ArgumentParser(description="Vocoding EMA (MOCHA) : accumulation voyelles et reconstruction.")
-_p.add_argument("--mocha-dir", default="MOCHA", help="Dossier contenant fsew0_*.ema/.lab")
+_p = argparse.ArgumentParser(description="EMA vocoding (MOCHA): vowel accumulation and reconstruction.")
+_p.add_argument("--mocha-dir", default="MOCHA", help="Folder containing fsew0_*.ema/.lab")
 _p.add_argument("--n-max", type=int, default=51)
 _a, _ = _p.parse_known_args()
 
@@ -104,9 +104,9 @@ for i in range(1, _a.n_max):
             accumulated_data[(x_name, y_name)][1].extend(y_vals)
 
     except Exception as e:
-        print(f"Erreur avec {fname} : {e}")
+        print(f"Error with {fname}: {e}")
 
-# Affichage
+# Display
 fig, axes = plt.subplots(3, 2, figsize=(10, 12))
 axes = axes.flatten()
 
@@ -124,7 +124,7 @@ from sklearn.decomposition import PCA
 from matplotlib.patches import Ellipse
 
 def plot_pca_ellipse(ax, x_vals, y_vals, n_std=2.0, facecolor='none', edgecolor='red'):
-    """Trace une ellipse correspondant à l'ajustement PCA d'un nuage de points"""
+    """Draw the ellipse corresponding to the PCA fit of a point cloud"""
     data = np.vstack((x_vals, y_vals)).T
     pca = PCA(n_components=2)
     pca.fit(data)
@@ -133,11 +133,11 @@ def plot_pca_ellipse(ax, x_vals, y_vals, n_std=2.0, facecolor='none', edgecolor=
     width, height = 2 * n_std * np.sqrt(pca.explained_variance_)
     angle = np.degrees(np.arctan2(pca.components_[0, 1], pca.components_[0, 0]))
 
-    ellipse = Ellipse(center, width, height, angle=angle, 
+    ellipse = Ellipse(center, width, height, angle=angle,
                       facecolor=facecolor, edgecolor=edgecolor, lw=2)
     ax.add_patch(ellipse)
 
-# Boucle d'affichage avec ellipses
+# Display loop with ellipses
 fig, axs = plt.subplots(2, 3, figsize=(15, 10))
 axs = axs.flatten()
 

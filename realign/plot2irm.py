@@ -8,13 +8,13 @@ from scipy.signal import butter, filtfilt, lfilter
 import csv
 
 
-# --- filtre passe-bas Butterworth + filtfilt ---
+# --- Butterworth low-pass filter + filtfilt ---
 # def lowpass_filter(data, cutoff=25.0, fs=100.0, order=2): # order=4
 def lowpass_filter(data, cutoff=16.0, fs=100.0, order=2): # order=4
     nyq = 0.5 * fs
     normal_cutoff = cutoff / nyq
     b, a = butter(order, normal_cutoff, btype='low', analog=False)
-    return filtfilt(b, a, data, axis=0) # la fonction lfilter est bien aussi
+    return filtfilt(b, a, data, axis=0) # the lfilter function also works well
 
 def load_usctimit_channels(mat_path, cutoff=8.0):
     mat = scipy.io.loadmat(mat_path, squeeze_me=True, struct_as_record=False)
@@ -27,9 +27,9 @@ def load_usctimit_channels(mat_path, cutoff=8.0):
     for i in range(len(ema_struct)):
         name = str(ema_struct[i].NAME)
         if name != 'AUDIO':
-            srate = float(ema_struct[i].SRATE)  # normalement 100 Hz
+            srate = float(ema_struct[i].SRATE)  # normally 100 Hz
             signal = np.array(ema_struct[i].SIGNAL)[:, :2]  # x,y
-            # filtrage
+            # filtering
             signal = lowpass_filter(signal, cutoff=cutoff, fs=srate)
             channel_dict[name] = signal
 
@@ -37,7 +37,7 @@ def load_usctimit_channels(mat_path, cutoff=8.0):
 
 def load_npy_channels(npy_path, cutoff=8.0, fs=100.0):
     """
-    Charge un fichier .npy contenant 'ema_blocks' et applique un filtre passe-bas.
+    Load a .npy file containing 'ema_blocks' and apply a low-pass filter.
     """
     ema_dict = np.load(npy_path, allow_pickle=True).item()['ema_blocks']
     channel_dict = {}
@@ -74,8 +74,8 @@ def overlay_ema_on_irm(irm_path, ema_data, out_path, dtwbool, trans_path,
                        radius=4, normal_brightness=1.0, sil_brightness=0.3,
                        fps=None):
     """
-    Superpose les trajectoires EMA sur la vidéo IRM,
-    avec luminosité réduite pendant les segments silencieux ('sil', etc.).
+    Overlays the EMA trajectories on the MRI video,
+    with reduced brightness during silent segments ('sil', etc.).
     """
 
     cap = cv2.VideoCapture(irm_path)
@@ -86,7 +86,7 @@ def overlay_ema_on_irm(irm_path, ema_data, out_path, dtwbool, trans_path,
     if fps is None:
         fps = fps_in
 
-    # Charger EMA
+    # Load EMA
     if dtwbool:
         channel_dict = load_usctimit_channels(ema_data, cutoff=8.0)
     else:
@@ -95,14 +95,14 @@ def overlay_ema_on_irm(irm_path, ema_data, out_path, dtwbool, trans_path,
     noms = ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']
     datas = [np.asarray(channel_dict[n]) if n in channel_dict else None for n in noms]
 
-    # Lire labels phonétiques
+    # Read phonetic labels
     labels = extract_phoneme_labels_per_frame(trans_path, n_frames, srate=100.0)
 
-    # Préparer la vidéo de sortie
+    # Prepare the output video
     fourcc = cv2.VideoWriter_fourcc(*'XVID')
     out = cv2.VideoWriter(out_path, fourcc, fps, (width, height))
 
-    # Liste de labels considérés comme silence
+    # List of labels considered as silence
     silence_labels = {'sil', 'sp'} # {'', 'sil', 'sp', 'pau', '<s>', '</s>', 'silb', 'sile', 'h#', '#h', 'bgsil'}
 
     f = 0
@@ -111,13 +111,13 @@ def overlay_ema_on_irm(irm_path, ema_data, out_path, dtwbool, trans_path,
         if not ret:
             break
 
-        # Label phonétique pour cette trame
+        # Phonetic label for this frame
         label = labels[f].strip().lower() if f < len(labels) else ''
         is_silence = any(s in label for s in silence_labels)
         brightness = sil_brightness if is_silence else normal_brightness
-        color = (0, int(255 * brightness), 0)  # vert modulé par luminosité
+        color = (0, int(255 * brightness), 0)  # green modulated by brightness
 
-        # Dessiner les points EMA
+        # Draw the EMA points
         for i, data in enumerate(datas):
             if data is None:
                 continue
@@ -140,7 +140,7 @@ def overlay_ema_on_irm(irm_path, ema_data, out_path, dtwbool, trans_path,
 
     cap.release()
     out.release()
-    print(f"✅ Vidéo générée avec EMA superposés : {out_path}")
+    print(f"✅ Video generated with overlaid EMA: {out_path}")
 
 def load_pca_objects(filename):
     with open(filename, 'r') as f:
@@ -168,14 +168,14 @@ def overlay_ema_with_moving_points(irm_path, ema_data, out_path, pca_objects,
                                    DTWIRM, scale=(3.0, -3.5), offset=(1200, 50),
                                    fps=None):
     """
-    Superpose des points EMA projetés sur des ellipses PCA fixes sur une vidéo IRM.
+    Overlays EMA points projected onto fixed PCA ellipses on an MRI video.
 
-    Les trajectoires complètes ne sont pas affichées.
+    The complete trajectories are not displayed.
     """
-    # Charger vidéo IRM
+    # Load MRI video
     cap = cv2.VideoCapture(irm_path)
     if not cap.isOpened():
-        raise RuntimeError(f"Impossible d’ouvrir la vidéo IRM : {irm_path}")
+        raise RuntimeError(f"Cannot open the MRI video: {irm_path}")
 
     width  = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
@@ -184,7 +184,7 @@ def overlay_ema_with_moving_points(irm_path, ema_data, out_path, pca_objects,
     if fps is None:
         fps = fps_in
 
-    # Charger EMA
+    # Load EMA
     # if DTWIRM:
         # channel_dict = load_usctimit_channels(ema_data)
     # else:
@@ -200,7 +200,7 @@ def overlay_ema_with_moving_points(irm_path, ema_data, out_path, pca_objects,
     proj_pts_all = []
     ellipses = []
 
-    # Préparer ellipses fixes et points projetés
+    # Prepare fixed ellipses and projected points
     for i, n in enumerate(noms):
         if n in channel_dict:
             data = np.asarray(channel_dict[n])
@@ -213,32 +213,32 @@ def overlay_ema_with_moving_points(irm_path, ema_data, out_path, pca_objects,
 
             if n in pca_objects:
                 pca = pca_objects[n]
-                # Dimensions de l’ellipse
+                # Ellipse dimensions
                 width_e  = int(4 * np.sqrt(pca.explained_variance_[0]) * abs(scale[0]))
                 height_e = int(4 * np.sqrt(pca.explained_variance_[1]) * abs(scale[1]))
-                # Angle principal
+                # Principal angle
                 angle = np.degrees(np.arctan2(pca.components_[0,1], pca.components_[0,0]))
-                # Flip si scale[1] < 0 (retournement autour de l’axe Y)
+                # Flip if scale[1] < 0 (flip around the Y axis)
                 if scale[1] < 0:
                     angle = -angle
-                # Centre après scale + offset
+                # Center after scale + offset
                 cx = int(pca.mean_[0] * scale[0] + offset[0])
                 cy = int(pca.mean_[1] * scale[1] + offset[1])
                 ellipses.append((cx, cy, width_e//2, height_e//2, angle))
-                # Points projetés (ils subissent aussi le scale et l’offset)
+                # Projected points (they also undergo the scale and offset)
                 proj_pts = np.array([transform_with_pca(pca, pt, 2) for pt in data])
                 proj_pts_all.append(proj_pts)
 
             # if n in pca_objects:
                 # pca = pca_objects[n]
-                # # Ellipse fixe
+                # # Fixed ellipse
                 # width_e = int(4*np.sqrt(pca.explained_variance_[0])*scale[0])
                 # height_e = int(4*np.sqrt(pca.explained_variance_[1])*abs(scale[1]))
                 # angle = np.degrees(np.arctan2(pca.components_[0,1], pca.components_[0,0]))
                 # cx = int(pca.mean_[0]*scale[0] + offset[0])
                 # cy = int(pca.mean_[1]*scale[1] + offset[1])
                 # ellipses.append((cx, cy, width_e//2, height_e//2, angle))
-                # # Points projetés autour de l’ellipse
+                # # Points projected around the ellipse
                 # proj_pts = np.array([transform_with_pca(pca, pt, 2) for pt in data])
                 # proj_pts_all.append(proj_pts)
             else:
@@ -249,11 +249,11 @@ def overlay_ema_with_moving_points(irm_path, ema_data, out_path, pca_objects,
             proj_pts_all.append(None)
             ellipses.append(None)
 
-    # Initialiser VideoWriter
+    # Initialize VideoWriter
     fourcc = cv2.VideoWriter_fourcc(*'XVID')
     out = cv2.VideoWriter(out_path, fourcc, fps, (width, height))
     if not out.isOpened():
-        raise RuntimeError(f"Impossible d’ouvrir VideoWriter pour {out_path}")
+        raise RuntimeError(f"Cannot open VideoWriter for {out_path}")
 
     colors = [(0,0,255),(0,255,0),(255,0,0),
               (0,255,255),(255,0,255),(255,255,0)]
@@ -268,13 +268,13 @@ def overlay_ema_with_moving_points(irm_path, ema_data, out_path, pca_objects,
             if proj_pts is None or len(proj_pts) == 0:
                 continue
 
-            # Dessiner ellipse fixe
+            # Draw the fixed ellipse
             e = ellipses[i]
             if e is not None:
                 cx, cy, w, h, angle = e
                 cv2.ellipse(frame, (cx, cy), (w, h), angle, 0, 360, (0,0,255), 1)
 
-            # Dessiner point mouvant autour de l’ellipse
+            # Draw the moving point around the ellipse
             idx = f % len(proj_pts)
             x, y = proj_pts[idx]
             x_px = int(x*scale[0] + offset[0])
@@ -288,25 +288,25 @@ def overlay_ema_with_moving_points(irm_path, ema_data, out_path, pca_objects,
     out.release()
 
     if frames_written == 0:
-        raise RuntimeError(f"Aucune frame écrite dans {out_path}, vérifier les entrées.")
+        raise RuntimeError(f"No frame written to {out_path}, check the inputs.")
     else:
-        print(f"✅ Vidéo générée avec ellipses fixes et points EMA mobiles : {out_path}")
-        print(f"{frames_written}/{n_frames} frames écrites.")
+        print(f"✅ Video generated with fixed ellipses and moving EMA points: {out_path}")
+        print(f"{frames_written}/{n_frames} frames written.")
 
 DTWIRM = 1
-# Exemple d'appel (chemins paramétrables par CLI / variables d'environnement)
+# Example call (paths configurable via CLI / environment variables)
 import sys
 import argparse
 from pathlib import Path as _P
 sys.path.insert(0, str(_P(__file__).resolve().parents[1]))
 from common.usc import outputs_dir, usc_dir
 
-_p = argparse.ArgumentParser(description="Superposition EMA sur vidéo IRM (ellipses + points mobiles).")
+_p = argparse.ArgumentParser(description="EMA superposition on MRI video (ellipses + moving points).")
 _p.add_argument("--usc-timit-root", default=None)
 _p.add_argument("--speaker", default="F1")
 _p.add_argument("--outputs-dir", default=None)
 _p.add_argument("--stem", default="usctimit_ema_f1_186_190",
-                help="Préfixe commun des fichiers EMA (mat/trans) et vidéo")
+                help="Common prefix of the EMA (mat/trans) and video files")
 _args, _ = _p.parse_known_args()
 
 _vid = outputs_dir(_args.outputs_dir) / "video" / f"{_args.speaker}ctw"
@@ -343,18 +343,18 @@ else:
                                   DTWIRM, scale=(3.0, -4.0), offset=(1200, 20), # scale=(3.0, -3.5), offset=(1200, 50) scale=(2.5, -2.5), offset=(1200, 100), #  (1200, 50) 3.0, -3.5
                                   fps=25)
                               
-# Montage de l'audio que cv2 ne sait pas gérer
+# Mounting the audio that cv2 cannot handle
 
-# Charger ton clip final (essai.mp4 déjà construit quelque part plus haut)
+# Load your final clip (essai.mp4 built somewhere above)
 final = mp.VideoFileClip(out_path)
 
-# Récupérer l’audio du fichier IRM
+# Get the audio from the MRI file
 irm_clip = mp.VideoFileClip(irm_path)
 
-# Remonter l’audio dans le final
+# Bring the audio back into the final clip
 final = final.set_audio(irm_clip.audio)
 
-# Exporter
+# Export
 final.write_videofile(
     "essai_with_audio.mp4",
     codec="libx264",
@@ -364,4 +364,4 @@ final.write_videofile(
 )
 
                   
-print("✅ Vidéo générée avec doublage")
+print("✅ Video generated with dubbed audio")

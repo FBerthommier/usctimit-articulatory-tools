@@ -1,4 +1,4 @@
-"""Lecture d'un fichier .trans USC-TIMIT (CSV : début, fin, phonème)."""
+"""Read a USC-TIMIT .trans file (CSV: start, end, phoneme)."""
 from pathlib import Path
 import argparse
 
@@ -17,13 +17,13 @@ def parse_trans_file(filepath, target_phonemes=('iy', 'aa', 'uw')):
 
 
 if __name__ == "__main__":
-    _p = argparse.ArgumentParser(description="Extraction des voyelles cibles d'un .trans USC-TIMIT.")
+    _p = argparse.ArgumentParser(description="Extract target vowels from a USC-TIMIT .trans file.")
     _p.add_argument("trans", nargs="?",
                     default=str(Path(__file__).resolve().parents[1] / "tests" / "usctimit_ema_f1_001_005.trans"))
     _a, _ = _p.parse_known_args()
 
-    target_vowels = ['iy', 'ih', 'aa', 'ah', 'uw', 'uh']  # variantes de /i/, /a/, /u/
+    target_vowels = ['iy', 'ih', 'aa', 'ah', 'uw', 'uh']  # variants of /i/, /a/, /u/
     occurrences = parse_trans_file(_a.trans, target_vowels)
 
     for phoneme, start, end in occurrences:
-        print(f"{phoneme.upper()} de {start:.3f}s à {end:.3f}s")
+        print(f"{phoneme.upper()} from {start:.3f}s to {end:.3f}s")

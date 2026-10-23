@@ -6,7 +6,7 @@ def read_ema_and_audio(filepath):
     mat = loadmat(filepath)
     ema_key = next((k for k in mat if not k.startswith("__")), None)
     if not ema_key:
-        raise ValueError("Structure EMA non trouvée.")
+        raise ValueError("EMA structure not found.")
 
     ema_blocks = mat[ema_key]
     n_blocks = ema_blocks.shape[1]
@@ -33,17 +33,17 @@ def plot_ema_and_audio(channel_data):
         axes = [axes]
 
     idx = 0
-    # Audio en haut
+    # Audio on top
     if 'AUDIO' in channel_data:
         audio = channel_data['AUDIO']
         t_audio = np.arange(audio['signal'].shape[0]) / audio['srate']
         axes[0].plot(t_audio, audio['signal'][:, 0], color='gray')
         axes[0].set_ylabel("AUDIO")
-        axes[0].set_title("Piste audio")
+        axes[0].set_title("Audio track")
         axes[0].grid(True)
         idx = 1
 
-    # Articulateurs
+    # Articulators
     for i, (name, data) in enumerate(articulatory_channels.items()):
         ax = axes[idx]
         t = np.arange(data['signal'].shape[0]) / data['srate']
@@ -55,18 +55,18 @@ def plot_ema_and_audio(channel_data):
         ax.grid(True)
         idx += 1
 
-    axes[-1].set_xlabel("Temps (s)")
-    fig.suptitle("Piste audio et données EMA par canal", fontsize=14)
+    axes[-1].set_xlabel("Time (s)")
+    fig.suptitle("Audio track and EMA data per channel", fontsize=14)
     plt.tight_layout(rect=[0, 0.03, 1, 0.95])
     plt.show()
 
 
-# === Utilisation ===
+# === Usage ===
 if __name__ == "__main__":
     import argparse
     from pathlib import Path
 
-    _p = argparse.ArgumentParser(description="Lecture et tracé d'un .mat USC-TIMIT (canaux EMA + audio).")
+    _p = argparse.ArgumentParser(description="Read and plot a USC-TIMIT .mat file (EMA channels + audio).")
     _p.add_argument("mat", nargs="?", default=str(Path(__file__).resolve().parents[1] / "tests" / "usctimit_ema_f1_001_005.mat"))
     _a, _ = _p.parse_known_args()
     channel_data = read_ema_and_audio(_a.mat)

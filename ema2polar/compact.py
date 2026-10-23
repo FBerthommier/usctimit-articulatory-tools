@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import csv
 import json
 
-# Fonction pour tracer l'ellipse
+# Function to draw the ellipse
 def draw_ellipse_from_three_points_direct(p1, p2, p3, theta):
     cx1 = np.array([p1, p2, p3]).T
     dc1 = ((cx1[0, 0] + cx1[0, 2]) - 2 * cx1[0, 1]) / 3
@@ -19,7 +19,7 @@ def draw_ellipse_from_three_points_direct(p1, p2, p3, theta):
         SD4[k1, :] = [d1, d2]
     return SD4
 
-# --- Configuration (CLI / variables d'environnement ; voir common/usc.py) ---
+# --- Configuration (CLI / environment variables; see common/usc.py) ---
 import sys
 import argparse
 from pathlib import Path
@@ -27,10 +27,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common.usc import usc_dir
 
-_p = argparse.ArgumentParser(description="Sélection compacte de triplets de clics (ellipses) sur nuages EMA.")
+_p = argparse.ArgumentParser(description="Compact selection of click triplets (ellipses) on EMA scatter plots.")
 _p.add_argument("--usc-timit-root", default=None)
 _p.add_argument("--speaker", default="F1")
-_p.add_argument("--n-max", type=int, default=460, help="Dernière phrase traitée (par pas de 5)")
+_p.add_argument("--n-max", type=int, default=460, help="Last sentence processed (step of 5)")
 _a, _ = _p.parse_known_args()
 
 base_path = usc_dir("mat", speaker=_a.speaker, cli_root=_a.usc_timit_root).parent
@@ -52,7 +52,7 @@ for start in range(1, n_max, 5):
     trans_path = os.path.join(base_path, f"trans/{name}.trans")
 
     if not os.path.exists(mat_path) or not os.path.exists(trans_path):
-        print(f"❌ Fichier(s) manquant(s) pour {name}")
+        print(f"❌ Missing file(s) for {name}")
         continue
 
     mat = scipy.io.loadmat(mat_path)
@@ -74,15 +74,15 @@ for start in range(1, n_max, 5):
         JAW = channel_dict['JAW']['signal'][:, :2]
         UL = channel_dict['UL']['signal'][:, :2]
         LL = channel_dict['LL']['signal'][:, :2]
-        LIP = np.zeros_like(LL)  # Ne pas utiliser LIP=LL
+        LIP = np.zeros_like(LL)  # Do not use LIP=LL
         LIP[:, 1] = np.sqrt((UL[:, 1] - LL[:, 1])**2 + (UL[:, 0] - LL[:, 0])**2)
         LIP[:, 0] = (UL[:, 0] + LL[:, 0])/2
         TNG = np.zeros_like(TB)
         TNG[:, 0] = np.sqrt(TT[:, 0]**2 + TT[:, 1]**2)
         TNG[:, 1] = np.sqrt(TB[:, 0]**2 + TB[:, 1]**2)
-        
+
         # if np.isnan(TT).any() or np.isnan(TB).any() or np.isnan(TD).any() or np.isnan(JH).any or np.isnan(UL).any or np.isnan(LL).any():
-        #    print(f"⚠️ NaNs détectés dans {name} – ignoré")
+        #    print(f"⚠️ NaNs detected in {name} – skipped")
         #    continue
 
         n_frames = TT.shape[0]
@@ -100,7 +100,7 @@ for start in range(1, n_max, 5):
                 start_t, end_t, phn = float(row[0]), float(row[1]), row[2].strip().lower()
                 mid_idx = int(((start_t + end_t) / 2) * srate)
                 if mid_idx >= n_frames:
-                    print(f"⚠️ Trame hors limite {mid_idx} dans {name}")
+                    print(f"⚠️ Frame out of bounds {mid_idx} in {name}")
                     continue
 
                 if phn in voyelles_cibles['i']:
@@ -116,16 +116,16 @@ for start in range(1, n_max, 5):
         JAW_all.append(JAW)
         LIP_all.append(LIP)
         TNG_all.append(TNG)
-        
+
         mask_i_all.append(mask_i)
         mask_a_all.append(mask_a)
         mask_u_all.append(mask_u)
 
     except KeyError as e:
-        print(f"⚠️ Canaux manquants dans {name}: {e}")
+        print(f"⚠️ Missing channels in {name}: {e}")
         continue
 
-# Concaténation finale
+# Final concatenation
 TT = np.concatenate(TT_all)
 TB = np.concatenate(TB_all)
 TD = np.concatenate(TD_all)
@@ -137,23 +137,23 @@ mask_i = np.concatenate(mask_i_all)
 mask_a = np.concatenate(mask_a_all)
 mask_u = np.concatenate(mask_u_all)
 
-print("Concaténation terminée")
-# Maintenant global_data contient tous les signaux concaténés
-# global_labels contient tous les indices globaux correspondants aux voyelles
+print("Concatenation done")
+# Now global_data contains all the concatenated signals
+# global_labels contains all the global indices corresponding to the vowels
 print(np.size(mask_u))
 
 def afficher_voyelles_6param(TT, TD, TB, JAW, LIP, TNG, labels, couleurs, nom_fichier=""):
     """
-    Affiche les six paramètres articulatoires avec les points colorés des voyelles.
+    Display the six articulatory parameters with the colored vowel points.
 
     Args:
         TT, TD, TB, JAW, LIP, TNG: ndarray(n_frames, 2)
         labels: dict {'i': [indices], 'a': [...], 'u': [...]}
         couleurs: dict {'i': 'blue', 'a': 'green', 'u': 'orange'}
-        nom_fichier (str): Titre de la figure
+        nom_fichier (str): Title of the figure
 
     Returns:
-        fig, axes: objets matplotlib
+        fig, axes: matplotlib objects
     """
     noms = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     datas = [TT, TD, TB, JAW, LIP, TNG]
@@ -189,13 +189,13 @@ def afficher_voyelles_6param(TT, TD, TB, JAW, LIP, TNG, labels, couleurs, nom_fi
     for i in range(len(datas), len(axes)):
         axes[i].axis('off')
 
-    fig.suptitle(f"Fichier : {nom_fichier}", fontsize=14)
+    fig.suptitle(f"File: {nom_fichier}", fontsize=14)
     fig.tight_layout()
     fig.subplots_adjust(top=0.90)
 
     return fig, axes_dict
 
-# Masques binaires (ou indices)
+# Binary masks (or indices)
 labels = {
     'i': np.where(mask_i)[0],
     'a': np.where(mask_a)[0],
@@ -204,11 +204,11 @@ labels = {
 
 couleurs = {'i': 'blue', 'a': 'green', 'u': 'orange'}
 
-global axes_dict  
+global axes_dict
 
-fig, axes_dict = afficher_voyelles_6param(TT, TD, TB, JAW, LIP, TNG, labels, couleurs, nom_fichier="Données concaténées")
+fig, axes_dict = afficher_voyelles_6param(TT, TD, TB, JAW, LIP, TNG, labels, couleurs, nom_fichier="Concatenated data")
 
-# Choix de la variable pour la sélection ellipse
+# Choice of the variable for the ellipse selection
 VARIABLE_SELECTION = 'JAW'  # options: 'TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG'
 clicked_points = []
 triplet_classes = ['i', 'a', 'u']
@@ -216,11 +216,11 @@ clic_done = False
 clicked_triplets = {}
 
 def onclick(event):
-    global clicked_points, clic_done, clicked_triplets, axes_dict  
+    global clicked_points, clic_done, clicked_triplets, axes_dict
 
-    # S'assurer que le clic a lieu sur le bon subplot (VARIABLE_SELECTION)
+    # Make sure the click happens on the right subplot (VARIABLE_SELECTION)
     if event.inaxes != axes_dict[VARIABLE_SELECTION]:
-        print(f"❌ Clic ignoré : hors du subplot '{VARIABLE_SELECTION}'")
+        print(f"❌ Click ignored: outside the '{VARIABLE_SELECTION}' subplot")
         return
 
     # if clic_done or event.inaxes != axes[0]:
@@ -236,15 +236,15 @@ def onclick(event):
     ax.figure.canvas.draw_idle()
 
     clicked_points.append((x, y))
-    print(f"🖱️ Point {len(clicked_points)} enregistré : ({x:.2f}, {y:.2f})")
+    print(f"🖱️ Point {len(clicked_points)} recorded: ({x:.2f}, {y:.2f})")
 
     if len(clicked_points) == 3:
-        print("🔍 Recherche des indices les plus proches par voyelle...")
+        print("🔍 Searching for the closest indices per vowel...")
         clicked_triplets.clear()
 
         matched_indices = {}
 
-        # Dictionnaire associant le nom de la variable à son tableau numpy (n, 2)
+        # Dictionary mapping the variable name to its numpy array (n, 2)
         coords_dict = {
             'TT': TT,
             'TD': TD,
@@ -254,31 +254,31 @@ def onclick(event):
             'TNG': TNG
         }
 
-        # Récupération du tableau selon la variable choisie
-        coords = coords_dict[VARIABLE_SELECTION]  # tableau numpy (n, 2)
+        # Get the array according to the chosen variable
+        coords = coords_dict[VARIABLE_SELECTION]  # numpy array (n, 2)
 
         for pt_click, voyelle in zip(clicked_points, triplet_classes):
             if voyelle not in labels or len(labels[voyelle]) == 0:
-                print(f"⚠️ Aucune trame pour {voyelle}")
+                print(f"⚠️ No frame for {voyelle}")
                 continue
 
             mask = labels[voyelle]
             subspace = coords[mask]
 
-        # TT_coords = TT  # tableau numpy (n, 2)
+        # TT_coords = TT  # numpy array (n, 2)
 
         # for pt_click, voyelle in zip(clicked_points, triplet_classes):
             # if voyelle not in labels or len(labels[voyelle]) == 0:
-                # print(f"⚠️ Aucune trame pour {voyelle}")
+                # print(f"⚠️ No frame for {voyelle}")
                 # continue
 
             # mask = labels[voyelle]
             # subspace = TT_coords[mask]
 
-            # Filtrage strict NaN et infinis
+            # Strict NaN and infinite filtering
             valid_mask = np.isfinite(subspace).all(axis=1)
             if not np.any(valid_mask):
-                print(f"❌ Tous les points TT pour /{voyelle}/ contiennent des NaN ou Inf !")
+                print(f"❌ All TT points for /{voyelle}/ contain NaN or Inf!")
                 continue
 
             subspace_valid = subspace[valid_mask]
@@ -286,7 +286,7 @@ def onclick(event):
 
             pt_click_np = np.array(pt_click)
             if not np.isfinite(pt_click_np).all():
-                print(f"❌ Point cliqué contient NaN/Inf : {pt_click_np}")
+                print(f"❌ Clicked point contains NaN/Inf: {pt_click_np}")
                 continue
 
             print(f"--- DEBUG /{voyelle}/ ---")
@@ -305,30 +305,30 @@ def onclick(event):
 
             matched_indices[voyelle] = best_global
 
-            print(f"✔️ /{voyelle}/ : point cliqué {pt_click_np}, meilleur index global {best_global}, distance {distances[best_local]:.3f}")
+            print(f"✔️ /{voyelle}/ : clicked point {pt_click_np}, best global index {best_global}, distance {distances[best_local]:.3f}")
 
-            # Stockage coordonnées pour chaque capteur
+            # Store coordinates for each sensor
             for label, ch_data in [('TT', TT), ('TD', TD), ('TB', TB), ('JAW', JAW), ('LIP', LIP), ('TNG', TNG)]:
                 try:
                     xy = ch_data[best_global, :2]
                     if not np.isfinite(xy).all():
-                        print(f"⚠️ Coordonnées NaN/Inf pour {label} à l'indice {best_global}")
+                        print(f"⚠️ NaN/Inf coordinates for {label} at index {best_global}")
                         continue
                     clicked_triplets.setdefault(label, []).append(xy.tolist())
                 except IndexError:
-                    print(f"⚠️ Index {best_global} hors bornes pour {label}")
+                    print(f"⚠️ Index {best_global} out of bounds for {label}")
 
         theta = np.linspace(0, 2 * np.pi, 360)
 
         for label, pts in clicked_triplets.items():
             if label not in axes_dict:
-                print(f"❌ Aucun subplot trouvé pour {label}")
+                print(f"❌ No subplot found for {label}")
                 continue
 
             ax = axes_dict[label]
 
             if len(pts) != 3:
-                print(f"⚠️ Capteur {label} incomplet pour ellipse")
+                print(f"⚠️ Sensor {label} incomplete for ellipse")
                 continue
 
             p1, p2, p3 = pts
@@ -346,7 +346,7 @@ def onclick(event):
 
         with open("ellipse_clicks_tng3.json", "w") as f:
             json.dump(clicked_triplets, f, indent=4)
-        print("✅ Fichier ellipse_clicks_tng.json sauvegardé avec :", list(clicked_triplets.keys()))
+        print("✅ File ellipse_clicks_tng.json saved with:", list(clicked_triplets.keys()))
 
         clicked_points.clear()
         clic_done = True

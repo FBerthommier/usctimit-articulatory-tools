@@ -16,17 +16,17 @@ from tslearn.metrics import ctw_path
 
 
 # -------------------------------
-# Vérification version PyTorch
+# PyTorch version check
 # -------------------------------
 if torch.__version__ < "2.6":
     raise RuntimeError(
-        f"PyTorch version {torch.__version__} détectée. Il faut PyTorch >= 2.6 pour charger WavLM."
+        f"PyTorch version {torch.__version__} detected. PyTorch >= 2.6 is required to load WavLM."
     )
 
 warnings.filterwarnings("ignore", message="Support for mismatched key_padding_mask and attn_mask is deprecated")
 
 # -------------------------------
-# Imports SPARC (package vendorisé dans <dépôt>/sparc) + configuration
+# SPARC imports (vendored package in <repo>/sparc) + configuration
 # -------------------------------
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common.usc import (add_repo_to_path, find_ffmpeg, linear_model_path,
@@ -37,12 +37,12 @@ add_repo_to_path()
 import argparse
 
 _parser = argparse.ArgumentParser(
-    description="Comparaison EMA de référence vs EMA SPARC/DTW (figures et corrélations).")
+    description="Comparison of reference EMA vs SPARC/DTW EMA (figures and correlations).")
 _parser.add_argument("--usc-timit-root", default=None,
-                     help="Racine USC-TIMIT (défaut : $USCTIMIT_ROOT ou <dépôt>/USC-TIMIT/OneDrive_1_16-06-2025)")
-_parser.add_argument("--speaker", default="F1", help="Locuteur USC-TIMIT (F1, F5, M1...)")
-_parser.add_argument("--outputs-dir", default=None, help="Répertoire de sortie (défaut : $OUTPUTS_DIR ou <dépôt>/outputs)")
-_parser.add_argument("--device", default="cpu", help="cpu ou cuda:0")
+                     help="USC-TIMIT root (default: $USCTIMIT_ROOT or <repo>/USC-TIMIT/OneDrive_1_16-06-2025)")
+_parser.add_argument("--speaker", default="F1", help="USC-TIMIT speaker (F1, F5, M1...)")
+_parser.add_argument("--outputs-dir", default=None, help="Output directory (default: $OUTPUTS_DIR or <repo>/outputs)")
+_parser.add_argument("--device", default="cpu", help="cpu or cuda:0")
 _args, _ = _parser.parse_known_args()
 
 from sparc.src_extractor import SourceExtractor
@@ -52,7 +52,7 @@ from sparc.inversion import Inversion
 ffmpeg_path = Path(find_ffmpeg())
 
 # -------------------------------
-# Chemins des modèles et données
+# Paths of models and data
 # -------------------------------
 linear_model_path = str(linear_model_path())
 output_dir = outputs_dir(_args.outputs_dir) / "video" / f"{_args.speaker}ctw" / "SPARCdtw2"
@@ -62,27 +62,27 @@ output_dir.mkdir(parents=True, exist_ok=True)
 device = _args.device
 
 # -------------------------------
-# Dossiers EMA (réf) et MRI (cible)
+# EMA (ref) and MRI (target) folders
 # -------------------------------
 
-# ON INVERSE CIBLE ET TARGET : la référence est le wav2 extrait des avi MRI
+# WE SWAP TARGET AND REFERENCE: the reference is the wav2 extracted from the MRI avi
 ema_wav_dir = usc_dir("mri_wav2", speaker=_args.speaker, cli_root=_args.usc_timit_root)
 
-# La cible est le wav EMA
+# The target is the EMA wav
 tar_dir = usc_dir("ema_wav", speaker=_args.speaker, cli_root=_args.usc_timit_root)
     
 # -------------------------------
-# Initialisation des extracteurs
+# Extractor initialization
 # -------------------------------
 feature_extractor = SourceExtractor(device=device)
 speaker_encoder = SpeakerEncoder(spk_ft_ckpt=None, device=device)
 inversion_model = Inversion(linear_model_path=linear_model_path, device=device)
 
 # -------------------------------
-# Normalisation (z-score par piste)
+# Normalization (z-score per track)
 # -------------------------------
 def normalize_per_track(x):
-    """Z-score par colonne, en ignorant les NaN."""
+    """Z-score per column, ignoring NaNs."""
     if x is None:
         return None
     x_norm = np.array(x, dtype=float, copy=True)
@@ -99,10 +99,10 @@ def normalize_per_track(x):
     return x_norm
 
 # -------------------------------
-# Interpolation NaN
+# NaN interpolation
 # -------------------------------
 def interpolate_nans(x):
-    """Interpolation simple sur NaN par colonne."""
+    """Simple interpolation over NaNs per column."""
     if x is None:
         return None
     x_interp = np.array(x, dtype=float, copy=True)
@@ -121,7 +121,7 @@ def interpolate_nans(x):
 
 
 # -------------------------------
-# Lecture EMA USC-TIMIT (.mat)
+# Reading USC-TIMIT EMA (.mat)
 # -------------------------------
 def read_ema_file_usctimit(filepath):
     mat = scipy.io.loadmat(filepath)
@@ -142,17 +142,17 @@ def read_ema_file_usctimit(filepath):
             sig = channel_dict[name]['signal'][:, :2]
             ema_blocks[name] = sig
         else:
-            print(f"⚠️ Canal manquant : {name}")
+            print(f"⚠️ Missing channel: {name}")
     return ema_blocks, channel_dict
 
 # -------------------------------
-# Application du chemin CTW
+# Applying the CTW path
 # -------------------------------
 
 def apply_ctw_path(ref_ema, target_ema, return_path=False):
     """
-    Version CTW où le signal aligné est reconstruit sur la grille temporelle de target_ema.
-    Autrement dit : ref_ema est warpé vers target_ema.
+    CTW version where the aligned signal is reconstructed on the time grid of target_ema.
+    In other words: ref_ema is warped to target_ema.
     """
     # CTW path
     result = ctw_path(ref_ema, target_ema)
@@ -160,7 +160,7 @@ def apply_ctw_path(ref_ema, target_ema, return_path=False):
     path = path.path_ if hasattr(path, 'path_') else path
     path_list = list(path)
 
-    # Décomposition des index ref/target
+    # Decomposition of ref/target indices
     idx_ref, idx_tar = zip(*path_list)
     idx_ref = np.array(idx_ref)
     idx_tar = np.array(idx_tar)
@@ -168,18 +168,18 @@ def apply_ctw_path(ref_ema, target_ema, return_path=False):
     T_tar = target_ema.shape[0]
     D = ref_ema.shape[1]
 
-    # aligné = ref_ema warpé vers la temporalité de target_ema
+    # aligned = ref_ema warped to the temporal extent of target_ema
     aligned = np.zeros((T_tar, D))
 
-    # Pour chaque frame de target, moyennage des frames ref correspondantes
+    # For each target frame, average the corresponding ref frames
     for t in range(T_tar):
         indices = np.where(idx_tar == t)[0]
         if len(indices) > 0:
             aligned[t] = np.mean(ref_ema[idx_ref[indices]], axis=0)
         else:
-            aligned[t] = np.nan  # trou, sera interpolé
+            aligned[t] = np.nan  # gap, will be interpolated
 
-    # Interpolation des trous
+    # Interpolate the gaps
     for d in range(D):
         column = aligned[:, d]
         valid = ~np.isnan(column)
@@ -192,9 +192,9 @@ def apply_ctw_path(ref_ema, target_ema, return_path=False):
                 column[valid]
             )
 
-    # Format du chemin renvoyé
-    # path_matrix = np.vstack([idx_tar, idx_ref]).T  # ATTENTION RENVERSEMENT
-    path_matrix = np.vstack([idx_ref, idx_tar]).T  # RENVERSEMENT LAISSE PAR INADVERTENCE
+    # Format of the returned path
+    # path_matrix = np.vstack([idx_tar, idx_ref]).T  # CAUTION REVERSAL
+    path_matrix = np.vstack([idx_ref, idx_tar]).T  # REVERSAL LEFT BY INADVERTENCE
 
     if return_path:
         return aligned, path_matrix
@@ -203,12 +203,12 @@ def apply_ctw_path(ref_ema, target_ema, return_path=False):
 
 def compare_and_plot(ref, tar_aligned, ref_wav_file, tar_file, fps=50.0):
     """
-    Compare ref_ema et tar_aligned (qui a la longueur du target)
-    Affiche les signaux + corrélations canal par canal.
+    Compares ref_ema and tar_aligned (which has the target length)
+    Displays the signals + correlations channel by channel.
     """
 
     # ------------------------------
-    # 1) Mise à l’échelle temporelle de ref vers la taille de tar_aligned
+    # 1) Time scaling of ref to the size of tar_aligned
     # ------------------------------
     T_tar = tar_aligned.shape[0]
     T_ref = ref.shape[0]
@@ -222,28 +222,28 @@ def compare_and_plot(ref, tar_aligned, ref_wav_file, tar_file, fps=50.0):
         ref_resampled[:, ch] = np.interp(t_ref_warped, t_ref_original, ref[:, ch])
 
     # ------------------------------
-    # 2) Corrélations canal-par-canal
-    #    après mise à l’échelle de ref
+    # 2) Channel-by-channel correlations
+    #    after scaling ref
     # ------------------------------
     corrs = []
     for ch in range(n_channels):
         r = np.corrcoef(ref_resampled[:, ch], tar_aligned[:, ch])[0, 1]
         corrs.append(r)
 
-        # 🔄 Inversion si r < 0
+        # 🔄 Inversion if r < 0
         if r < 0:
             ref_resampled[:, ch] = -ref_resampled[:, ch]
 
     corrs = np.array(corrs)
-    print("Corrélations canal-par-canal :", corrs)
+    print("Channel-by-channel correlations:", corrs)
 
     # ------------------------------
-    # 3) Temps
+    # 3) Time
     # ------------------------------
-    t = np.arange(T_tar) / fps  # même longueur pour les deux signaux
+    t = np.arange(T_tar) / fps  # same length for both signals
 
     # ------------------------------
-    # 4) AFFICHAGE
+    # 4) DISPLAY
     # ------------------------------
     ncols = 2
     nrows = int(np.ceil(n_channels / ncols))
@@ -258,39 +258,39 @@ def compare_and_plot(ref, tar_aligned, ref_wav_file, tar_file, fps=50.0):
         ax.legend(loc="upper right", fontsize=8)
         ax.grid(True)
 
-    # Cacher les éventuels axes inutilisés
+    # Hide any unused axes
     for j in range(n_channels, len(axes)):
         axes[j].axis("off")
 
     for ax in axes[-ncols:]:
-        ax.set_xlabel("Temps (s)")
+        ax.set_xlabel("Time (s)")
 
-    plt.suptitle(f"Alignement CTW (ref → target) : {ref_wav_file.name} → {tar_file.name}", fontsize=12)
+    plt.suptitle(f"CTW alignment (ref → target): {ref_wav_file.name} → {tar_file.name}", fontsize=12)
     plt.tight_layout()
     plt.show()
 
     return corrs, ref_resampled
 
 # -------------------------------
-# Boucle principale
+# Main loop
 # -------------------------------
 ema_files = sorted(ema_wav_dir.glob("*.wav"))
 tar_files = sorted(tar_dir.glob("*.wav"))
 
 assert len(ema_files) ==  len(tar_files), \
-    "Mismatch entre le nombre de fichiers ref wav / tar wav"
+    "Mismatch between the number of ref wav / tar wav files"
 
 doublets = list(zip(ema_files, tar_files))
-print(f"{len(doublets)} doublets trouvés.")
+print(f"{len(doublets)} doublets found.")
 
 for ref_wav_file, tar_file in doublets:
 
-    print(f"\n🎵 Traitement :")
-    print(f"   ref wav : {ref_wav_file.name}")
-    print(f"   tar wav : {tar_file.name}")
+    print(f"\n🎵 Processing:")
+    print(f"   ref wav: {ref_wav_file.name}")
+    print(f"   tar wav: {tar_file.name}")
 
     # ============================================================
-    # 1) EMA estimée – REF
+    # 1) Estimated EMA - REF
     # ============================================================
     features_ref = feature_extractor([ref_wav_file])
     ref_ema_outputs = inversion_model._extract_ema(
@@ -302,7 +302,7 @@ for ref_wav_file, tar_file in doublets:
         ref_ema = ref_ema[0]
 
     # ============================================================
-    # 2) EMA estimée – TAR
+    # 2) Estimated EMA - TAR
     # ============================================================
     features_tar = feature_extractor([tar_file])
     tar_ema_outputs = inversion_model._extract_ema(
@@ -314,44 +314,44 @@ for ref_wav_file, tar_file in doublets:
         tar_ema = tar_ema[0]
 
     if ref_ema is None or tar_ema is None:
-        raise RuntimeError("Impossible d'extraire les EMA estimées ref/tar.")
+        raise RuntimeError("Cannot extract the ref/tar estimated EMA.")
 
     # ============================================================
-    # 5) Prétraitement pour CTW
+    # 5) Preprocessing for CTW
     # ============================================================
     ref_ema = interpolate_nans(ref_ema)
     tar_ema = interpolate_nans(tar_ema)
-    
+
     # ============================================================
-    # Ajustement des longueurs AVANT CTW
+    # Adjusting lengths BEFORE CTW
     # ============================================================
     len_ref_est = ref_ema.shape[0]
     len_tar = tar_ema.shape[0]
 
-    print(f"📏 Longueurs temporelles :")
-    print(f"   EMA estimée REF : {len_ref_est}")
-    print(f"   EMA estimée TAR : {len_tar}")
+    print(f"📏 Temporal lengths:")
+    print(f"   REF estimated EMA: {len_ref_est}")
+    print(f"   TAR estimated EMA: {len_tar}")
 
     ref = normalize_per_track(ref_ema)
     tar = normalize_per_track(tar_ema)
-    
-    # REMPLACEMENT DU BLOC D'application externe
+
+    # REPLACEMENT OF THE EXTERNAL APPLICATION BLOCK
     ref_ema_on_tar, path_ctw = apply_ctw_path(ref_ema, tar_ema, return_path=True)
-    # if 1: # Démarche argumentée
+    # if 1: # Argued approach
         # # ============================================================
-        # # 6) CTW : calcul du chemin à partir de l'EMA estimée
+        # # 6) CTW: compute the path from the estimated EMA
         # # ============================================================
-        # # ref -> source à warpé
-        # # tar -> target (grille finale)
+        # # ref -> source to warp
+        # # tar -> target (final grid)
         # _, path_ctw = apply_ctw_path(ref_ema, tar_ema, return_path=True)
 
-        # # Indices de correspondance
+        # # Correspondence indices
         # source_idx = path_ctw[:, 0]
         # target_idx = path_ctw[:, 1]
 
         # # ============================================================
-        # # 7) Application du chemin CTW à l’EMA réelle
-        # #    → projection sur la timeline de tar_ema (grille target)
+        # # 7) Applying the CTW path to the real EMA
+        # #    → projection onto the tar_ema timeline (target grid)
         # # ============================================================
         # ref_ema_on_tar = np.zeros((tar_ema.shape[0], ref_ema.shape[1]))
 
@@ -360,9 +360,9 @@ for ref_wav_file, tar_file in doublets:
             # if len(hits) > 0:
                 # ref_ema_on_tar[t] = np.mean(ref_ema[source_idx[hits]], axis=0)
             # else:
-                # ref_ema_on_tar[t] = np.nan  # trou, sera interpolé ensuite
+                # ref_ema_on_tar[t] = np.nan  # gap, will be interpolated afterwards
 
-        # # Interpolation des NaN pour combler les trous
+        # # Interpolate the NaNs to fill the gaps
         # for d in range(ref_ema_on_tar.shape[1]):
             # column = ref_ema_on_tar[:, d]
             # valid = ~np.isnan(column)
@@ -372,12 +372,12 @@ for ref_wav_file, tar_file in doublets:
                     # np.where(valid)[0],
                     # column[valid]
                 # )
-        # # (optionnel mais recommandé)
+        # # (optional but recommended)
         # ref_ema_on_tar = interpolate_nans(ref_ema_on_tar)
     # else:
         # # ============================================================
-        # # 6) CTW (chemin uniquement)
-        # #    ref → tar  (CTW utilisé comme mapping)
+        # # 6) CTW (path only)
+        # #    ref → tar  (CTW used as a mapping)
         # # ============================================================
         # _, path_ctw = apply_ctw_path(ref, tar)
 
@@ -385,8 +385,8 @@ for ref_wav_file, tar_file in doublets:
         # idx_tar = path_ctw[:, 1]
 
         # # ============================================================
-        # # 7) Application du chemin CTW à l’EMA réelle
-        # #    → reconstruction explicite sur la timeline TAR
+        # # 7) Applying the CTW path to the real EMA
+        # #    → explicit reconstruction on the TAR timeline
         # # ============================================================
         # T_tar = tar_ema.shape[0]
         # D = ref_ema_mat.shape[1]
@@ -400,44 +400,44 @@ for ref_wav_file, tar_file in doublets:
             # if len(hits) > 0:
                 # r_idx = idx_ref[hits]
 
-                # # Sécurité indices
+                # # Index safety
                 # r_idx = r_idx[r_idx < ref_ema_mat.shape[0]]
 
                 # if len(r_idx) > 0:
                     # ref_ema_mat_on_tar[t] = np.mean(ref_ema_mat[r_idx], axis=0)
             # else:
-                # # propagation temporelle (comme MRI → EMA)
+                # # temporal propagation (as MRI → EMA)
                 # if t > 0:
                     # ref_ema_mat_on_tar[t] = ref_ema_mat_on_tar[t - 1]
 
-        # # (optionnel mais recommandé)
+        # # (optional but recommended)
         # ref_ema_mat_on_tar = interpolate_nans(ref_ema_mat_on_tar)
 
     # ============================================================
-    # 8) Sauvegarde
+    # 8) Saving
     # ============================================================
     output_name = tar_file.stem + ".npy"
     output_path = output_dir / output_name
 
     np.save(output_path, ref_ema_on_tar)
 
-    print(f"💾 Sauvegardé : {output_path}")
+    print(f"💾 Saved: {output_path}")
 
-print("\n🎯 Traitement batch terminé avec alignement CTW cohérent.")
+print("\n🎯 Batch processing completed with consistent CTW alignment.")
 
 # ema_files = sorted(ema_wav_dir.glob("*.wav"))
 
 # ema_mat_files = sorted(ema_mat_dir.glob("*.mat"))
     
 # tar_files = sorted(tar_dir.glob("*.wav"))
-# # pairs = list(zip(ema_files[:1], tar_files[:1]))  # 1 paire pour test
+# # pairs = list(zip(ema_files[:1], tar_files[:1]))  # 1 pair for test
 # pairs = list(zip(ema_files, tar_files))
-# print(f"{len(pairs)} paires trouvées.")
+# print(f"{len(pairs)} pairs found.")
 
 # for ref_wav_file, tar_file in pairs:
-    # print(f"\n🎵 Traitement paire : ref={ref_wav_file.name}  |  tar={tar_file.name}")
+    # print(f"\n🎵 Processing pair: ref={ref_wav_file.name}  |  tar={tar_file.name}")
 
-    # # --- Extraction EMA estimée ---    
+    # # --- Estimated EMA extraction ---
     # features_ref = feature_extractor([ref_wav_file])
     # ref_ema_outputs = inversion_model._extract_ema(wavs=features_ref.get("wav"), outputs=features_ref)
     # ref_ema = ref_ema_outputs.get("ema", None)
@@ -449,36 +449,36 @@ print("\n🎯 Traitement batch terminé avec alignement CTW cohérent.")
     # tar_ema = tar_ema_outputs.get("ema", None)
     # if tar_ema is not None and tar_ema.ndim == 3 and tar_ema.shape[0] == 1:
         # tar_ema = tar_ema[0]
-        
-    # # --- Extraction EMA réelle ---
-    # # Lecture ref_ema (100 Hz - Fichier mat)
+
+    # # --- Real EMA extraction ---
+    # # Read ref_ema (100 Hz - mat file)
     # # ref_ema_dict, ref_meta = read_ema_file_usctimit(str(ema_files))
     # ref_ema_dict, ref_meta = read_ema_file_usctimit(ema_files[0])
     # ref_ema_raw = np.hstack([ref_ema_dict[k] for k in ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']])
-    # # Interpolation NaN
+    # # NaN interpolation
     # ref_ema_interp = interpolate_nans(ref_ema_raw)
-    # # Décimation 100 → 50 Hz
+    # # Decimation 100 → 50 Hz
     # ref_ema_mat = decimate(ref_ema_interp, 2, axis=0, zero_phase=True)
 
     # if ref_ema is None or tar_ema is None:
-        # raise RuntimeError("Impossible d'extraire les EMA ref/tar.")
+        # raise RuntimeError("Cannot extract the ref/tar EMA.")
 
-    # # --- Interpolation NaN ---
+    # # --- NaN interpolation ---
     # ref_ema = interpolate_nans(ref_ema)
     # tar_ema = interpolate_nans(tar_ema)
 
-    # # --- Normalisation ---
+    # # --- Normalization ---
     # ref = normalize_per_track(ref_ema)
     # tar = normalize_per_track(tar_ema)
     # n_channels = min(ref.shape[1], tar.shape[1])
     
-    # # Extraction du pathway et application
+    # # Path extraction and application
     # _ , ctw_path = apply_ctw_path(ref, tar)
     # # print(ctw_path.shape[0])
     # # print(len(tar_aligned)); print(len(ref)); print(len(tar))
     
     # assert ref_ema_mat.shape[0] == ref_ema.shape[0], \
-    # "ref_ema_true et ref_ema doivent avoir la même longueur temporelle"
+    # "ref_ema_true and ref_ema must have the same temporal length"
     
     # ref_idx = ctw_path[:, 0]
     # tar_idx = ctw_path[:, 1]
@@ -489,36 +489,36 @@ print("\n🎯 Traitement batch terminé avec alignement CTW cohérent.")
         # ref_ema_mat_on_tar[t_i] = ref_ema_mat[r_i]
 
     
-    # if 0: # version d'essai
+    # if 0: # trial version
         # compare_and_plot(tar, tar_aligned, ref_wav_file, tar_file, fps=50.0) 
 
         # output_name = tar_file.stem + "_ctw_aligned.npy"
 
-        # np.save(output_name, tar_aligned)  # fichier utilisé pour la visualisation
-    # else: # Version batch
-        # # Nom du fichier aligné basé sur tar_file.stem
+        # np.save(output_name, tar_aligned)  # file used for visualization
+    # else: # Batch version
+        # # Name of the aligned file based on tar_file.stem
         # # output_name = tar_file.stem + ".npy"  # "_ctw_aligned.npy" # SPARC vs. SPARCdtw
         # # output_name = ref_wav_file.stem + ".npy"  # SPARCema
         # output_name = ref_ema_file.stem + ".npy"  # EMA
 
-        # # Chemin complet du fichier à sauvegarder
+        # # Full path of the file to save
         # output_path = output_dir / output_name
 
-        # # Sauvegarde
+        # # Saving
         # # np.save(output_path, tar_aligned) # SPARCdtw
         # # np.save(output_path, tar) # SPARC
         # # np.save(output_path, ref) # SPARCema
         # np.save(output_path, ref_ema_mat_on_tar) # EMA
         
-# print(f"Fichier sauvegardé dans : {output_path}")
-        
-    # # --- Sauvegarde ---
+# print(f"File saved to: {output_path}")
+
+    # # --- Saving ---
     # # np.save(tar_file.with_name(tar_file.stem + "_ctw_aligned.npy"), tar_aligned)
-    # # print(f"💾 Fichier aligné sauvegardé : {tar_file.stem}_ctw_aligned.npy")
+    # # print(f"💾 Aligned file saved: {tar_file.stem}_ctw_aligned.npy")
     # # output_name = tar_file.stem + "_ctw_aligned.npy"
     # # np.save(output_name, tar_aligned)
-    # # Sauvegarde de la référence
+    # # Saving the reference
     # # output_name = ref_wav_file.stem + "_ref.npy"
     # # np.save(output_name, ref)
 
-# print("\n🎯 Traitement batch terminé avec alignement CTW cohérent.")
+# print("\n🎯 Batch processing completed with consistent CTW alignment.")

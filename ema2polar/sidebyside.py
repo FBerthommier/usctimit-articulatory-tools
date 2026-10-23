@@ -8,119 +8,119 @@ import tempfile
 
 def combine_videos_side_by_side(video1_path, video2_path):
     """
-    Combine deux vidéos côte à côte dans une nouvelle vidéo.
+    Combine two videos side by side into a new video.
     """
-    # Ouvrir les deux vidéos
+    # Open both videos
     cap1 = cv2.VideoCapture(video1_path)
     cap2 = cv2.VideoCapture(video2_path)
-    
-    # Vérifier que les vidéos sont ouvertes
+
+    # Check that the videos are open
     if not cap1.isOpened() or not cap2.isOpened():
-        print("❌ Erreur: Impossible d'ouvrir un des fichiers vidéo")
+        print("❌ Error: Cannot open one of the video files")
         return
-    
-    # Obtenir les propriétés des vidéos
+
+    # Get video properties
     fps = cap1.get(cv2.CAP_PROP_FPS)
     width1 = int(cap1.get(cv2.CAP_PROP_FRAME_WIDTH))
     height1 = int(cap1.get(cv2.CAP_PROP_FRAME_HEIGHT))
     width2 = int(cap2.get(cv2.CAP_PROP_FRAME_WIDTH))
     height2 = int(cap2.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    
-    # Déterminer la hauteur commune (la plus grande des deux)
+
+    # Determine the common height (the largest of the two)
     common_height = max(height1, height2)
-    
-    # Calculer les nouvelles dimensions pour conserver les proportions
+
+    # Compute new dimensions preserving aspect ratio
     new_width1 = int(width1 * common_height / height1)
     new_width2 = int(width2 * common_height / height2)
-    
-    # Créer le writer vidéo
+
+    # Create the video writer
     total_width = new_width1 + new_width2
-    
+
     frames_combined = []
     frame_count = 0
     while True:
-        # Lire les frames des deux vidéos
+        # Read frames from both videos
         ret1, frame1 = cap1.read()
         ret2, frame2 = cap2.read()
-        
-        # Vérifier si une des vidéos est terminée
+
+        # Check whether one of the videos has ended
         if not ret1 or not ret2:
             break
-        
-        # Redimensionner les frames à la hauteur commune en conservant les proportions
+
+        # Resize frames to the common height preserving aspect ratio
         frame1_resized = cv2.resize(frame1, (new_width1, common_height))
         frame2_resized = cv2.resize(frame2, (new_width2, common_height))
-        
-        # Combiner côte à côte
+
+        # Combine side by side
         combined = np.hstack((frame1_resized, frame2_resized))
-        
+
         frames_combined.append(combined)
-        
+
         frame_count += 1
         if frame_count % 50 == 0:
-            print(f"Traitement frame {frame_count}")
+            print(f"Processing frame {frame_count}")
         frame_count += 1
-    
-    # Libérer les ressources
+
+    # Release resources
     cap1.release()
     cap2.release()
-    
-    print(f"→ Nombre total de frames: {frame_count}")
+
+    print(f"→ Total number of frames: {frame_count}")
     print(f"→ Dimensions: {total_width}x{common_height}")
     print(f"→ FPS: {fps}")
     return frames_combined, fps
 
 def extract_audio(video_path):
-    """Extrait l'audio d'une vidéo et retourne le signal audio et le sample rate"""
-    # Créer un fichier temporaire
+    """Extract the audio from a video and return the audio signal and sample rate"""
+    # Create a temporary file
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
         temp_audio_path = tmp.name
-    
-    # Extraire l'audio avec moviepy
+
+    # Extract the audio with moviepy
     video_clip = VideoFileClip(video_path)
     audio_clip = video_clip.audio
     audio_clip.write_audiofile(temp_audio_path, verbose=False, logger=None)
-    
-    # Charger l'audio avec librosa
+
+    # Load the audio with librosa
     y, sr = librosa.load(temp_audio_path, sr=None, mono=True)
-    
-    # Nettoyer
+
+    # Clean up
     video_clip.close()
     audio_clip.close()
     os.unlink(temp_audio_path)
-    
-    print(f"✅ Audio extrait - Durée: {len(y)/sr:.2f}s")
+
+    print(f"✅ Audio extracted - Duration: {len(y)/sr:.2f}s")
     return y, sr
 
 def create_video_with_audio(frames, fps, audio_signal, sample_rate, output_path):
-    """Crée une vidéo à partir des frames et ajoute l'audio"""
-    # Créer un clip vidéo à partir des frames
+    """Create a video from the frames and add the audio"""
+    # Create a video clip from the frames
     video_clip = ImageSequenceClip(frames, fps=fps)
-    
-    # Calculer les durées
+
+    # Compute durations
     audio_duration = len(audio_signal) / sample_rate
     video_duration = len(frames) / fps
-    print(f"Durée audio: {audio_duration:.2f}s, Durée vidéo: {video_duration:.2f}s")
-    
-    # Ajuster l'audio à la durée de la vidéo
+    print(f"Audio duration: {audio_duration:.2f}s, Video duration: {video_duration:.2f}s")
+
+    # Adjust the audio to the video duration
     if audio_duration > video_duration:
-        print("Troncature audio pour correspondre à la vidéo")
+        print("Truncating audio to match the video")
         audio_signal = audio_signal[:int(video_duration * sample_rate)]
     elif audio_duration < video_duration:
-        print("Ajout de silence pour correspondre à la vidéo")
+        print("Adding silence to match the video")
         silence = np.zeros(int((video_duration - audio_duration) * sample_rate))
         audio_signal = np.concatenate((audio_signal, silence))
-    
-    # Créer le clip audio (CORRECTION ICI)
-    # Convertir en format attendu: (n_samples, n_channels)
+
+    # Create the audio clip (FIX HERE)
+    # Convert to the expected format: (n_samples, n_channels)
     audio_array = np.array(audio_signal).reshape((-1, 1))
     audio_clip = AudioArrayClip(audio_array, fps=sample_rate)
-    
-    # Combiner vidéo et audio
+
+    # Combine video and audio
     final_clip = video_clip.set_audio(audio_clip)
-    
-    # Écrire la vidéo finale
-    print("Encodage de la vidéo finale...")
+
+    # Write the final video
+    print("Encoding the final video...")
     final_clip.write_videofile(
         output_path,
         codec='libx264',
@@ -128,17 +128,17 @@ def create_video_with_audio(frames, fps, audio_signal, sample_rate, output_path)
         fps=fps,
         verbose=False,
         logger=None,
-        threads=4  # Accélérer l'encodage
+        threads=4  # Speed up encoding
     )
-    
-    # Fermer les clips pour libérer les ressources
+
+    # Close the clips to release resources
     video_clip.close()
     audio_clip.close()
     final_clip.close()
-    
-    print(f"✅ Vidéo finale avec audio créée: {output_path}")
 
-# Chemins des vidéos (paramétrables)
+    print(f"✅ Final video with audio created: {output_path}")
+
+# Video paths (configurable)
 import sys
 import argparse
 from pathlib import Path
@@ -146,47 +146,47 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 _p = argparse.ArgumentParser(
-    description="Mise côte à côte de la vidéo warpée (DTW) et de la vidéo IRM interpolée, avec audio.")
-_p.add_argument("--video-dtw", default="testvideowarp.avi", help="Vidéo issue de la DTW")
-_p.add_argument("--video-irm", default="interpolated_slowmotion.avi", help="Vidéo IRM interpolée")
+    description="Put the DTW-warped video and the interpolated MRI video side by side, with audio.")
+_p.add_argument("--video-dtw", default="testvideowarp.avi", help="Video produced by the DTW")
+_p.add_argument("--video-irm", default="interpolated_slowmotion.avi", help="Interpolated MRI video")
 _p.add_argument("--output-video", default="comparaison_cote_a_cote.avi")
 _a, _ = _p.parse_known_args()
 
-video_dtw = _a.video_dtw  # Vidéo issue de la DTW
-video_irm = _a.video_irm  # Vidéo IRM interpolée
+video_dtw = _a.video_dtw  # Video produced by the DTW
+video_irm = _a.video_irm  # Interpolated MRI video
 output_video = _a.output_video
 
 # =================================================================
-# Traitement principal
+# Main processing
 # =================================================================
 try:
-    print("Début du traitement...")
-    
-    # 1. Combiner les vidéos côte à côte
-    print("\nCombinaison des vidéos côte à côte...")
+    print("Starting processing...")
+
+    # 1. Combine the videos side by side
+    print("\nCombining videos side by side...")
     combined_frames, fps = combine_videos_side_by_side(video_dtw, video_irm)
-    
-    # 2. Extraire l'audio de la vidéo DTW
-    print("\nExtraction de l'audio...")
+
+    # 2. Extract the audio from the DTW video
+    print("\nExtracting audio...")
     audio_signal, sample_rate = extract_audio(video_dtw)
-    
-    # 3. Créer la vidéo finale avec audio
-    print("\nCréation de la vidéo finale...")
+
+    # 3. Create the final video with audio
+    print("\nCreating the final video...")
     create_video_with_audio(combined_frames, fps, audio_signal, sample_rate, output_video)
-    
-    print("\n✅ Traitement terminé avec succès!")
+
+    print("\n✅ Processing completed successfully!")
 
 except Exception as e:
-    print(f"\n❌ Erreur: {str(e)}")
+    print(f"\n❌ Error: {str(e)}")
     import traceback
-    traceback.print_exc()     
-    
-# Combiner les vidéos
+    traceback.print_exc()
+
+# Combine the videos
 # combine_videos_side_by_side(video_dtw, video_irm, output_video)
 
-# Avant
+# Before
 # fourcc = cv2.VideoWriter_fourcc(*'XVID')
 # output_video = "comparaison.mp4"
-# Après
-# fourcc = cv2.VideoWriter_fourcc(*'mp4v')  # ou 'avc1' pour H.264
+# After
+# fourcc = cv2.VideoWriter_fourcc(*'mp4v')  # or 'avc1' for H.264
 # output_video = "comparaison.mp4"

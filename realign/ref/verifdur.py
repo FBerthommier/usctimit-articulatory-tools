@@ -5,26 +5,26 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 
 def analyze_video_frames(video_path, video_name):
-    """Analyse détaillée d'une vidéo"""
+    """Detailed analysis of a video"""
     video_path = Path(video_path)
-    
+
     if not video_path.exists():
-        print(f"❌ Le fichier {video_path} n'existe pas")
+        print(f"❌ The file {video_path} does not exist")
         return None
-        
+
     cap = cv2.VideoCapture(str(video_path))
-    
+
     if not cap.isOpened():
-        print(f"❌ Impossible d'ouvrir la vidéo {video_path}")
+        print(f"❌ Cannot open the video {video_path}")
         return None
-        
-    # Propriétés de base
+
+    # Basic properties
     frame_count_property = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     fps = cap.get(cv2.CAP_PROP_FPS)
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     
-    # Compter les frames manuellement
+    # Count the frames manually
     frame_count_actual = 0
     frames = []
     while True:
@@ -39,12 +39,12 @@ def analyze_video_frames(video_path, video_name):
     duration = frame_count_actual / fps if fps > 0 else 0
     
     print(f"📊 {video_name} ({video_path.name}):")
-    print(f"   - Frames (propriété OpenCV): {frame_count_property}")
-    print(f"   - Frames (comptés manuellement): {frame_count_actual}")
+    print(f"   - Frames (OpenCV property): {frame_count_property}")
+    print(f"   - Frames (counted manually): {frame_count_actual}")
     print(f"   - FPS: {fps:.2f}")
-    print(f"   - Résolution: {width}x{height}")
-    print(f"   - Durée: {duration:.2f} secondes")
-    print(f"   - Taille du fichier: {video_path.stat().st_size / (1024*1024):.2f} MB")
+    print(f"   - Resolution: {width}x{height}")
+    print(f"   - Duration: {duration:.2f} seconds")
+    print(f"   - File size: {video_path.stat().st_size / (1024*1024):.2f} MB")
     
     return {
         'frame_count': frame_count_actual,
@@ -56,26 +56,26 @@ def analyze_video_frames(video_path, video_name):
     }
 
 def analyze_dtw_path(dtw_path):
-    """Analyse du chemin DTW"""
+    """DTW path analysis"""
     dtw_data = np.load(dtw_path)
-    print(f"📈 Analyse du chemin DTW ({dtw_path.name}):")
-    print(f"   - Nombre de points: {len(dtw_data)}")
-    print(f"   - Indice référence min/max: {dtw_data[:,0].min():.0f} / {dtw_data[:,0].max():.0f}")
-    print(f"   - Indice cible min/max: {dtw_data[:,1].min():.0f} / {dtw_data[:,1].max():.0f}")
-    print(f"   - Durée référence (échantillons): {dtw_data[:,0].max() - dtw_data[:,0].min():.0f}")
-    print(f"   - Durée cible (échantillons): {dtw_data[:,1].max() - dtw_data[:,1].min():.0f}")
+    print(f"📈 DTW path analysis ({dtw_path.name}):")
+    print(f"   - Number of points: {len(dtw_data)}")
+    print(f"   - Reference index min/max: {dtw_data[:,0].min():.0f} / {dtw_data[:,0].max():.0f}")
+    print(f"   - Target index min/max: {dtw_data[:,1].min():.0f} / {dtw_data[:,1].max():.0f}")
+    print(f"   - Reference duration (samples): {dtw_data[:,0].max() - dtw_data[:,0].min():.0f}")
+    print(f"   - Target duration (samples): {dtw_data[:,1].max() - dtw_data[:,1].min():.0f}")
     
     return dtw_data
 
 if __name__ == "__main__":
-    # Chemins des fichiers (paramétrables)
+    # File paths (configurable)
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from common.usc import outputs_dir
 
     import argparse
 
-    _p = argparse.ArgumentParser(description="Vérification des durées vidéo / chemin DTW.")
+    _p = argparse.ArgumentParser(description="Check of the video durations / DTW path.")
     _p.add_argument("--outputs-dir", default=None)
     _p.add_argument("--stem", default="usctimit_mri_f5_001_005")
     _a, _ = _p.parse_known_args()
@@ -87,57 +87,57 @@ if __name__ == "__main__":
     dtw_path = base_path / f"{_a.stem}_dtw_path.npy"
     
     print("="*60)
-    print("ANALYSE COMPLÈTE DES VIDÉOS ET DU CHEMIN DTW")
+    print("FULL ANALYSIS OF THE VIDEOS AND THE DTW PATH")
     print("="*60)
-    
-    # Analyser la vidéo d'entrée
-    input_info = analyze_video_frames(input_video, "Vidéo d'entrée")
-    
+
+    # Analyze the input video
+    input_info = analyze_video_frames(input_video, "Input video")
+
     print("-" * 40)
-    
-    # Analyser la vidéo de sortie
-    output_info = analyze_video_frames(output_video, "Vidéo de sortie")
-    
+
+    # Analyze the output video
+    output_info = analyze_video_frames(output_video, "Output video")
+
     print("-" * 40)
-    
-    # Analyser le chemin DTW
+
+    # Analyze the DTW path
     dtw_data = analyze_dtw_path(dtw_path)
-    
+
     print("="*60)
-    print("ANALYSE COMPARATIVE")
+    print("COMPARATIVE ANALYSIS")
     print("="*60)
-    
+
     if input_info and output_info:
-        print(f"📋 Comparaison des vidéos:")
-        print(f"   - Frames d'entrée vs sortie: {input_info['frame_count']} → {output_info['frame_count']}")
-        print(f"   - Différence de frames: {abs(input_info['frame_count'] - output_info['frame_count'])}")
-        print(f"   - Ratio frames: {output_info['frame_count']/input_info['frame_count']:.3f}")
-        print(f"   - Durée d'entrée vs sortie: {input_info['duration']:.2f}s → {output_info['duration']:.2f}s")
-        
+        print(f"📋 Video comparison:")
+        print(f"   - Input vs output frames: {input_info['frame_count']} → {output_info['frame_count']}")
+        print(f"   - Frame difference: {abs(input_info['frame_count'] - output_info['frame_count'])}")
+        print(f"   - Frame ratio: {output_info['frame_count']/input_info['frame_count']:.3f}")
+        print(f"   - Input vs output duration: {input_info['duration']:.2f}s → {output_info['duration']:.2f}s")
+
         if input_info['frame_count'] == output_info['frame_count']:
-            print("   - ⚠️  Même nombre de frames - Cela explique pourquoi la durée semble identique")
-            print("   - 📝 Raison probable: Votre code conserve le même nombre de frames que la vidéo d'entrée")
-            print("   - 💡 Solution: Modifiez le code pour ajuster le nombre de frames selon le chemin DTW")
-    
+            print("   - ⚠️  Same number of frames - This explains why the duration seems identical")
+            print("   - 📝 Likely reason: Your code keeps the same number of frames as the input video")
+            print("   - 💡 Solution: Modify the code to adjust the number of frames according to the DTW path")
+
     print("\n" + "="*60)
-    print("RECOMMANDATIONS")
+    print("RECOMMENDATIONS")
     print("="*60)
-    print("1. Vérifiez que votre code DTW ajuste correctement le nombre de frames")
-    print("2. Assurez-vous que le chemin DTW est correctement interprété")
-    print("3. Vérifiez les fréquences d'échantillonnage des signaux EMG")
-    print("4. Ajustez le code pour que le nombre de frames de sortie corresponde à la durée du signal de référence")
+    print("1. Check that your DTW code correctly adjusts the number of frames")
+    print("2. Make sure the DTW path is correctly interpreted")
+    print("3. Check the sampling frequencies of the EMG signals")
+    print("4. Adjust the code so that the number of output frames matches the reference signal duration")
     
-    # Visualisation du chemin DTW
+    # Visualization of the DTW path
     plt.figure(figsize=(10, 6))
     plt.plot(dtw_data[:,0], dtw_data[:,1], 'b-', alpha=0.7)
-    plt.xlabel('Indice référence (EMG ref)')
-    plt.ylabel('Indice cible (EMG mri)')
-    plt.title('Chemin DTW entre les signaux EMG')
+    plt.xlabel('Reference index (EMG ref)')
+    plt.ylabel('Target index (EMG mri)')
+    plt.title('DTW path between the EMG signals')
     plt.grid(True)
-    
-    # Ajouter la diagonale pour référence
+
+    # Add the diagonal for reference
     max_val = max(dtw_data[:,0].max(), dtw_data[:,1].max())
-    plt.plot([0, max_val], [0, max_val], 'r--', alpha=0.5, label='Diagonale (égalité)')
+    plt.plot([0, max_val], [0, max_val], 'r--', alpha=0.5, label='Diagonal (equality)')
     plt.legend()
     
     plt.tight_layout()

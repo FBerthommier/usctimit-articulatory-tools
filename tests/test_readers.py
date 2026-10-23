@@ -1,6 +1,6 @@
-"""Tests des lecteurs USC-TIMIT (sans torch) — utilisés par la CI.
+"""Tests of the USC-TIMIT readers (without torch) — used by the CI.
 
-Exécuter :  pytest tests/test_readers.py -q
+Run:  pytest tests/test_readers.py -q
 """
 import sys
 from pathlib import Path
@@ -29,7 +29,7 @@ def test_ema12_to_9():
     data12 = np.arange(24, dtype=float).reshape(12, 2)
     data9 = ema12_to_9(data12)
     assert data9.shape == (9, 2)
-    # JAW = norme(LIx, LIy) ; LIX = ligne 6 = [12, 13], LIY = ligne 7 = [14, 15]
+    # JAW = norm(LIx, LIy) ; LIX = row 6 = [12, 13], LIY = row 7 = [14, 15]
     assert data9[6, 0] == pytest.approx(np.hypot(12, 14))
 
 
@@ -38,10 +38,10 @@ def test_readmat():
 
     channels = read_ema_and_audio(str(MAT))
     for sensor in ("TT", "TB", "TD", "JAW", "UL", "LL"):
-        assert sensor in channels, f"capteur {sensor} manquant"
+        assert sensor in channels, f"missing sensor {sensor}"
         sig = channels[sensor]["signal"]
         assert sig.ndim == 2 and sig.shape[1] >= 2
-    # fréquence native USC-TIMIT (~100.08 Hz dans les .mat)
+    # native USC-TIMIT frequency (~100.08 Hz in the .mat files)
     assert channels["TT"]["srate"] == pytest.approx(100.08, abs=0.5)
 
 
@@ -49,7 +49,7 @@ def test_readtrans():
     from readtrans import parse_trans_file
 
     matches = parse_trans_file(str(TRANS), target_phonemes=("iy", "aa", "uw"))
-    assert matches, "aucune voyelle cible trouvée"
+    assert matches, "no target vowel found"
     for phoneme, start, end in matches:
         assert phoneme in ("iy", "aa", "uw")
         assert 0.0 <= start < end

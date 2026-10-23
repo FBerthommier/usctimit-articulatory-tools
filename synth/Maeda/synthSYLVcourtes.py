@@ -24,33 +24,33 @@ def softrect(x, S):
 
 def poly2rc(a):
     """
-    Convertit les coefficients LPC (a) en coefficients de réflexion (RC) selon la récurrence de Levinson.
+    Converts LPC coefficients (a) into reflection coefficients (RC) using the Levinson recursion.
 
-    Paramètres :
+    Parameters:
     a : ndarray
-        Vecteur des coefficients LPC. Le premier élément doit être 1.
+        Vector of LPC coefficients. The first element must be 1.
         
-    Retourne :
+    Returns:
     k : ndarray
-        Vecteur des coefficients de réflexion (RC).
+        Vector of reflection coefficients (RC).
     """
-    # Vérifier que le premier élément est bien 1
+    # Check that the first element is indeed 1
     if a[0] != 1:
-        raise ValueError("Le premier coefficient de a doit être 1.")
+        raise ValueError("The first coefficient of a must be 1.")
     
-    # Initialisation
-    p = len(a) - 1  # Ordre des LPC
-    k = np.zeros(p)  # Coefficients de réflexion
-    a_current = np.copy(a[1:])  # Ignorer le premier élément (déjà égal à 1)
+    # Initialization
+    p = len(a) - 1  # LPC order
+    k = np.zeros(p)  # Reflection coefficients
+    a_current = np.copy(a[1:])  # Skip the first element (already equal to 1)
     
-    # Boucle inversée sur les coefficients
+    # Reverse loop over the coefficients
     for i in range(p-1, -1, -1):
-        # Coefficient de réflexion
+        # Reflection coefficient
         k[i] = a_current[i]
         
-        # Mise à jour des coefficients a
+        # Update of the a coefficients
         if i > 0:
-            # Fliplr retourne le renversement des coefficients jusqu'à l'indice i
+            # Fliplr returns the reversal of the coefficients up to index i
             flipped_a = np.flip(a_current[:i])
             a_current[:i] = (a_current[:i] - k[i] * flipped_a) / (1 - k[i]**2)
     
@@ -58,8 +58,8 @@ def poly2rc(a):
 
 # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 # %
-# % fonction de calcul d'un signal a partir d'un signal d'excitation
-# % et d'un jeu de vecteurs LPC successifs (paramètres du filtre LPC)
+# % function to compute a signal from an excitation signal
+# % and a set of successive LPC vectors (LPC filter parameters)
 # %
 # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 # %
@@ -74,8 +74,8 @@ def poly2rc(a):
 # % output : sig : speech signal
 # %
 # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-# %  Structure du filtre et notations
-# %  Les branches croisees sont orientees de droite a gauche
+# %  Filter structure and notations
+# %  The cross branches are oriented from right to left
 # %
 # %
 # %  e(n)=e_f(p+1)           e_f(3)          e_f(2) 
@@ -86,7 +86,7 @@ def poly2rc(a):
 # %           /  \                    /  \            /  \         |
 # %     <--(+)<---- z-1 -- ... ----(+)<---- z-1 ---(+)<---- z-1 <--
 # %  e_b(p+1)                e_b(3)            e_b(2)              e_b(1) = s(n)
-# %  (inutile)
+# %  (unused)
 # %
 # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     
@@ -131,12 +131,12 @@ def f_lpc_exc2sig(e, step_size, trans_size, fs, LPC):
 
 # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 # %
-# %	Function de génération de signal source v.2.0
+# %	Source signal generation function v.2.0
 # %
 # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 # %
 # %	date : 11 mai 2009
-# %   derniere mise a jour : idem
+# %   last update: same
 # %	auteur : Laurent Girin - Gipsa-lab DPC
 # %
 # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -190,46 +190,46 @@ def gen_src_3(L, fs, F0, flag_stretch):
 
 def levinson_durbin(r, p):
     """
-    Implémentation de l'algorithme de Levinson-Durbin avec la même sortie que MATLAB.
-    Le premier élément du vecteur de sortie est 1.
+    Implementation of the Levinson-Durbin algorithm with the same output as MATLAB.
+    The first element of the output vector is 1.
     
-    Paramètres :
+    Parameters:
     r : ndarray
-        Coefficients d'autocorrélation.
+        Autocorrelation coefficients.
     p : int
-        Ordre du modèle LPC.
+        Order of the LPC model.
     
-    Retourne :
+    Returns:
     a : ndarray
-        Coefficients du modèle LPC, avec le premier élément égal à 1.
+        Coefficients of the LPC model, with the first element equal to 1.
     e : float
-        Erreur quadratique résiduelle.
+        Residual quadratic error.
     """
-    # Initialisation
-    a = np.float64(np.zeros(p + 1))  # Inclut le coefficient d'ordre zéro qui sera fixé à 1
-    e = r[0]  # Erreur initiale
+    # Initialization
+    a = np.float64(np.zeros(p + 1))  # Includes the zeroth-order coefficient, which will be set to 1
+    e = r[0]  # Initial error
 
-    if e == 0:  # Si l'autocorrélation initiale est nulle
-        a[0] = 1  # Premier coefficient doit être 1
+    if e == 0:  # If the initial autocorrelation is zero
+        a[0] = 1  # First coefficient must be 1
         return a, e
 
-    a[0] = 1  # Le premier coefficient du modèle LPC doit être 1 (comme MATLAB)
+    a[0] = 1  # The first coefficient of the LPC model must be 1 (as in MATLAB)
     
     for i in range(1, p + 1):
-        # Calcul du coefficient de réflexion (reflection coefficient)
+        # Compute the reflection coefficient (reflection coefficient)
         if i == 1:
             k = r[1] / e
         else:
             k = (r[i] - np.dot(a[1:i], r[i-1:0:-1])) / e
 
-        # Mise à jour des coefficients du modèle LPC
-        a_new = a[1:i] - k * np.flip(a[1:i])  # Nouvelle valeur pour a[1:i]
-        a[i] = k  # Dernier coefficient mis à jour avec le coefficient de réflexion k
-        a[1:i] = a_new  # Mise à jour de a[1:i]
+        # Update of the LPC model coefficients
+        a_new = a[1:i] - k * np.flip(a[1:i])  # New value for a[1:i]
+        a[i] = k  # Last coefficient updated with the reflection coefficient k
+        a[1:i] = a_new  # Update of a[1:i]
         
-        # Mise à jour de l'erreur quadratique résiduelle
+        # Update of the residual quadratic error
         e *= (1 - k**2)
-        if e < 0:  # Pour éviter des erreurs mathématiques dues à des valeurs négatives
+        if e < 0:  # To avoid mathematical errors due to negative values
             e = 0
             
     a[1:] = -a[1:]
@@ -237,8 +237,8 @@ def levinson_durbin(r, p):
 
 # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 # %
-# % Calcul de filtre LPC A(z) a partir des echantillons 
-# % de la reponse en frequence
+# % Compute LPC filter A(z) from the samples 
+# % of the frequency response
 # %
 # % Date : 13 mars 2009
 # %
@@ -246,48 +246,48 @@ def levinson_durbin(r, p):
 # %
 # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 # %
-# % entrée : H : vecteur des echantillons de la reponse en frequence
-# % (seulement pour N frequences positives, de 0 à (N-1)/N*fe/2)
+# % input: H : vector of frequency response samples
+# % (only for N positive frequencies, from 0 to (N-1)/N*fe/2)
 # %
-# % Sortie : a : vecteur de coefficients LPC
-# %          g : gain associé
+# % Output: a : vector of LPC coefficients
+# %          g : associated gain
 # %
 # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 def Hfreq2lpc(H, p):
     """
-    Convertit un spectre de fréquence en un modèle LPC.
+    Converts a frequency spectrum into an LPC model.
 
-    Paramètres :
+    Parameters:
     H_eq : ndarray
-        Le spectre d'entrée (peut être en échelle linéaire).
+        The input spectrum (may be on a linear scale).
     p : int
-        Ordre du modèle LPC.
+        Order of the LPC model.
 
-    Retourne :
+    Returns:
     g : float
-        Le gain du modèle LPC.
+        The gain of the LPC model.
     a : ndarray
-        Les coefficients du modèle LPC.
+        The coefficients of the LPC model.
     """
 
-    # Assurez-vous que H est un vecteur colonne
-    H = np.asarray(H).flatten()  # Equivalent de H(:) en Matlab
+    # Make sure H is a column vector
+    H = np.asarray(H).flatten()  # Equivalent of H(:) in Matlab
     N = len(H)
 
-    # Complétion avec les "fréquences négatives"
+    # Completion with the "negative frequencies"
     Hr = np.concatenate([H, [H[N-1]], np.flipud(H[1:N-1])])
 
-    # Coefficients d'autocorrélation = IFFT(DSP)
+    # Autocorrelation coefficients = IFFT(PSD)
     R = np.float64(np.real(np.fft.ifft(np.abs(Hr) ** 2)))
 
-    # p+1 coefficients pour un modèle d'ordre p
+    # p+1 coefficients for an order-p model
     R = R[:p+1]
  
-    # Utilisation de la fonction Levinson-Durbin pour calculer les coefficients LPC
+    # Use the Levinson-Durbin function to compute the LPC coefficients
     a, e = levinson_durbin(R, p)
 
-    # Gain LPC
+    # LPC gain
     g = np.sqrt(e)
     
     return g, np.float64(a)
@@ -347,7 +347,7 @@ def voysynth(spec):
     G, A = Hfreq2lpc(spec, p)
     A = A.reshape(-1,1)
     
-    # Ajout d'un quatrième point
+    # Adding a fourth point
     F0 = interp1d([1, int(np.fix(N_t / 3)), int(2 * np.fix(N_t / 3)), N_t],
               np.array([100, 130, 110, 90]),
               kind='cubic')(np.arange(1, N_t + 1))
@@ -475,13 +475,13 @@ def synthfen(word1, cexp, cdec, durfen):
         syl = word[k:k+2]
 
         if syl == 'OV' and boolvv == True:
-            # On est dans le cas V.V : arc de durée double
+            # We are in the V.V case: arc of double duration
             fen2 = np.concatenate([fen2, np.ones(2*durfen)])
             boolvv = False
         if syl == 'OC':
             fen2 = np.concatenate([fen2, np.zeros(durfen)])
         elif syl == 'OV':
-            pass  # OV seul ne fait rien (début de mot normal)
+            pass  # OV alone does nothing (normal word onset)
         elif syl == 'CF':
             fen2 = np.concatenate([fen2, fen3[:durfen] ** cexp])
         elif syl == 'VF':
@@ -520,7 +520,7 @@ def synthfen_old(word1, cexp, cdec, durfen):
         elif syl == 'CF':
             fen2 = np.concatenate([fen2, fen3[:durfen] ** cexp])
         elif syl == 'VF':
-            # À implémenter si nécessaire
+            # To be implemented if needed
             pass
         elif syl == 'VV':
             fen2 = np.concatenate([fen2, np.ones(2*durfen)])
@@ -597,32 +597,32 @@ def spectrelec(w, A, zr, l, no_vibration, CONST_DAT):
 # %
 # %                               ** nraph3.ftn **
 # %
-# %       Creation : 7 Juin 1987
+# %       Created: June 7, 1987
 # %
 # %
 # % Hugo SANCHEZ
-# % Creation : 19 Juin 1984
-# % Mis a jour : 19 Juin 1984
-# % Derniere modification : Pierre BADIN (21 novembre 1985)
-# %     "         "       : 86-08-29 (Possibilite de recherche de zeros
-# %                       et de poles simples et complexes conjugues,
-# %                       aussi bien dans TP que dans TZ.
-# %     "         "       : 87-02-13 (Commentaires pour une version globale 0)
-# % Derniere Modification : 87-03-04 (Passage sur VAX)
-# %     "         "       : 87-06-08 (Conditions sur INAS)
+# % Created: June 19, 1984
+# % Updated: June 19, 1984
+# % Last modified: Pierre BADIN (November 21, 1985)
+# %     "         "       : 86-08-29 (Possibility of searching for zeros
+# %                       and simple and complex conjugate poles,
+# %                       both in TP and in TZ.
+# %     "         "       : 87-02-13 (Comments for a global version 0)
+# % Last modified: 87-03-04 (Ported to VAX)
+# %     "         "       : 87-06-08 (Conditions on INAS)
 # %-----------------------------------------------------------------------------
-# %       Entree
-# %               FE, BNPE, Estimation de depart des parametres
-# %               ITERMX, Nombre d'iterations autorisees
-# %               MODE =1 recherche des poles de TP
-# %                    =2     "         poles de TZ
-# %                    =3     "     des zeros de TP
-# %                    =4     "         zeros de TZ
-# %               FMAX, Frequence maximum autorisee
+# %       Input
+# %               FE, BNPE, Initial estimate of the parameters
+# %               ITERMX, Number of allowed iterations
+# %               MODE =1 search for the poles of TP
+# %                    =2       "         poles of TZ
+# %                    =3       "     zeros of TP
+# %                    =4       "         zeros of TZ
+# %               FMAX, Maximum allowed frequency
 # %
-# %       Sorties
-# %               F, BP, Parametres estimes par le programme
-# %               NRAPH, Nombre d'iterations (=0 si pas de solution)
+# %       Outputs
+# %               F, BP, Parameters estimated by the program
+# %               NRAPH, Number of iterations (=0 if no solution)
 
 def nraph_oral(FE, BNPE, ITERMX, FMAX, area, F_form, NF, no_vibration, CONST_DAT):
     DELTAS = complex(30, 30)
@@ -652,23 +652,23 @@ def nraph_oral(FE, BNPE, ITERMX, FMAX, area, F_form, NF, no_vibration, CONST_DAT
 
 # % function [H_oral, Y_oral] = aire2spectre_oral(ORAL{, nbfreq, Fmax, Fmin});
 # %
-# % Calcule:
-# %   - la FT totale pour les freq Fmin à Fmax à partir de la fonction d'aire ORAL et NASAL
-# %   - Les formants associés
-# %   - la FT orale
+# % Computes:
+# %   - the total TF for frequencies Fmin to Fmax from the ORAL and NASAL area function
+# %   - The associated formants
+# %   - the oral TF
 # %
-# % Entrées
-# %      ORAL.A(nb_tubes_oral)	  : Aires des tubes oraux (glotte -> lèvres)
-# %      ORAL.L(nb_tubes_oral)	  : Longueurs des tubes oraux (glotte -> lèvres)
+# % Inputs
+# %      ORAL.A(nb_tubes_oral)	  : Oral tube areas (glottis -> lips)
+# %      ORAL.L(nb_tubes_oral)	  : Oral tube lengths (glottis -> lips)
 # %
-# %      nbfreq ([256])           : Nombre de point d'échantillonnage fréquentiel entre 0 et Fmax
-# %      Fmax ([5000])            : Fréquence maximale de la fonction de transfert
-# %      Fmin ([Fmax/nbfreq])     : Fréquence minimale de la fonction de transfert
+# %      nbfreq ([256])           : Number of frequency sampling points between 0 and Fmax
+# %      Fmax ([5000])            : Maximum frequency of the transfer function
+# %      Fmin ([Fmax/nbfreq])     : Minimum frequency of the transfer function
 # %
 # %
-# % Sorties
-# %      H_oral(nbfreq)           : Fonction de transfert orale (linéaire)
-# %      Y_oral(nbfreq)           : Impédance d'entrée du tuyau oral
+# % Outputs
+# %      H_oral(nbfreq)           : Oral transfer function (linear)
+# %      Y_oral(nbfreq)           : Input impedance of the oral tube
 
 def aire2spectre_oral(area, nbfreq, Fmax, Fmin, no_vibration, CONST_DAT):
     c = CONST_DAT[0]
@@ -677,7 +677,7 @@ def aire2spectre_oral(area, nbfreq, Fmax, Fmin, no_vibration, CONST_DAT):
     w = np.squeeze(2 * np.pi * f)
     
     Zr_oral = rho / (2 * np.pi * c) * (w ** 2) + 1j * 8 * rho / (3 * np.pi * np.sqrt(np.pi * area[-1,1])) * w
-    H_oral = spectrelec(w, area[:, 1].reshape(-1,1), Zr_oral, area[:, 0].reshape(-1,1), no_vibration, CONST_DAT)  # 0 = vibration des parois
+    H_oral = spectrelec(w, area[:, 1].reshape(-1,1), Zr_oral, area[:, 0].reshape(-1,1), no_vibration, CONST_DAT)  # 0 = wall vibration
     return H_oral
 
 
@@ -722,7 +722,7 @@ def vtn2frm_ftr_oral(area, nbfreq, Fmax, Fmin, no_vibration,CONST_DAT):
         if any(FEST): 
             FE = FEST[0]
         
-        # Recherche des poles de H_eq par nraph
+        # Search for the poles of H_eq using nraph
         F, BP = nraph_oral(FE, BNPE, ITERMX, FMAX, area, F_form, NF, no_vibration, CONST_DAT)
         F_form[NF,:] = [0, F.item(), BP.item()] 
         NF += 1
@@ -737,11 +737,11 @@ def vtn2frm_ftr_oral(area, nbfreq, Fmax, Fmin, no_vibration,CONST_DAT):
     return H_eq, F_form1
 
 ###################################################################################
-# % le modele VLAM a ete ecrit par Shinji MAEDA
-# % le modele VLAM transcrit du C en Matlab par David POCHIC et Nassim ZGA modifs JLS - LJB (palais & pharynx) et modif pour generer des uvulaires
-# % VLAM modification avec rotation du conduit
-# % parametres d'entree : gui.prm(1:10)
-# % parametres de sortie : gui.sagittal gui.area
+# % the VLAM model was written by Shinji MAEDA
+# % the VLAM model transcribed from C to Matlab by David POCHIC and Nassim ZGA, mods JLS - LJB (palate & pharynx) and mod to generate uvulars
+# % VLAM modification with duct rotation
+# % input parameters : gui.prm(1:10)
+# % output parameters : gui.sagittal gui.area
 # % Modifie Ete 2006 Par David POCHIC et Nassim ZGA
 # % /* VARIATION SELON L'AGE */
 ###################################################################################
@@ -769,7 +769,7 @@ def initVLAMLength(Ap, L):
 
 # DV Deepseek 
 def vlam2009NN(gui):
-    # Extraction et réorganisation des paramètres (identique à l'original)
+    # Parameter extraction and reordering (identical to the original)
     parametres = np.zeros(10)
     parametres[0] = gui['prm'][0]  # Jaw
     parametres[1] = gui['prm'][1]  # Body
@@ -780,17 +780,17 @@ def vlam2009NN(gui):
     parametres[6] = gui['prm'][6]  # Larynx
     parametres[7] = gui['prm'][7]  # Age
     
-    # mode Human (identique à l'original)
+    # Human mode (identical to the original)
     parametres[8] = 0.8   # k_Pharynx
     parametres[9] = 0.35  # k_Mouth
     
-    # paramètres d'applatissement et de rotation (identique à l'original)
+    # flattening and rotation parameters (identical to the original)
     Flat_P = -gui['prm'][8]
     Flat_T = -gui['prm'][10]
     phi = gui['prm'][9]
     AF_correc = 1
     
-    # Matrices et vecteurs constants (identiques à l'original)
+    # Constant matrices and vectors (identical to the original)
     A_tng = np.array([[1.000000, 0.000000, 0.000000, 0.000000],
                       [-0.464047, 0.098776, -0.251690, 0.000000],
                       [-0.328015, 0.337579, -0.283667, 0.000000],
@@ -854,7 +854,7 @@ def vlam2009NN(gui):
                       703.098267, 600, 610, 610, 605, 600, 600, 600, 600, 600,
                       600, 600, 600, 600, 600])
 
-    # Calculs initiaux (identique à l'original)
+    # Initial computations (identical to the original)
     k_age = parametres[7]
     k_age_max = 650
     Pharynx_scale = k_age * parametres[8] / k_age_max + 0.3
@@ -865,7 +865,7 @@ def vlam2009NN(gui):
     TEKvt = 188.679245
     TEKvt *= vp_map
     
-    # Mise à l'échelle (identique à l'original)
+    # Scaling (identical to the original)
     s_tng /= TEKvt
     u_tng /= TEKvt
     s_lip /= TEKvt
@@ -874,25 +874,25 @@ def vlam2009NN(gui):
     u_lrx /= TEKvt
     u_wal /= TEKvt
     
-    # Calculs des contours (identique à l'original)
+    # Contour computations (identical to the original)
     v_tng = s_tng * (A_tng @ parametres[:4]) + u_tng
     v_lip = s_lip * (A_lip @ [parametres[0], parametres[4], parametres[5]]) + u_lip
     v_lip[v_lip < 0] = 0
     v_lrx = s_lrx * (A_lrx @ [parametres[0], parametres[6]]) + u_lrx
     
-    # Points de référence (identique à l'original)
+    # Reference points (identical to the original)
     ix0, iy0 = 2200, 2000
     r, dl, m1, m2, m3 = 5, 0.5, 14, 11, 6
     omega, theta = -11.25, 11.25
     
-    # Conversion en unités virtuelles
+    # Conversion to virtual units
     r_vp = r / vp_map
     dlPharynx_vp = Pharynx_scale * dl / vp_map
     dlPalatal_vp = Mouth_scale * dl / vp_map
     ome = np.radians(omega)
     the = np.radians(theta)
     
-    # Construction de la grille (corrigée selon l'original)
+    # Grid construction (fixed with respect to the original)
     # Partie pharyngale
     dx_i = dlPharynx_vp * np.cos(ome - np.pi/2)
     dy_i = dlPharynx_vp * np.sin(ome - np.pi/2)
@@ -918,16 +918,16 @@ def vlam2009NN(gui):
                            dy_i * np.arange(1, m3+1) + iy0))
     egd3 = np.column_stack((dx_e + igd3[:, 0], dy_e + igd3[:, 1]))
     
-    # Assemblage final
+    # Final assembly
     igd = np.vstack((igd1, igd2, igd3))
     egd = np.vstack((egd1, egd2, egd3))
     
-    # Vecteurs normalisés
+    # Normalized vectors
     p, q = egd[:, 0] - igd[:, 0], egd[:, 1] - igd[:, 1]
     s = np.hypot(p, q)
     vtos = np.column_stack((p/s, q/s))
     
-    # Calculs de la mâchoire (corrigé selon l'original)
+    # Jaw computations (fixed with respect to the original)
     omg = np.radians(omega)
     JAW = 0
     
@@ -961,24 +961,24 @@ def vlam2009NN(gui):
     evt1 = np.array([[Pharynx_scale * (x1 - x0) + x0 + ix0,
                      Pharynx_scale * (y1 - y0) + y0 + iy0]])
     
-    # Facteurs d'échelle (identique à l'original)
+    # Scale factors (identical to the original)
     scale_factor1 = Pharynx_scale * np.ones((8, 1))
     scale_factor2 = (Mouth_scale - Pharynx_scale) * np.arange(1, m2+1).reshape(-1, 1) / m2 + Pharynx_scale
     scale_factor3 = Mouth_scale * np.ones((6, 1))
     scale_factor = np.vstack((scale_factor1, scale_factor2, scale_factor3)).flatten()
     
-    # Contour de la langue (identique à l'original)
+    # Tongue contour (identical to the original)
     v = scale_factor[:25] * np.minimum(v_tng[1:26], u_wal)
     xy1 = igd[6:31] + vtos[6:31] * v.reshape(-1, 1)
     xy2 = igd[6:31] + vtos[6:31] * (u_wal * scale_factor[:25]).reshape(-1, 1)
     
-    # Assemblage des points
+    # Assembling the points
     ivt2 = (ivt1 + xy1[0]) / 2
     evt2 = (evt1 + xy2[0]) / 2
     ivt4 = np.vstack((ivt1, ivt2, xy1))
     evt4 = np.vstack((evt1, evt2, xy2))
     
-    # Points labiaux (corrigé selon l'original)
+    # Lip points (fixed with respect to the original)
     inci_x, inci_y, inci_lip = 2212.354492, 1999.574219, 0.8
     inci_x = (inci_x - 3000) / TEKvt
     inci_y = (inci_y - 1850) / TEKvt
@@ -1004,12 +1004,12 @@ def vlam2009NN(gui):
     evtn = np.vstack((evtn, [evtn[0, 0] - Mouth_scale * v_lip[1], evtn[0, 1]]))
     ivtn = np.vstack((ivtn, [evtn[1, 0], ivtn[0, 1]]))
     
-    # Assemblage sagittal
+    # Sagittal assembly
     ivt = np.vstack((ivt4, ivtn))
     evt = np.vstack((evt4, evtn))
     sagittal = np.vstack((np.flipud(ivt), evt))
     
-    # Calcul des métriques
+    # Metric computation
     x56, y56 = sagittal[55]
     x42, y42 = sagittal[41]
     x29_30 = np.mean(sagittal[28:30], axis=0)
@@ -1018,7 +1018,7 @@ def vlam2009NN(gui):
     gui['LH'] = np.hypot(x29_30[0] - x42, x29_30[1] - y42)
     gui['LHI'] = gui['LH'] / gui['PD']
     
-    # Aplatissement et rotation (identiques à l'original)
+    # Flattening and rotation (identical to the original)
     if Flat_P != 0 or Flat_T != 0:
         x50, y50 = sagittal[49]
         x9, y9 = sagittal[8]
@@ -1063,7 +1063,7 @@ def vlam2009NN(gui):
     gui['inci'] = sagittal[55]
     gui['sagittal'] = sagittal
     
-    # Calcul des aires (identiques à l'original)
+    # Area computation (identical to the original)
     alpha = np.array([1.8]*13 + [1.7]*9 + [1.8, 1.8, 1.9, 2.0, 2.6])
     beta = np.array([1.2]*12 + [1.3] + [1.4]*2 + [1.5]*12)
     
@@ -1112,7 +1112,7 @@ def vlam2009NN(gui):
 
 def vlam2009NN_old(gui):
     
-    k_age = gui['prm'][7]  # 650 = adulte male, 0 = nouveau ne
+    k_age = gui['prm'][7]  # 650 = adult male, 0 = newborn
     k_age_max = 650
 
     parametres = np.zeros(10)
@@ -1126,10 +1126,10 @@ def vlam2009NN_old(gui):
     parametres[7] = gui['prm'][7]  # Age
     
     # mode Human
-    parametres[8] = 0.8  # boucles;   % k_Pharynx
-    parametres[9] = 0.35  # boucles1;  % k_Mouth
+    parametres[8] = 0.8  # loops;   % k_Pharynx
+    parametres[9] = 0.35  # loops1;  % k_Mouth
     
-    # parametres d'applatissement et de rotation
+    # flattening and rotation parameters
     Flat_P = -gui['prm'][8]
     Flat_T = -gui['prm'][10]
     phi = gui['prm'][9]
@@ -1440,9 +1440,9 @@ def vlam2009NN_old(gui):
     gui['LH'] = np.sqrt((x29_30 - x42) ** 2 + (y29_30 - y42) ** 2)
     gui['LHI'] = gui['LH'] / gui['PD']
 
-    k = 3 / 5  # Facteur 0< k <1
-    # 1=>pharynx plat
-    # 0=>aucune retouche
+    k = 3 / 5  # Factor 0< k <1
+    # 1=>flat pharynx
+    # 0=>no retouching
 
     x36 = sagittal[35, 0]
     y36 = sagittal[35, 1]
@@ -1458,7 +1458,7 @@ def vlam2009NN_old(gui):
     alpha = -np.arctan((sagittal[41, 1] - sagittal[33, 1]) / (sagittal[41, 0] - sagittal[33, 0]))
     centre = np.array([0, ab[1]])
     
-    # Premiere rotation
+    # First rotation
     sag_p = sagmiddle
     sag_p0 = sag_p - centre
     
@@ -1468,7 +1468,7 @@ def vlam2009NN_old(gui):
     b = ab[1] * np.ones((8, 1))
     sag_p = np.hstack((sag_p[:, 0].reshape(-1, 1), b))
 
-    # Deuxieme rotation en sens inverse
+    # Second rotation in the opposite direction
     alpha = -alpha
     sag_p0 = np.array([sag_p[:, 0] - centre[0], sag_p[:, 1] - centre[1]]).T
     sag_p = (np.array([[np.cos(alpha), -np.sin(alpha)], [np.sin(alpha), np.cos(alpha)]]).dot(sag_p0.T)).T
@@ -1476,7 +1476,7 @@ def vlam2009NN_old(gui):
 
     mat_vect = np.array([sag_p[:, 0] - sagmiddle[:, 0], sag_p[:, 1] - sagmiddle[:, 1]]).T
     sagmiddle = sagmiddle + k * mat_vect
-    sagittal = np.vstack((sagint, sagmiddle, sagext))  # Sagittal final
+    sagittal = np.vstack((sagint, sagmiddle, sagext))  # Final sagittal
 
     if Flat_P != 0 or Flat_T != 0:
         x50 = sagittal[49, 0]
@@ -1543,7 +1543,7 @@ def vlam2009NN_old(gui):
 
         sagittal = np.vstack((sagintrot, sagmiddle, sagextrot))
 
-    gui['inci'] = sagittal[55, :]  # On sauvegarde la position de l'incisive
+    gui['inci'] = sagittal[55, :]  # Save the position of the incisive tooth
     gui['sagittal'] = sagittal
 
 
@@ -1731,12 +1731,12 @@ def freqevalNN(Ap, gui, valrect):
     # return Pt
 
 def arcplot(pt, D, thetabounds, opint, nu, K, Pexp):
-    if opint == 0:  # fermé-fermé
+    if opint == 0:  # closed-closed
         theta = np.linspace(thetabounds[0], thetabounds[1], D)
-    elif opint == -1:  # ouvert-fermé
+    elif opint == -1:  # open-closed
         theta1 = np.linspace(thetabounds[0], thetabounds[1], D + 1)
         theta = theta1[1:D + 1]
-    elif opint == 1:  # fermé-ouvert
+    elif opint == 1:  # closed-open
         theta = np.linspace(thetabounds[0], thetabounds[1], D + 1)
 
     pd = pt[0, :]
@@ -1754,12 +1754,12 @@ def arcplot(pt, D, thetabounds, opint, nu, K, Pexp):
     return Tt
 
 def arc(pt, co, params, D, thetabounds, opint, nu, K, Pexp):
-    if opint == 0:  # fermé-fermée
+    if opint == 0:  # closed-closede
         theta = np.linspace(thetabounds[0], thetabounds[1], D)
-    elif opint == -1:  # ouvert-fermée
+    elif opint == -1:  # open-closede
         theta1 = np.linspace(thetabounds[0], thetabounds[1], D + 1)
         theta = theta1[1:D + 1]
-    elif opint == 1:  # fermé-ouvert
+    elif opint == 1:  # closed-open
         theta = np.linspace(thetabounds[0], thetabounds[1], D + 1)
 
     pd = pt[0, :]
@@ -1880,12 +1880,12 @@ def makeloop(n, sylP1, sylpt, nbP, co, T, nu, K, Kvoy, Pexp):
 
 
 def arcplotV(pt, D, thetabounds, open, nu, K, Pexp):
-    if open == 0:  # fermé-fermé
+    if open == 0:  # closed-closed
         theta = np.linspace(thetabounds[0], thetabounds[1], D)
-    elif open == -1:  # ouvert-fermé
+    elif open == -1:  # open-closed
         theta1 = np.linspace(thetabounds[0], thetabounds[1], D + 1)
         theta = theta1[1:D + 1]
-    elif open == 1:  # fermé-ouvert
+    elif open == 1:  # closed-open
         theta = np.linspace(thetabounds[0], thetabounds[1], D + 1)
 
     pd = pt[0, :]
@@ -1987,47 +1987,47 @@ def makelooplot(n, sylpt, T, nu, K, Kvoy, Pexp):
     return Tval
 
 def playVLAMvid(output_video,fps, gui, Pval, valrect):
-    # Paramètres pour l'objet VideoWriter (OpenCV)
-    fourcc = cv2.VideoWriter_fourcc(*'XVID')  # Codec pour AVI
-    video = None  # VideoWriter sera initialisé après la première frame
+    # Parameters for the VideoWriter object (OpenCV)
+    fourcc = cv2.VideoWriter_fourcc(*'XVID')  # Codec for AVI
+    video = None  # VideoWriter will be initialized after the first frame
 
     for k in range(len(Pval)):
             # if k % 2 == 0:   # and boolvid:
             _, _, _, gui, _ = freqevalNN(Pval[k, :], gui, valrect) 
             fig = showgui(gui) 
 
-            # Créer une figure matplotlib
+            # Create a matplotlib figure
             # fig, ax = plt.subplots()
             # x = np.linspace(0, 10, 100)
-            # y = np.sin(x + i * 0.1)  # Générer une courbe changeante
+            # y = np.sin(x + i * 0.1)  # Generate a changing curve
             # ax.plot(x, y)
             # ax.set_title(f'Frame {i}')
             # ax.set_xlabel('X-axis')
             # ax.set_ylabel('Y-axis')
         
-            # Convertir la figure matplotlib en une image numpy
+            # Convert the matplotlib figure to a numpy image
             canvas = FigureCanvas(fig)
-            canvas.draw()  # Dessiner la figure sur le canvas
-            img = np.frombuffer(canvas.buffer_rgba(), dtype='uint8')  # Récupère l'image sous forme RGBA
+            canvas.draw()  # Draw the figure on the canvas
+            img = np.frombuffer(canvas.buffer_rgba(), dtype='uint8')  # Get the image as RGBA
             img = img.reshape(fig.canvas.get_width_height()[::-1] + (4,))  # Redimensionne en RGBA
-            img = img[:, :, :3]  # Convertir en RGB en retirant le canal alpha
+            img = img[:, :, :3]  # Convert to RGB by removing the alpha channel
 
-            # Fermer la figure pour économiser de la mémoire
+            # Close the figure to save memory
             plt.close(fig)
 
-            # Initialiser l'objet VideoWriter une fois avec la taille correcte
+            # Initialize the VideoWriter object once with the correct size
             if video is None:
                 height, width, _ = img.shape
                 video = cv2.VideoWriter(output_video, fourcc, fps, (width, height))
 
-            # Convertir l'image matplotlib (RGB) en BGR pour OpenCV
+            # Convert the matplotlib image (RGB) to BGR for OpenCV
             img_bgr = cv2.cvtColor(img, cv2.COLOR_RGB2BGR)
         
-            # Ajouter l'image à la vidéo
+            # Add the frame to the video
             video.write(img_bgr)
 
-    # Libérer l'objet VideoWriter
-    # video.release() # enlevé le 15/05/2025
+    # Release the VideoWriter object
+    # video.release() removed on 15/05/2025
 
 def playVLAM(output_gif,fps, gui, Pval, valrect):
     frames = []
@@ -2037,103 +2037,103 @@ def playVLAM(output_gif,fps, gui, Pval, valrect):
             _, _, _, gui, _ = freqevalNN(Pval[k, :], gui, valrect) 
             fig = showgui(gui) 
         
-            # Convertir la figure matplotlib en une image numpy
+            # Convert the matplotlib figure to a numpy image
             canvas = FigureCanvas(fig)
-            canvas.draw()  # Dessiner la figure sur le canvas
-            img = np.frombuffer(canvas.buffer_rgba(), dtype='uint8')  # Récupère l'image sous forme RGBA
+            canvas.draw()  # Draw the figure on the canvas
+            img = np.frombuffer(canvas.buffer_rgba(), dtype='uint8')  # Get the image as RGBA
             img = img.reshape(fig.canvas.get_width_height()[::-1] + (4,))  # Redimensionne en RGBA
-            img = img[:, :, :3]  # Convertir en RGB en retirant le canal alpha
+            img = img[:, :, :3]  # Convert to RGB by removing the alpha channel
 
-            # Fermer la figure pour économiser de la mémoire
+            # Close the figure to save memory
             plt.close(fig)
                 
             frames.append(Image.fromarray(img))
 
-    # Sauvegarder en GIF
+    # Save as GIF
     frames[0].save(
         'output.gif',
         save_all=True,
         append_images=frames[1:],
-        duration= 5,  # Durée par frame en ms
-        loop=0  # Boucle infinie
+        duration= 5,  # Duration per frame in ms
+        loop=0  # Infinite loop
     )
 
 def showgui(gui):
     fig, ax = plt.subplots()
-    # Constantes utilisées pour l'ajustement
+    # Constants used for the adjustment
     mx = -0.0153  
     my = 138.4566
     
-    # Extraction des données sagittales et mise à l'échelle
+    # Extraction of the sagittal data and scaling
     sag = gui['sagittal'] / 29.5 
 
-    # Tracé des données sur l'axe `ax`
+    # Plot the data on axis `ax`
     h1, = ax.plot(
-        (sag[:, 0] - sag[55, 0] + mx),  # Ajustement des coordonnées x
-        (sag[:, 1] + sag[55, 1]) - my,  # Ajustement des coordonnées y
-        '-b'  # Style de ligne bleu
+        (sag[:, 0] - sag[55, 0] + mx),  # Adjust the x coordinates
+        (sag[:, 1] + sag[55, 1]) - my,  # Adjust the y coordinates
+        '-b'  # Blue line style
     )
     
-    # Modification des propriétés de la ligne
-    h1.set_color('g')  # Changer la couleur de la ligne en vert
-    h1.set_linewidth(2)  # Épaisseur de la ligne
+    # Modify the line properties
+    h1.set_color('g')  # Change the line color to green
+    h1.set_linewidth(2)  # Line width
 
-    # Ajout d'un texte à l'affichage
+    # Add text to the display
     ax.text(-0.5, -7.5, 'VLAM Display/GIPSA-LAB', fontsize=18)
 
-    # Définition des limites de l'axe et de l'aspect
+    # Set the axis limits and aspect
     ax.axis([ -1.5, 8.5, -7.5, 2.5])
     ax.set_aspect('equal', adjustable='box')
     
-    # Suppression des axes
+    # Remove the axes
     ax.axis('off')
     
-    return fig  # Retourne le pointeur sur l'objet tracé
+    return fig  # Return the pointer to the plotted object
 
 def close_on_enter(event):
     if event.key == 'enter':
-        plt.close(event.canvas.figure)  # Ferme uniquement la figure associée
+        plt.close(event.canvas.figure)  # Close only the associated figure
 
-# Fonction pour estimer les formants avec l'analyse LPC
+# Function to estimate formants using LPC analysis
 def lpc_formants(y, sr, order=16):
 
     # Appliquer LPC (Linear Predictive Coding)
     A = librosa.lpc(y, order=order)
     
-    # Calcul des racines du polynôme LPC
+    # Compute the roots of the LPC polynomial
     rts = np.roots(A)
     
-    # Garder les racines complexes
+    # Keep the complex roots
     rts = [r for r in rts if np.imag(r) >= 0]
     
-    # Convertir en fréquences
+    # Convert to frequencies
     angz = np.angle(rts)
     frqs = angz * (sr / (2 * np.pi))
 
-    # Garder les fréquences inférieures à 5000 Hz (filtrage des fréquences trop hautes)
+    # Keep frequencies below 5000 Hz (filter out overly high frequencies)
     formants = sorted(frqs)
     return formants
 
-# Extraire les formants à intervalles réguliers
+# Extract formants at regular intervals
 def extract_formants(y, S, sr, frame_length, hop_length):
     formant_frequencies = []
-    num_frames = S.shape[1]  # Nombre de cadres dans le STFT
+    num_frames = S.shape[1]  # Number of frames in the STFT
     for i in range(num_frames):
-        start = i * hop_length  # Début de la fenêtre en échantillons
+        start = i * hop_length  # Window start in samples
         frame = y[start:start + frame_length]
         if len(frame) == frame_length:
             formants = lpc_formants(frame, sr)
-            formant_frequencies.append(formants[:3])  # Prendre les trois premiers formants
+            formant_frequencies.append(formants[:3])  # Take the first three formants
 
-    # Convertir la liste de formants en tableau numpy pour pouvoir appliquer le filtrage
+    # Convert the formant list to a numpy array to allow filtering
     formant_frequencies = np.array(formant_frequencies)
 
-    # Appliquer le filtrage médian sur chaque formant
+    # Apply median filtering to each formant
     filtered_formants = np.zeros_like(formant_frequencies)
-    for i in range(formant_frequencies.shape[1]):  # Appliquer pour chaque colonne (chaque formant)
-            filtered_formants[:, i] = medfilt(formant_frequencies[:, i], kernel_size=5)  # Taille du filtre médian (peut être ajustée)
+    for i in range(formant_frequencies.shape[1]):  # Apply for each column (each formant)
+            filtered_formants[:, i] = medfilt(formant_frequencies[:, i], kernel_size=5)  # Median filter size (can be adjusted)
 
-    # Créer un vecteur de temps aligné avec le STFT
+    # Create a time vector aligned with the STFT
     times = librosa.frames_to_time(np.arange(num_frames), sr=sr, hop_length=hop_length)
     return times, filtered_formants
 
@@ -2147,49 +2147,49 @@ def plot_Pv(Pv,
             grid=True,
             fig_number=None):
     """
-    Trace les colonnes de Pv en fonction du temps.
+    Plot the columns of Pv over time.
 
-    Arguments :
+    Arguments:
     -----------
     Pv : ndarray de forme (T, N)
-        Tableau dont chaque colonne est une série à tracer.
-    labels : tuple de str, longueur N
-        Noms des séries pour la légende.
+        Array whose each column is a series to plot.
+    labels : tuple of str, length N
+        Names of the series for the legend.
     x_label : str
-        Étiquette de l’axe des abscisses.
+        X-axis label.
     y_label : str
-        Étiquette de l’axe des ordonnées.
+        Y-axis label.
     title : str
-        Titre du graphique.
-    x_range : tuple (xmin, xmax) ou None
-        Bornes de l’axe X. Par défaut (0, T-1).
-    y_range : tuple (ymin, ymax) ou None
-        Bornes de l’axe Y. Par défaut (-4, 5).
+        Title of the plot.
+    x_range : tuple (xmin, xmax) or None
+        Bounds of the X axis. Default (0, T-1).
+    y_range : tuple (ymin, ymax) or None
+        Bounds of the Y axis. Default (-4, 5).
     grid : bool
-        Affiche la grille si True.
+        Show the grid if True.
     """
     T, N = Pv.shape
     t = np.arange(T)
 
-    # Crée ou passe sur la figure demandée
+    # Create or switch to the requested figure
     fig = plt.figure(fig_number) if fig_number is not None else plt.figure()
 
-    # Connexion de l'événement clavier à la fonction
+    # Connect the keyboard event to the function
     fig.canvas.mpl_connect('key_press_event', close_on_enter)
         
     # plt.figure()
     plt.plot(t, Pv)
     
-    # Bornes des axes
+    # Axis bounds
     xmin, xmax = x_range if x_range is not None else (0, T-1)
     ymin, ymax = y_range if y_range is not None else (-4, 5)
     plt.xlim(xmin, xmax)
     plt.ylim(ymin, ymax)
     
-    # Légende sur une seule ligne
+    # Legend on a single line
     plt.legend(labels, loc='best', ncol=N, frameon=False)
     
-    # Titres et style
+    # Titles and style
     plt.xlabel(x_label)
     plt.ylabel(y_label)
     plt.title(title)
@@ -2209,28 +2209,28 @@ def plot_formants(fval,
                   grid=True,
                   fig_number=None):
     """
-    Trace les formants F1, F2, F3 en fonction du temps,
+    Plot the formants F1, F2, F3 over time,
 
     Args:
         fval       : ndarray shape (T,3), (T,3,1) ou (3,T)
-        labels     : tuple de 3 strings pour la légende
-        x_label    : étiquette axe X
-        y_label    : étiquette axe Y
-        title      : titre du graphique
+        labels     : tuple of 3 strings for the legend
+        x_label    : X axis label
+        y_label    : Y axis label
+        title      : title of the plot
         x_range    : (xmin, xmax) ou None
-        y_min      : valeur minimale de Y
-        top_margin : fraction de marge au-dessus du max (ex. 0.2 = 20%)
-        grid       : afficher la grille
-        fig_number : numéro de figure (int) ou None
+        y_min      : minimum Y value
+        top_margin : fraction of margin above the max (e.g. 0.2 = 20%)
+        grid       : show the grid
+        fig_number : figure number (int) or None
     """
    
-    # Crée / active la figure
+    # Create / activate the figure
     fig = plt.figure(fig_number) if fig_number is not None else plt.figure()
 
-   # Connexion de l'événement clavier à la fonction
+   # Connect the keyboard event to the function
     fig.canvas.mpl_connect('key_press_event', close_on_enter)
 
-    # Prépare fval en un array (T,3)
+    # Prepare fval as a (T,3) array
     arr = np.squeeze(fval)
     if arr.ndim == 2 and arr.shape[0] == 3 and arr.shape[1] != 3:
         arr = arr.T
@@ -2240,30 +2240,30 @@ def plot_formants(fval,
     T = arr.shape[0]
     t = np.arange(T)
 
-    # Trace les trois formants
+    # Plot the three formants
     plt.plot(t, arr)
 
-    # Bornes X
+    # X bounds
     xmin, xmax = x_range if x_range is not None else (0, T-1)
     plt.xlim(xmin, xmax)
 
-    # Bornes Y avec marge supplémentaire
+    # Y bounds with extra margin
     ymax_data = np.nanmax(arr)
     ymin = y_min
     ymax = ymax_data + (ymax_data - ymin) * top_margin
     plt.ylim(ymin, ymax)
 
-    # Légende à l'intérieur, en haut, centrée au-dessus du pic des courbes
+    # Legend inside, at the top, centered above the peak of the curves
     plt.legend(
         labels,
         loc='upper center',
-        bbox_to_anchor=(0.5, 0.95),  # 0.85 = 85% de la hauteur de l'axe
+        bbox_to_anchor=(0.5, 0.95),  # 0.85 = 85% of the axis height
         ncol=3,
         frameon=True,
         borderpad=0.5
     )
 
-    # Étiquettes et style
+    # Labels and style
     plt.xlabel(x_label)
     plt.ylabel(y_label)
     plt.title(title)
@@ -2276,20 +2276,20 @@ def plot_formants(fval,
 def spectreplot(y, sr, nb, Rs, boolmel):
 
     frame_length = 400 # int(0.02 * sr)  # 20 ms
-    hop_length = 200  # int(0.01 * sr)    # 10 ms (chevauchement de 50%)
+    hop_length = 200  # int(0.01 * sr)    # 10 ms (50% overlap)
     
     if boolmel:    
-        # Calculer le spectrogramme Mel
-        n_mels = 64           # Nombre de bandes Mel
+        # Compute the Mel spectrogram
+        n_mels = 64           # Number of Mel bands
         S = librosa.feature.melspectrogram(y=y, sr=sr, n_fft=frame_length, hop_length=hop_length, n_mels=n_mels)
     else:
-        # Calculer le spectrogramme à l'aide de la transformée de Fourier à court terme (STFT)
+        # Compute the spectrogram using the short-time Fourier transform (STFT)
         S = np.abs(librosa.stft(y, n_fft=frame_length, hop_length=hop_length))
 
-    # Convertir l'amplitude en échelle logarithmique (décibels)
+    # Convert the amplitude to a logarithmic scale (decibels)
     S_db = librosa.amplitude_to_db(S, ref=np.max)
     
-    # Afficher le spectrogramme
+    # Display the spectrogram
     fig = plt.figure(figsize=(nb*3, 3))
     fig.canvas.mpl_connect('key_press_event', close_on_enter)
 
@@ -2301,12 +2301,12 @@ def spectreplot(y, sr, nb, Rs, boolmel):
     plt.colorbar(format='%+2.0f dB')
     plt.title(Rs)
     plt.xlabel('Temps (s)')
-    plt.ylabel('Fréquence (Hz)')
+    plt.ylabel('Frequency (Hz)')
     plt.ylim(0, 4500)
     
     if 0:
         times, filtered_formants = extract_formants(y, S, sr, frame_length, hop_length)
-        # Superposer les formants sur le spectrogramme
+        # Overlay the formants on the spectrogram
         for i, formants in enumerate(filtered_formants):
             for f in formants:
                 plt.scatter(times[i], f, color='white', s=1)
@@ -2314,10 +2314,10 @@ def spectreplot(y, sr, nb, Rs, boolmel):
     plt.tight_layout()
     plt.show(block=True)
 
-    # Ajouter un bouton "Play" pour lire l'audio
+    # Add a "Play" button to play the audio
     # display(Audio(y, rate=sr))
 
-# Position des consonnes
+# Position of the consonants
 def consvalD(thetavoy):
     return -4.5 * np.pi / 8
     
@@ -2335,17 +2335,17 @@ def consvalG2():
 
 def parse(C, tabvoy, tabcons, rho, theta):
     """
-    C       : liste de syllabes (strings)
-    tabvoy  : liste/des caractères des voyelles
-    tabcons : liste/des caractères des consonnes
-    rho     : liste des valeurs ρ pour chaque voyelle
-    theta   : liste des valeurs θ pour chaque voyelle
+    C       : list of syllables (strings)
+    tabvoy  : list of vowel characters
+    tabcons : list of consonant characters
+    rho     : list of ρ values for each vowel
+    theta   : list of θ values for each vowel
     
-    Retour :
-      booldeb : liste d’indicateurs pour la position de début (1=consonne, 0=voyelle, -1=aucune voyelle)
-      tabdeb  : liste des θ de la 1re voyelle de chaque syllabe (ou -1)
-      boolast : liste d’indicateurs pour la position de fin (1=consonne, 0=voyelle, -1=aucune voyelle)
-      tablast : liste de [θ, ρ] de la dernière voyelle de chaque syllabe (ou [-1,-1])
+    Returns:
+      booldeb : list of indicators for the onset position (1=consonant, 0=vowel, -1=no vowel)
+      tabdeb  : list of θ of the first vowel of each syllable (or -1)
+      boolast : list of indicators for the coda position (1=consonant, 0=vowel, -1=no vowel)
+      tablast : list of [θ, ρ] of the last vowel of each syllable (or [-1,-1])
     """
     booldeb = []
     tabdeb  = []
@@ -2356,31 +2356,31 @@ def parse(C, tabvoy, tabcons, rho, theta):
         typ = list(R)
         L = len(R)
 
-        # repérage des consonnes
+        # locate the consonants
         for k, cons in enumerate(tabcons):
             for i, ch in enumerate(R):
                 if ch == cons:
-                    typ[i] = cons.upper()   # marque la consonne
-        # repérage des voyelles
+                    typ[i] = cons.upper()   # mark the consonant
+        # locate the vowels
         for k, voy in enumerate(tabvoy):
             for i, ch in enumerate(R):
                 if ch == voy:
-                    typ[i] = 'V'            # marque la voyelle
+                    typ[i] = 'V'            # mark the vowel
 
-        # positions des voyelles dans typ
+        # positions of the vowels in typ
         locvoy = [i for i, ch in enumerate(typ) if ch == 'V']
 
         if locvoy:
             first, last = locvoy[0], locvoy[-1]
-            # pour tabdeb et booldeb
+            # for tabdeb and booldeb
             tabdeb.append(theta[tabvoy.index(R[first])])
             booldeb.append(0 if typ[0] == 'V' else 1)
-            # pour tablast et boolast
+            # for tablast and boolast
             tablast.append([theta[tabvoy.index(R[last])],
                             rho[tabvoy.index(R[last])]])
             boolast.append(0 if typ[-1] == 'V' else 1)
         else:
-            # pas de voyelle trouvée
+            # no vowel found
             booldeb.append(-1)
             tabdeb.append(-1)
             boolast.append(-1)
@@ -2390,14 +2390,14 @@ def parse(C, tabvoy, tabcons, rho, theta):
 
 def main():
 
-    # Ajuster la taille de la console Windows
-    os.system('mode con: cols=60 lines=5')  # 120 colonnes, 30 lignes
+    # Adjust the size of the Windows console
+    os.system('mode con: cols=60 lines=5')  # 120 columns, 30 lines
 
-    # Récupérer le handle de la fenêtre de la console
+    # Get the console window handle
     hwnd = ctypes.windll.kernel32.GetConsoleWindow()
 
-    # Définir les coordonnées et la taille (x, y, largeur, hauteur)
-    ctypes.windll.user32.MoveWindow(hwnd, 0, 0, 800, 200, True)  # Positionner en haut de l'écran
+    # Set the coordinates and size (x, y, width, height)
+    ctypes.windll.user32.MoveWindow(hwnd, 0, 0, 800, 200, True)  # Position at the top of the screen
 
     
     plt.close('all')
@@ -2407,7 +2407,7 @@ def main():
     valrect = 0.75 # soft rectification
     Pexp = 2 # Tau model
 
-    # Paramètres du modèle
+    # Model parameters
     co = np.array([[-1.5, 0, np.pi],
                    [-2.5, 0, -np.pi/3],
                    [3, 0, np.pi/3],
@@ -2425,7 +2425,7 @@ def main():
     Kpause = 1000 # 30
     nu = -1 
 
-    # Position des voyelles
+    # Vowel positions
     theta = [np.pi/3, np.pi/2, 2*np.pi/3, np.pi, 4*np.pi/3, 3*np.pi/2, 5*np.pi/3, 5.5*np.pi/3, 5.5*np.pi/3]
     rho = [1, 0.8, 0.8, 0.8, 0.8, 0.8, 0.9, 0.7, 0.3] 
 
@@ -2468,10 +2468,10 @@ def main():
                 nbsyl = len(C)
 
                 booldeb, tabdeb, boolast, tablast = parse(C, tabvoy, tabcons, rho, theta)
-                # tabdeb et tablast non obtenus
+                # tabdeb and tablast not obtained
                 sylcheck = 1 if nbsyl > 1 else 0
                 
-                # ajout xV.Vx le 16/04/2026
+                # added xV.Vx on 16/04/2026
                 prev_typ = None
                 prev_last_pt = None
 
@@ -2480,16 +2480,16 @@ def main():
                     typ = list(R)
 
                     n1 = [-1] * len(typ)
-                    for k, conso in enumerate(tabcons):  # tabcons(k) devient cons
-                        loccons = [i for i in range(len(R)) if R[i] == conso]  # recherche des positions
+                    for k, conso in enumerate(tabcons):  # tabcons(k) becomes cons
+                        loccons = [i for i in range(len(R)) if R[i] == conso]  # search for positions
                         if loccons:
                             for loc in loccons:
-                                typ[loc] = conso.upper()  # conversion en majuscule
+                                typ[loc] = conso.upper()  # conversion to uppercase
                                 n1[loc] = k 
 
                     k1 = [-1] * len(typ)
-                    for k, voy in enumerate(tabvoy):  # tabcons(k) devient cons
-                        locvoy = [i for i in range(len(R)) if R[i] == voy]  # recherche des positions
+                    for k, voy in enumerate(tabvoy):  # tabcons(k) becomes cons
+                        locvoy = [i for i in range(len(R)) if R[i] == voy]  # search for positions
                         if locvoy:
                             for loc in locvoy:
                                 typ[loc] = 'V'
@@ -2497,7 +2497,7 @@ def main():
 
                     typ = ''.join(typ)
      
-                    # on considère « previous » pour la syllabe nsyl-1
+                    # use "previous" for syllable nsyl-1
                     if sylcheck and nsyl > 0:
                         prev_boolast = boolast[nsyl - 1]
                         curr_booldeb = booldeb[nsyl]
@@ -2648,21 +2648,21 @@ def main():
                             Tval = boucleplot(syl, nu, K, Kvoy, dur, Pexp)                            
                             if sylcheck:
                                 if nsyl == 0:
-                                    # Première syllabe
+                                    # First syllable
                                     word = ['O', syl['typ']]
                                     Pvalword = Pval
                                     syldeb = syl['pt'][0]
                                     sig1 = []
                                     fval1 = []
-                                    # Transition entre la syllabe précédente (prev_typ, prev_last_pt) et la syllabe courante
+                                    # Transition between the previous syllable (prev_typ, prev_last_pt) and the current syllable
                                 else: 
                                     if prev_typ is not None and prev_typ[-1] == 'V' and syl['typ'][0] == 'V':
-                                        # Cas V.V : arc de durée 2*dur
+                                        # V.V case: arc of duration 2*dur
                                         Pval_arc = np.array(arc(
                                             np.vstack([prev_last_pt, syl['pt'][0]]),
                                             co, np.arange(0, 7), 2*dur, [-np.pi, 0], 0, nu, Kvoy, Pexp))
                                         Pvalword = np.vstack([Pvalword, Pval_arc, Pval])
-                                        # Ajout des marqueurs dans word
+                                        # Adding the markers into word
                                         word.append('F')
                                         word.append('O')
                                         word.append(syl['typ'])
@@ -2684,16 +2684,16 @@ def main():
                                     Pvalpause = np.array(arc(np.vstack([sylend, syldeb]), co, np.arange(0, 7), dur, [-np.pi, 0], 0, nu, Kpause, Pexp))
                                     sylend = syl['pt'][-1]
                                     if Pv.size == 0:
-                                            Pv = np.vstack([Pvalpause, Pvalword])  # Initialisation si Pv est vide
+                                            Pv = np.vstack([Pvalpause, Pvalword])  # Initialize if Pv is empty
                                     else:
-                                            Pv = np.vstack([Pv, np.vstack([Pvalpause, Pvalword])])  # Empilement si Pv a déjà des données
+                                            Pv = np.vstack([Pv, np.vstack([Pvalpause, Pvalword])])  # Stack if Pv already has data
                                     sig = np.concatenate([sig, np.zeros(dur * 200), sig1])
                                     if fval.size == 0:
-                                            fval = np.hstack([synthpause(gui, Pvalpause, valrect).T, fval1])  # Initialisation si Pv est vide
+                                            fval = np.hstack([synthpause(gui, Pvalpause, valrect).T, fval1])  # Initialize if Pv is empty
                                     else:
-                                            fval = np.hstack([fval, np.hstack([synthpause(gui, Pvalpause, valrect).T, fval1])])  # Empilement si Pv a déjà des données                     
+                                            fval = np.hstack([fval, np.hstack([synthpause(gui, Pvalpause, valrect).T, fval1])])  # Stack if Pv already has data                     
 
-                                # Mise à jour des variables pour la prochaine itération
+                                # Update of the variables for the next iteration
                                 prev_typ = syl['typ']
                                 prev_last_pt = syl['pt'][-1]
 
@@ -2701,7 +2701,7 @@ def main():
                             Pval = boucle(syl, co, nu, K, Kvoy, dur, Pexp)
                             Tval = boucleplot(syl, nu, K, Kvoy, dur, Pexp)
                             fig = plt.figure(2)
-                            plt.clf()  # Efface les tracés précédents de la figure active
+                            plt.clf()  # Clear the previous plots of the active figure
                             fig.canvas.mpl_connect('key_press_event', close_on_enter)
                             plt.polar(np.angle(Tval), np.abs(Tval))
                             plt.polar(np.angle(Tval), np.abs(Tval),'.')
@@ -2712,13 +2712,13 @@ def main():
      
                             sig = np.concatenate([sig, np.zeros(dur * 200), sig1])
                             if fval.size == 0:
-                                fval = np.hstack([synthpause(gui, Pvalpause, valrect).T, fval1])  # Initialisation si fval est vide
+                                fval = np.hstack([synthpause(gui, Pvalpause, valrect).T, fval1])  # Initialize if fval is empty
                             else:
-                                fval = np.hstack([fval, np.hstack([synthpause(gui, Pvalpause, valrect).T, fval1])])  # Empilement si fval a déjà des données                     
+                                fval = np.hstack([fval, np.hstack([synthpause(gui, Pvalpause, valrect).T, fval1])])  # Stack if fval already has data                     
                             if Pv.size == 0:
-                                Pv = np.vstack([Pvalpause, Pval])  # Initialisation si Pv est vide
+                                Pv = np.vstack([Pvalpause, Pval])  # Initialize if Pv is empty
                             else:
-                                Pv = np.vstack([Pv, np.vstack([Pvalpause, Pval])])  # Empilement si Pv a déjà des données
+                                Pv = np.vstack([Pv, np.vstack([Pvalpause, Pval])])  # Stack if Pv already has data
 
 
             if boolvid:

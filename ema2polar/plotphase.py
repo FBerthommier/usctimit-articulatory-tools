@@ -10,10 +10,10 @@ import matplotlib.patches as patches
 
 
 # =================================================================
-# 1. CHARGEMENT ET PRÉTRAITEMENT DES DONNÉES 
+# 1. DATA LOADING AND PREPROCESSING 
 # =================================================================
 
-# --- Configuration (CLI / variables d'environnement ; voir common/usc.py) ---
+# --- Configuration (CLI / environment variables; see common/usc.py) ---
 import sys
 import argparse
 from pathlib import Path
@@ -21,10 +21,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common.usc import usc_dir
 
-_p = argparse.ArgumentParser(description="Phases polaires EMA : distributions et séparations i/a/u.")
+_p = argparse.ArgumentParser(description="EMA polar phases: i/a/u distributions and separation.")
 _p.add_argument("--usc-timit-root", default=None)
 _p.add_argument("--speaker", default="F1")
-_p.add_argument("--n-max", type=int, default=460, help="Dernière phrase traitée (par pas de 5)")
+_p.add_argument("--n-max", type=int, default=460, help="Last sentence processed (step of 5)")
 _a, _ = _p.parse_known_args()
 
 base_path = usc_dir("mat", speaker=_a.speaker, cli_root=_a.usc_timit_root).parent
@@ -39,7 +39,7 @@ voyelles_cibles = {
     'u': ['ow']
 }
 
-# Onremplace les voyelles par des consonnes
+# Replace the vowels with consonants
 # voyelles_cibles = {
     # 'i': ['f'],
     # 'a': ['s'],
@@ -59,7 +59,7 @@ for start in range(1, n_max, 5):
     trans_path = os.path.join(base_path, f"trans/{name}.trans")
 
     if not os.path.exists(mat_path) or not os.path.exists(trans_path):
-        print(f"❌ Fichier(s) manquant(s) pour {name}")
+        print(f"❌ Missing file(s) for {name}")
         continue
 
     try:
@@ -75,7 +75,7 @@ for start in range(1, n_max, 5):
                 signal = np.array(ema_struct[0, i]['SIGNAL'])
                 channel_dict[name_chan] = {'srate': srate, 'signal': signal}
 
-        # Vérification et traitement des NaN
+        # NaN check and processing
         has_nan = False
         articulators = ['TT', 'TB', 'TD', 'JAW', 'UL', 'LL']
         
@@ -83,26 +83,26 @@ for start in range(1, n_max, 5):
             if art in channel_dict:
                 signal = channel_dict[art]['signal']
                 if signal.size > 0:
-                    # Vérifier les NaN uniquement sur les 2 premières colonnes (x,y)
+                    # Check NaNs only on the first 2 columns (x,y)
                     if np.isnan(signal[:, :2]).any():
                         has_nan = True
-                        print(f"⚠️ NaNs détectés dans {name} pour {art} - remplacement par la moyenne")
+                        print(f"⚠️ NaNs detected in {name} for {art} - replaced with the mean")
                         
-                        # Calculer la moyenne des valeurs non-NaN
+                        # Compute the mean of the non-NaN values
                         mean_x = np.nanmean(signal[:, 0])
                         mean_y = np.nanmean(signal[:, 1])
                         
-                        # Remplacer les NaN
+                        # Replace the NaNs
                         nan_mask_x = np.isnan(signal[:, 0])
                         nan_mask_y = np.isnan(signal[:, 1])
                         
                         signal[nan_mask_x, 0] = mean_x
                         signal[nan_mask_y, 1] = mean_y
                         
-                        # Mettre à jour dans le dictionnaire
+                        # Update in the dictionary
                         channel_dict[art]['signal'] = signal
         
-        # Extraire les signaux après traitement des NaN
+        # Extract the signals after NaN processing
         TT = channel_dict['TT']['signal'][:, :2]
         TB = channel_dict['TB']['signal'][:, :2]
         TD = channel_dict['TD']['signal'][:, :2]
@@ -131,7 +131,7 @@ for start in range(1, n_max, 5):
                 start_t, end_t, phn = float(row[0]), float(row[1]), row[2].strip().lower()
                 mid_idx = int(((start_t + end_t) / 2) * srate)
                 if mid_idx >= n_frames:
-                    print(f"⚠️ Trame hors limite {mid_idx} dans {name}")
+                    print(f"⚠️ Frame out of bounds {mid_idx} in {name}")
                     continue
 
                 if phn in voyelles_cibles['i']:
@@ -152,10 +152,10 @@ for start in range(1, n_max, 5):
         mask_u_all.append(mask_u)
 
     except KeyError as e:
-        print(f"⚠️ Canaux manquants dans {name}: {e}")
+        print(f"⚠️ Missing channels in {name}: {e}")
         continue
     except Exception as e:
-        print(f"🚨 Erreur critique dans {name}: {e}")
+        print(f"🚨 Critical error in {name}: {e}")
         continue
 
 # for start in range(1, n_max, 5):
@@ -165,7 +165,7 @@ for start in range(1, n_max, 5):
     # trans_path = os.path.join(base_path, f"trans/{name}.trans")
 
     # if not os.path.exists(mat_path) or not os.path.exists(trans_path):
-        # print(f"❌ Fichier(s) manquant(s) pour {name}")
+        # print(f"❌ Missing file(s) for {name}")
         # continue
 
     # mat = scipy.io.loadmat(mat_path)
@@ -189,7 +189,7 @@ for start in range(1, n_max, 5):
         # LL = channel_dict['LL']['signal'][:, :2]
 
         # if np.isnan(TT).any() or np.isnan(TB).any() or np.isnan(TD).any() or np.isnan(JAW).any or np.isnan(UL).any or np.isnan(LL).any():
-            # print(f"⚠️ NaNs détectés dans {name} – ignoré")
+            # print(f"⚠️ NaNs detected in {name} – skipped")
             # continue
 
         # n_frames = TT.shape[0]
@@ -207,7 +207,7 @@ for start in range(1, n_max, 5):
                 # start_t, end_t, phn = float(row[0]), float(row[1]), row[2].strip().lower()
                 # mid_idx = int(((start_t + end_t) / 2) * srate)
                 # if mid_idx >= n_frames:
-                    # print(f"⚠️ Trame hors limite {mid_idx} dans {name}")
+                    # print(f"⚠️ Frame out of bounds {mid_idx} in {name}")
                     # continue
 
                 # if phn in voyelles_cibles['i']:
@@ -228,10 +228,10 @@ for start in range(1, n_max, 5):
         # mask_u_all.append(mask_u)
 
     # except KeyError as e:
-        # print(f"⚠️ Canaux manquants dans {name}: {e}")
+        # print(f"⚠️ Missing channels in {name}: {e}")
         # continue
 
-# Concaténation finale
+# Final concatenation
 TT = np.concatenate(TT_all)
 TB = np.concatenate(TB_all)
 TD = np.concatenate(TD_all)
@@ -240,10 +240,10 @@ LIP = np.concatenate(LIP_all)
 TNG = np.concatenate(TNG_all)
 
 # =================================================================
-# 2. CRÉATION DES STRUCTURES DE DONNÉES
+# 2. DATA STRUCTURE CREATION
 # =================================================================
 
-# Structure complète avec toutes les données
+# Complete structure with all the data
 all_data_dict = {
     'TT': TT,
     'TD': TD,
@@ -257,7 +257,7 @@ mask_i = np.concatenate(mask_i_all)
 mask_a = np.concatenate(mask_a_all)
 mask_u = np.concatenate(mask_u_all)
 
-# Structure filtrée pour les voyelles
+# Filtered structure for the vowels
 channel_dict_voyelles = {
     'i': {
         'TT': TT[mask_i],
@@ -285,26 +285,26 @@ channel_dict_voyelles = {
     }
 }
 
-print("Concaténation terminée")
-# Maintenant global_data contient tous les signaux concaténés
-# global_labels contient tous les indices globaux correspondants aux voyelles
+print("Concatenation done")
+# Now global_data contains all the concatenated signals
+# global_labels contains all the global indices corresponding to the vowels
 # print(np.size(mask_u))
 
-# --- Version corrigée de build_transform_pca ---
+# --- Corrected version of build_transform_pca ---
 def build_pca_object(data):
     """
-    Calcule et retourne un objet PCA complet avec fonction de transformation intégrée
+    Compute and return a complete PCA object with an integrated transformation function
     
     Args:
-        data: ndarray (N, 2) - données articulatoires
+        data: ndarray (N, 2) - articulatory data
         
     Returns:
-        pca_obj: objet avec attributs PCA + méthode transform_point
+        pca_obj: object with PCA attributes + transform_point method
     """
     pca = PCA(n_components=2)
     pca.fit(data)
     
-    # Ajouter la fonction de transformation à l'objet PCA
+    # Add the transformation function to the PCA object
     def transform_point(x, y):
         point = np.array([x, y])
         centered = point - pca.mean_
@@ -316,12 +316,12 @@ def build_pca_object(data):
     return pca
 
 
-# Pour afficher aussi les non-voyelles en gris
+# To also display the non-vowels in gray
 def afficher_toutes_donnees_avec_ellipses(all_data_dict, channel_dict_voyelles, 
                                          clicked_triplets=None, pca_objects=None, 
                                          couleurs={'i': 'blue', 'a': 'green', 'u': 'orange'},
-                                         title="Données articulatoires avec ellipses de référence"):
-    """Version étendue montrant toutes les données en fond gris"""
+                                         title="Articulatory data with reference ellipses"):
+    """Extended version showing all the data in a gray background"""
     noms = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     voyelles = list(channel_dict_voyelles.keys())
     
@@ -335,36 +335,36 @@ def afficher_toutes_donnees_avec_ellipses(all_data_dict, channel_dict_voyelles,
         'TNG': axs[1, 2]
     }
     
-    # Configuration des ellipses
+    # Ellipse configuration
     ellipse_styles = {
         '3points': {'edgecolor': 'red', 'linestyle': '--', 'fill': False, 'label': 'Ellipse 3 points'},
         'pca': {'edgecolor': 'purple', 'linestyle': '-', 'fill': False, 'label': 'Ellipse PCA'}
     }
     
-    # Parcours de tous les articulateurs
+    # Loop over all the articulators
     for param in noms:
         ax = axes_dict[param]
         
-        # 1. Tracer TOUTES les données en fond gris
+        # 1. Plot ALL the data in a gray background
         all_data = all_data_dict[param]
         ax.plot(all_data[:, 0], all_data[:, 1], '.', 
-                markersize=1, color='lightgray', alpha=0.3, label='Toutes données')
+                markersize=1, color='lightgray', alpha=0.3, label='All data')
         
-        # 2. Tracer les voyelles par-dessus
+        # 2. Plot the vowels on top
         for voy in voyelles:
             data = channel_dict_voyelles[voy][param]
             ax.plot(data[:, 0], data[:, 1], 'o', markersize=3, 
                     label=f'/{voy}/', color=couleurs[voy])
         
-        # 3. Tracer l'ellipse 3 points si disponible
+        # 3. Draw the 3-point ellipse if available
         if clicked_triplets and param in clicked_triplets:
             p1, p2, p3 = clicked_triplets[param]
             
-            # Tracer les points de référence
+            # Plot the reference points
             ax.plot([p1[0], p2[0], p3[0]], [p1[1], p2[1], p3[1]], 
-                    'rs', markersize=8, label='Points de référence')
+                    'rs', markersize=8, label='Reference points')
             
-            # Tracer l'ellipse
+            # Draw the ellipse
             theta = np.linspace(0, 2*np.pi, 100)
             ellipse_points = draw_ellipse_from_three_points_direct(p1, p2, p3, theta)
             ax.plot(ellipse_points[:, 0], ellipse_points[:, 1], 
@@ -372,13 +372,13 @@ def afficher_toutes_donnees_avec_ellipses(all_data_dict, channel_dict_voyelles,
                     linestyle=ellipse_styles['3points']['linestyle'],
                     label=ellipse_styles['3points']['label'])
         
-        # 4. Tracer l'ellipse PCA si disponible
+        # 4. Draw the PCA ellipse if available
         if pca_objects and param in pca_objects:
             pca = pca_objects[param]
             
-            # Créer une ellipse à 2 écarts-types (95% de confiance)
+            # Create a 2-standard-deviation ellipse (95% confidence)
             angle = np.arctan2(pca.components_[0, 1], pca.components_[0, 0])
-            angle = 180 * angle / np.pi  # Conversion en degrés
+            angle = 180 * angle / np.pi  # Conversion to degrees
             width = 4 * np.sqrt(pca.explained_variance_[0])
             height = 4 * np.sqrt(pca.explained_variance_[1])
             
@@ -388,23 +388,23 @@ def afficher_toutes_donnees_avec_ellipses(all_data_dict, channel_dict_voyelles,
             )
             ax.add_patch(ellipse)
             
-            # Tracer les axes principaux
+            # Plot the principal axes
             for length, vector in zip(pca.explained_variance_, pca.components_):
                 v = vector * 3 * np.sqrt(length)
                 ax.arrow(pca.mean_[0], pca.mean_[1], v[0], v[1], 
                          head_width=0.5, head_length=0.5, fc='purple', ec='purple')
         
-        # Configuration du graphique
+        # Plot configuration
         ax.set_title(param)
         ax.axis('equal')
         ax.set_xlabel("X (mm)")
         ax.set_ylabel("Y (mm)")
         ax.grid(True, alpha=0.3)
         
-        # Ajouter la légende seulement pour le premier graphique
+        # Add the legend only for the first plot
         if param == 'TT':
             handles, labels = ax.get_legend_handles_labels()
-            # Filtrer les doublons de légende
+            # Filter out duplicate legend entries
             unique_labels = []
             unique_handles = []
             for handle, label in zip(handles, labels):
@@ -418,20 +418,20 @@ def afficher_toutes_donnees_avec_ellipses(all_data_dict, channel_dict_voyelles,
     plt.show()
     return fig, axes_dict
 
-# --- Version corrigée de afficher_voyelles_avec_ellipses ---
+# --- Corrected version of afficher_voyelles_avec_ellipses ---
 def afficher_voyelles_avec_ellipses(channel_dict_voyelles, clicked_triplets=None, pca_objects=None, 
                                    couleurs={'i': 'blue', 'a': 'green', 'u': 'orange'}, 
-                                   title="Données articulatoires avec ellipses de référence"):
+                                   title="Articulatory data with reference ellipses"):
     """
-    Affiche les six paramètres articulatoires avec les points colorés des voyelles
-    et les ellipses de référence (3 points ou PCA)
+    Display the six articulatory parameters with the colored vowel points
+    and the reference ellipses (3 points or PCA)
     
     Args:
-        channel_dict_voyelles: dict des données par voyelle {'i': {'TT': data, ...}, ...}
-        clicked_triplets: dict des triplets de points pour la méthode 3 points
-        pca_objects: dict des objets PCA par articulateur
-        couleurs: dict des couleurs pour chaque voyelle
-        title: titre global de la figure
+        channel_dict_voyelles: dict of data per vowel {'i': {'TT': data, ...}, ...}
+        clicked_triplets: dict of point triplets for the 3-point method
+        pca_objects: dict of PCA objects per articulator
+        couleurs: dict of colors for each vowel
+        title: global title of the figure
     """
     noms = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     voyelles = list(channel_dict_voyelles.keys())
@@ -446,37 +446,37 @@ def afficher_voyelles_avec_ellipses(channel_dict_voyelles, clicked_triplets=None
         'TNG': axs[1, 2]
     }
     
-    # Configuration des ellipses
+    # Ellipse configuration
     ellipse_styles = {
         '3points': {'edgecolor': 'red', 'linestyle': '--', 'fill': False, 'label': 'Ellipse 3 points'},
         'pca': {'edgecolor': 'purple', 'linestyle': '-', 'fill': False, 'label': 'Ellipse PCA'}
     }
     
-    # Parcours de tous les articulateurs
+    # Loop over all the articulators
     for param in noms:
         ax = axes_dict[param]
         
-        # 1. Tracer toutes les données pour cet articulateur
+        # 1. Plot all the data for this articulator
         all_points = []
         for voy in voyelles:
             data = channel_dict_voyelles[voy][param]
-            # Tracer les points pour cette voyelle
+            # Plot the points for this vowel
             ax.plot(data[:, 0], data[:, 1], 'o', markersize=3, 
                     label=f'/{voy}/', color=couleurs[voy])
             all_points.append(data)
         
-        # Concaténer tous les points pour les calculs globaux
+        # Concatenate all the points for the global computations
         all_points = np.vstack(all_points)
         
-        # 2. Tracer l'ellipse 3 points si disponible
+        # 2. Draw the 3-point ellipse if available
         if clicked_triplets and param in clicked_triplets:
             p1, p2, p3 = clicked_triplets[param]
             
-            # Tracer les points de référence
+            # Plot the reference points
             ax.plot([p1[0], p2[0], p3[0]], [p1[1], p2[1], p3[1]], 
-                    'rs', markersize=8, label='Points de référence')
+                    'rs', markersize=8, label='Reference points')
             
-            # Tracer l'ellipse
+            # Draw the ellipse
             theta = np.linspace(0, 2*np.pi, 100)
             ellipse_points = draw_ellipse_from_three_points_direct(p1, p2, p3, theta)
             ax.plot(ellipse_points[:, 0], ellipse_points[:, 1], 
@@ -484,13 +484,13 @@ def afficher_voyelles_avec_ellipses(channel_dict_voyelles, clicked_triplets=None
                     linestyle=ellipse_styles['3points']['linestyle'],
                     label=ellipse_styles['3points']['label'])
         
-        # 3. Tracer l'ellipse PCA si disponible
+        # 3. Draw the PCA ellipse if available
         if pca_objects and param in pca_objects:
             pca = pca_objects[param]
             
-            # Créer une ellipse à 2 écarts-types (95% de confiance)
+            # Create a 2-standard-deviation ellipse (95% confidence)
             angle = np.arctan2(pca.components_[0, 1], pca.components_[0, 0])
-            angle = 180 * angle / np.pi  # Conversion en degrés
+            angle = 180 * angle / np.pi  # Conversion to degrees
             width = 4 * np.sqrt(pca.explained_variance_[0])
             height = 4 * np.sqrt(pca.explained_variance_[1])
             
@@ -500,23 +500,23 @@ def afficher_voyelles_avec_ellipses(channel_dict_voyelles, clicked_triplets=None
             )
             ax.add_patch(ellipse)
             
-            # Tracer les axes principaux
+            # Plot the principal axes
             for length, vector in zip(pca.explained_variance_, pca.components_):
                 v = vector * 3 * np.sqrt(length)
                 ax.arrow(pca.mean_[0], pca.mean_[1], v[0], v[1], 
                          head_width=0.5, head_length=0.5, fc='purple', ec='purple')
         
-        # Configuration du graphique
+        # Plot configuration
         ax.set_title(param)
         ax.axis('equal')
         ax.set_xlabel("X (mm)")
         ax.set_ylabel("Y (mm)")
         ax.grid(True, alpha=0.3)
         
-        # Ajouter la légende seulement pour le premier graphique
+        # Add the legend only for the first plot
         if param == 'TT':
             handles, labels = ax.get_legend_handles_labels()
-            # Filtrer les doublons de légende
+            # Filter out duplicate legend entries
             unique_labels = []
             unique_handles = []
             for handle, label in zip(handles, labels):
@@ -530,35 +530,35 @@ def afficher_voyelles_avec_ellipses(channel_dict_voyelles, clicked_triplets=None
     plt.show()
     return fig, axes_dict
 
-# --- Fonction pour créer les objets PCA ---
-# --- Fonction pour créer les objets PCA avec toutes les données ---
+# --- Function to create the PCA objects ---
+# --- Function to create the PCA objects with all the data ---
 # def create_pca_objects_full(all_data_dict):
-    # """Crée les objets PCA pour tous les articulateurs en utilisant TOUTES les données"""
+    # """Create the PCA objects for all the articulators using ALL the data"""
     # pca_objects = {}
     # for param in ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']:
-        # # Prendre toutes les données pour ce paramètre
+        # # Take all the data for this parameter
         # data = all_data_dict[param]
         
-        # # Vérifier la forme des données
+        # # Check the shape of the data
         # if len(data.shape) == 1 or data.shape[1] != 2:
-            # print(f"⚠️ Format inattendu pour {param}: {data.shape} - conversion en (N,2)")
+            # print(f"⚠️ Unexpected format for {param}: {data.shape} - converting to (N,2)")
             # data = data.reshape(-1, 2)
         
         # pca_objects[param] = build_pca_object(data)
     # return pca_objects
 
 def create_pca_objects_full(all_data_dict):
-    """Crée les objets PCA pour tous les articulateurs avec vérification NaN"""
+    """Create the PCA objects for all the articulators with NaN checking"""
     pca_objects = {}
     for param in ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']:
         data = all_data_dict[param]
         
-        # Vérification finale des NaN
+        # Final NaN check
         if np.isnan(data).any():
-            print(f"⚠️ ATTENTION: NaNs résiduels détectés dans {param} avant PCA")
-            print(f"    {np.isnan(data).sum()} NaN trouvés - remplacement par moyenne globale")
+            print(f"⚠️ WARNING: residual NaNs detected in {param} before PCA")
+            print(f"    {np.isnan(data).sum()} NaNs found - replacing with the global mean")
             
-            # Remplacer les NaN par la moyenne globale
+            # Replace the NaNs with the global mean
             mean_x = np.nanmean(data[:, 0])
             mean_y = np.nanmean(data[:, 1])
             
@@ -568,17 +568,17 @@ def create_pca_objects_full(all_data_dict):
             data[nan_mask_x, 0] = mean_x
             data[nan_mask_y, 1] = mean_y
             
-            # Mettre à jour dans le dictionnaire
+            # Update in the dictionary
             all_data_dict[param] = data
         
         pca_objects[param] = build_pca_object(data)
     return pca_objects
 
 def create_pca_objects(channel_dict_voyelles):
-    """Crée les objets PCA pour tous les articulateurs"""
+    """Create the PCA objects for all the articulators"""
     pca_objects = {}
     for param in ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']:
-        # Concaténer les données de toutes les voyelles
+        # Concatenate the data of all the vowels
         all_data = []
         for v in ['i', 'a', 'u']:
             all_data.append(channel_dict_voyelles[v][param])
@@ -587,7 +587,7 @@ def create_pca_objects(channel_dict_voyelles):
         pca_objects[param] = build_pca_object(data)
     return pca_objects
 
-# Fonction utilitaire pour l'ellipse 3 points (déjà existante dans votre code)
+# Utility function for the 3-point ellipse (already existing in your code)
 def draw_ellipse_from_three_points_direct(p1, p2, p3, theta):
     cx1 = np.array([p1, p2, p3]).T
     dc1 = ((cx1[0, 0] + cx1[0, 2]) - 2 * cx1[0, 1]) / 3
@@ -601,7 +601,7 @@ def draw_ellipse_from_three_points_direct(p1, p2, p3, theta):
         SD4[k1, :] = [d1, d2]
     return SD4
 
-# --- 📊 CALCUL DES PHASES ---
+# --- 📊 PHASE COMPUTATION ---
 def triangle_orientation(p1, p2, p3):
     mat = np.array([[p1[0], p1[1], 1],
                     [p2[0], p2[1], 1],
@@ -613,17 +613,17 @@ def build_transform_trunc(p1, p2, p3):
     x2, y2 = p2
     x3, y3 = p1
 
-    # Barycentre
+    # Barycenter
     h = (x1 + x2 + x3) / 3
     k = (y1 + y2 + y3) / 3
 
-    # Centrage
+    # Centering
     cx1r = np.zeros((2, 3))
     cx1r[:, 0] = x1 - h, y1 - k
     cx1r[:, 1] = x2 - h, y2 - k
     cx1r[:, 2] = x3 - h, y3 - k
 
-    # Orientation cohérente
+    # Consistent orientation
     if triangle_orientation(cx1r[:, 0], cx1r[:, 1], cx1r[:, 2]) < 0:
         cx1r = cx1r[:, [0, 2, 1]]
 
@@ -633,31 +633,31 @@ def build_transform_trunc(p1, p2, p3):
     iM = pinv(np.diag(S)) @ Ur.T
     icx1r = iM @ cx1r
 
-    # Rotation pour aligner sur l’axe canonique
+    # Rotation to align with the canonical axis
     phi1 = np.angle(icx1r[0, 0] + 1j * icx1r[1, 0])
     arot = (np.pi / 3) - phi1
     R = np.array([[np.cos(arot), -np.sin(arot)],
                   [np.sin(arot),  np.cos(arot)]])
-    T = R @ iM  # Transformation complète vers ℂ
+    T = R @ iM  # Complete transformation to ℂ
 
     def transform_trunc(x, y):
         X = x - h
         Y = y - k
-        z = T @ np.array([X, Y])  # Complexe (real, imag)
+        z = T @ np.array([X, Y])  # Complex (real, imag)
         phase = np.arctan2(z[1], z[0])
         phase_wrapped = phase % (2 * np.pi)
         return phase_wrapped
 
     return transform_trunc
 
-# === NOUVELLE VERSION COMPATIBLE PCA ===
+# === NEW PCA-COMPATIBLE VERSION ===
 def make_transformed_signals(channel_dict, transform_dict, method='pca'):
     """
-    Transforme les signaux en phases selon la méthode spécifiée
+    Transform the signals into phases according to the specified method
     
     Args:
-        channel_dict: dict des données articulatoires
-        transform_dict: dict des transformations pré-calculées
+        channel_dict: dict of articulatory data
+        transform_dict: dict of precomputed transformations
         method: 'pca' ou '3points'
     """
     noms_in = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
@@ -675,12 +675,12 @@ def make_transformed_signals(channel_dict, transform_dict, method='pca'):
         data = datas_dict[label]
         
         if method == 'pca':
-            # Méthode PCA: transform_dict contient directement les fonctions
+            # PCA method: transform_dict directly contains the functions
             transform = transform_dict[label]
             pt_ellipse = np.array([transform(x, y) for x, y in data])
             
         elif method == '3points':
-            # Méthode 3 points: transform_dict contient les triplets
+            # 3-point method: transform_dict contains the triplets
             p1, p2, p3 = transform_dict[label]
             transform = build_transform_trunc(p1, p2, p3)
             pt_ellipse = np.array([transform(x, y) for x, y in data])
@@ -690,31 +690,31 @@ def make_transformed_signals(channel_dict, transform_dict, method='pca'):
     return np.array(signals)
 
 # =================================================================
-# APPLICATION POUR LES DEUX MÉTHODES
+# APPLICATION FOR BOTH METHODS
 # =================================================================
 
 if 0:
-    # # --- 📁 CHARGEMENT DES CLICS ---
+    # # --- 📁 LOADING THE CLICKS ---
     with open("ellipse_clicks.json", "r") as f:
         raw = json.load(f)
     clicked_triplets = {k.upper(): [np.array(p) for p in v] for k, v in raw.items()}
-    print("✅ Clics chargés pour :", list(clicked_triplets.keys()))
+    print("✅ Clicks loaded for:", list(clicked_triplets.keys()))
 
-    # --- Méthode des 3 points ---
+    # --- 3-point method ---
     results_3p = {}
     for voyelle in ['i', 'a', 'u']:
         phase = make_transformed_signals(
             channel_dict_voyelles[voyelle], 
-            clicked_triplets,  # Contient les triplets (p1,p2,p3)
+            clicked_triplets,  # Contains the triplets (p1,p2,p3)
             method='3points'
         )
         results_3p[voyelle] = phase
 
 if 0:
-    # --- Méthode PCA ---
-    # 1. Définir la transformation PCA
+    # --- PCA method ---
+    # 1. Define the PCA transformation
     def build_transform_pca(data):
-        """Calcule la transformation PCA pour un articulateur"""
+        """Compute the PCA transformation for an articulator"""
         pca = PCA(n_components=2)
         pca.fit(data)
         mean = pca.mean_
@@ -729,10 +729,10 @@ if 0:
         
         return transform_pca
 
-    # 2. Pré-calculer les transformations PCA
+    # 2. Precompute the PCA transformations
     pca_transforms = {}
     for param in ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']:
-        # Concaténer les données de toutes les voyelles
+        # Concatenate the data of all the vowels
         all_data = []
         for v in ['i', 'a', 'u']:
             all_data.append(channel_dict_voyelles[v][param])
@@ -740,68 +740,68 @@ if 0:
         
         pca_transforms[param] = build_transform_pca(data)
 
-    # 3. Appliquer aux données
+    # 3. Apply to the data
     results_pca = {}
     for voyelle in ['i', 'a', 'u']:
         phase = make_transformed_signals(
             channel_dict_voyelles[voyelle], 
-            pca_transforms,  # Contient les fonctions de transformation
+            pca_transforms,  # Contains the transformation functions
             method='pca'
         )
         results_pca[voyelle] = phase
 
 
 # =================================================================
-# 3. CRÉATION DES OBJETS PCA (avec toutes les données)
+# 3. PCA OBJECT CREATION (with all the data)
 # =================================================================
 
 pca_objects_full = create_pca_objects_full(all_data_dict)
 
-# 1. Fonction de transformation utilisant un objet PCA existant
+# 1. Transformation function using an existing PCA object
 def transform_with_pca(pca_obj, point):
     """
-    Transforme un point (x,y) en phase angulaire à l'aide d'un objet PCA pré-entraîné
+    Transform a point (x,y) into an angular phase using a pre-trained PCA object
     
     Args:
-        pca_obj: objet PCA sklearn avec mean_, components_
-        point: tuple (x, y) ou array [x, y]
+        pca_obj: sklearn PCA object with mean_, components_
+        point: tuple (x, y) or array [x, y]
     
     Returns:
-        phase: angle en radians [0, 2π]
+        phase: angle in radians [0, 2π]
     """
-    # Convertir en array numpy
+    # Convert to a numpy array
     point = np.asarray(point)
     
-    # Centrer le point
+    # Center the point
     centered = point - pca_obj.mean_
     
-    # Projection sur les composantes principales
+    # Projection onto the principal components
     proj = pca_obj.components_ @ centered
     
-    # Calcul de la phase
+    # Phase computation
     phase = np.arctan2(proj[1], proj[0])
     
     # Normalisation [0, 2π]
     return phase % (2 * np.pi)
 
-# Nouveau calcul global       
+# New global computation
 results_pca_global = {}
 for voyelle in ['i', 'a', 'u']:
     noms_in = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     signals = []
     
     for param in noms_in:
-        # Récupérer les données pour cette voyelle et ce paramètre
+        # Get the data for this vowel and this parameter
         data = channel_dict_voyelles[voyelle][param]
         
-        # Vérifier la forme des données
+        # Check the shape of the data
         if len(data.shape) == 1:
             data = data.reshape(-1, 2)
         
-        # Appliquer la transformation PCA globale
+        # Apply the global PCA transformation
         phase_points = []
         for point in data:
-            # Gérer les NaN
+            # Handle the NaNs
             if np.isnan(point).any():
                 phase_points.append(np.nan)
             else:
@@ -813,78 +813,78 @@ for voyelle in ['i', 'a', 'u']:
 
 
 # =================================================================
-# VISUALISATION UNIFIÉE
+# UNIFIED VISUALIZATION
 # =================================================================
 
 def plot_phase_histograms(results_dict, method_name, normalize=True):
-    """Trace les histogrammes de phase pour une méthode donnée"""
+    """Plot the phase histograms for a given method"""
     # Configuration
     param_names = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     voyelles = ['i', 'a', 'u']
     colors = {'i': 'tab:blue', 'a': 'tab:orange', 'u': 'tab:green'}
     n_bins = 36
     
-    # Calcul des totaux d'échantillons
+    # Compute the sample totals
     sample_counts = {}
     for v in voyelles:
         # results_dict[v] shape: (6, N_samples)
         sample_counts[v] = results_dict[v].shape[1]
     total_samples = sum(sample_counts.values())
     
-    # Création de la figure
+    # Create the figure
     fig, axs = plt.subplots(2, 3, figsize=(12, 8), 
                             subplot_kw={'projection': 'polar'})
     axs = axs.flatten()
     
-    # Tracé par paramètre
+    # Plot per parameter
     for param_idx, param in enumerate(param_names):
         ax = axs[param_idx]
         
         for voy in voyelles:
             phases = results_dict[voy][param_idx]
             
-            # Histogramme
+            # Histogram
             hist, bin_edges = np.histogram(phases, bins=n_bins, range=(0, 2*np.pi))
             bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
             
-            # Renormalisation
+            # Renormalization
             if normalize:
                 weight = (total_samples / len(voyelles)) / sample_counts[voy]
                 hist = hist * weight
                 
-            # Tracé
+            # Plot
             ax.bar(bin_centers, hist, width=2*np.pi/n_bins, 
                    alpha=0.6, label=f'/{voy}/', color=colors[voy])
         
-        # Configuration polaire
+        # Polar configuration
         ax.set_title(param, fontsize=12)
         ax.set_theta_direction(-1)
         ax.set_theta_zero_location("N")
         ax.grid(True, alpha=0.3)
         ax.legend(loc='upper right', fontsize=8)
     
-    plt.suptitle(f"Histogrammes de Phase - {method_name}\n"
-                 f"(Normalisation: {'activée' if normalize else 'désactivée'})", 
+    plt.suptitle(f"Phase Histograms - {method_name}\n"
+                 f"(Normalisation: {'enabled' if normalize else 'disabled'})", 
                  fontsize=16)
     plt.tight_layout(rect=[0, 0, 1, 0.96])
     plt.show()
 
-# 3. Fonction pour tracer les histogrammes
+# 3. Function to plot the histograms
 def plot_phase_histograms_pca_global(results_dict, pca_objects, normalize=True):
-    """Trace les histogrammes de phase utilisant la PCA globale"""
+    """Plot the phase histograms using the global PCA"""
     param_names = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     voyelles = list(results_dict.keys())
     colors = {'i': 'tab:blue', 'a': 'tab:orange', 'u': 'tab:green'}
     n_bins = 36
     
-    # Créer la figure
+    # Create the figure
     fig, axs = plt.subplots(2, 3, figsize=(12, 8), subplot_kw={'projection': 'polar'})
     axs = axs.flatten()
     
-    # Calcul des totaux d'échantillons
+    # Compute the sample totals
     sample_counts = {}
     for voy in voyelles:
-        # Compter les points valides (non-NaN)
+        # Count the valid (non-NaN) points
         count = 0
         for param in param_names:
             phases = results_dict[voy][param_names.index(param)]
@@ -893,107 +893,107 @@ def plot_phase_histograms_pca_global(results_dict, pca_objects, normalize=True):
     
     total_samples = sum(sample_counts.values())
     
-    # Tracé par paramètre
+    # Plot per parameter
     for param_idx, param in enumerate(param_names):
         ax = axs[param_idx]
         
-        # Titre avec variance expliquée
+        # Title with explained variance
         var_exp = pca_objects[param].explained_variance_ratio_.sum() * 100
         ax.set_title(f"{param} ({var_exp:.1f}% var.)")
         
         for voy in voyelles:
             phases = results_dict[voy][param_idx]
             
-            # Filtrer les NaN
+            # Filter the NaNs
             valid_phases = phases[~np.isnan(phases)]
             
-            # Vérifier qu'il reste des points
+            # Check that points remain
             if len(valid_phases) == 0:
                 continue
                 
-            # Histogramme
+            # Histogram
             hist, bin_edges = np.histogram(valid_phases, bins=n_bins, range=(0, 2*np.pi))
             bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
             
-            # Renormalisation
+            # Renormalization
             if normalize:
                 weight = (total_samples / len(voyelles)) / sample_counts[voy]
                 hist = hist * weight
                 
-            # Tracé
+            # Plot
             ax.bar(bin_centers, hist, width=2*np.pi/n_bins, 
                    alpha=0.6, label=f'/{voy}/', color=colors[voy])
         
-        # Configuration polaire
+        # Polar configuration
         ax.set_theta_direction(-1)
         ax.set_theta_zero_location("N")
         ax.grid(True, alpha=0.3)
         ax.legend(loc='upper right', fontsize=8)
     
-    plt.suptitle("Histogrammes de phase - PCA Globale", fontsize=16)
+    plt.suptitle("Phase histograms - Global PCA", fontsize=16)
     plt.tight_layout(rect=[0, 0, 1, 0.95])
     plt.show()
 
-# Visualiser les deux méthodes
-# plot_phase_histograms(results_3p, "Méthode des 3 Points", normalize=True)
-# Perte de la méthode globale
-# plot_phase_histograms(results_pca, "Méthode PCA", normalize=True)
+# Visualize both methods
+# plot_phase_histograms(results_3p, "3-Point Method", normalize=True)
+# Loss of the global method
+# plot_phase_histograms(results_pca, "PCA Method", normalize=True)
 plot_phase_histograms_pca_global(results_pca_global, pca_objects_full, normalize=True)
 
-if 0: # prise en compte des données filtrées pour la PCA
-    # 1. Créer les objets PCA
+if 0: # taking the filtered data into account for the PCA
+    # 1. Create the PCA objects
     pca_objects = create_pca_objects(channel_dict_voyelles)
 
-    # 3. Pour la méthode PCA
+    # 3. For the PCA method
     fig_pca, axes_pca = afficher_voyelles_avec_ellipses(
         channel_dict_voyelles,
         pca_objects=pca_objects,
-        title="Méthode PCA"
+        title="PCA Method"
     )
 
-    # 4. Pour comparer les deux méthodes
+    # 4. To compare both methods
     fig_combo, axes_combo = afficher_voyelles_avec_ellipses(
         channel_dict_voyelles,
         clicked_triplets=clicked_triplets,
         pca_objects=pca_objects,
-        title="Comparaison des méthodes 3 points et PCA"
+        title="Comparison of the 3-point and PCA methods"
     )
 
 # =================================================================
-# 4. VISUALISATION AVEC LES 2 FONCTIONS
+# 4. VISUALIZATION WITH THE 2 FUNCTIONS
 # =================================================================
 
-# 2. Pour la méthode des 3 points
+# 2. For the 3-point method
 if 0:
     fig_3p, axes_3p = afficher_voyelles_avec_ellipses(
         channel_dict_voyelles,
         clicked_triplets=clicked_triplets,
-        title="Méthode des 3 points"
+        title="3-point method"
     )
-    # Affichage conjoint des 2 systèmes
-    # Afficher les voyelles avec les ellipses PCA calculées sur toutes les données
+    # Joint display of both systems
+    # Display the vowels with the PCA ellipses computed on all the data
     fig_combo, axes_combo = afficher_voyelles_avec_ellipses(
         channel_dict_voyelles,
         clicked_triplets=clicked_triplets,
         pca_objects=pca_objects_full,
-        title="Données voyelles avec ellipses PCA (toutes données)"
+        title="Vowel data with PCA ellipses (all data)"
     )
 
-    # Affichage de toutes les données
-    # Utilisation de la version étendue
+    # Display of all the data
+    # Using the extended version
     fig_full, axes_full = afficher_toutes_donnees_avec_ellipses(
         all_data_dict,
         channel_dict_voyelles,
         clicked_triplets=clicked_triplets,
         pca_objects=pca_objects_full,
-        title="Toutes les données avec ellipses PCA"
+        title="All the data with PCA ellipses"
     )
 
-# 3. Pour la méthode PCA FULL ELLIPSES PCA + Données
+# 3. For the PCA method FULL PCA ELLIPSES + Data
 # fig_pca, axes_pca = afficher_voyelles_avec_ellipses(
     # channel_dict_voyelles,
     # pca_objects=pca_objects_full,
-    # title="Méthode PCA"
+    # title="PCA Method"
 # )
 
 from sklearn.preprocessing import StandardScaler
@@ -1005,35 +1005,35 @@ from sklearn.pipeline import make_pipeline
 from sklearn.decomposition import PCA
 
 # =================================================================
-# 1. PRÉPARATION DES DONNÉES
+# 1. DATA PREPARATION
 # =================================================================
 
-# Fonction de base pour créer le dataset
+# Basic function to create the dataset
 def prepare_datasets_old(channel_dict_voyelles, pca_objects=None, use_phase=False):
-    """Prépare les datasets pour l'analyse discriminante"""
+    """Prepare the datasets for discriminant analysis"""
     voyelles = ['i', 'a', 'u']
     articulators = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     
     # Initialisation
-    X_raw = []      # Données articulatoires brutes (x,y pour chaque articulateur)
-    X_phase = []    # Phases calculées
-    y = []          # Étiquettes
+    X_raw = []      # Raw articulatory data (x,y for each articulator)
+    X_phase = []    # Computed phases
+    y = []          # Labels
     
-    # Pour chaque voyelle
+    # For each vowel
     for voy in voyelles:
         data_voy = channel_dict_voyelles[voy]
         
-        # Nombre d'échantillons pour cette voyelle
+        # Number of samples for this vowel
         n_samples = len(data_voy['TT'])
         
-        # Pour chaque échantillon temporel
+        # For each time sample
         for i in range(n_samples):
-            # Vecteur brut (12 dimensions: x,y pour 6 articulateurs)
+            # Raw vector (12 dimensions: x,y for 6 articulators)
             raw_vector = []
             for art in articulators:
                 raw_vector.extend(data_voy[art][i])
             
-            # Vecteur de phase (6 dimensions)
+            # Phase vector (6 dimensions)
             phase_vector = []
             if use_phase and pca_objects:
                 for art in articulators:
@@ -1044,18 +1044,18 @@ def prepare_datasets_old(channel_dict_voyelles, pca_objects=None, use_phase=Fals
                         phase = np.nan
                     phase_vector.append(phase)
             
-            # Ajouter aux datasets
+            # Add to the datasets
             X_raw.append(raw_vector)
             if use_phase:
                 X_phase.append(phase_vector)
             y.append(voy)
     
-    # Conversion en arrays numpy
+    # Conversion to numpy arrays
     X_raw = np.array(X_raw)
     X_phase = np.array(X_phase) if use_phase else None
     y = np.array(y)
     
-    # Filtrer les échantillons avec valeurs manquantes
+    # Filter out the samples with missing values
     if use_phase:
         valid_mask = ~np.isnan(X_phase).any(axis=1)
         X_raw = X_raw[valid_mask]
@@ -1064,33 +1064,33 @@ def prepare_datasets_old(channel_dict_voyelles, pca_objects=None, use_phase=Fals
     
     return X_raw, X_phase, y
 
-# Compatible avec les SVM circulaires non pondérés
+# Compatible with unweighted circular SVMs
 def prepare_datasets_old2(channel_dict_voyelles, pca_objects=None, use_phase=False):
-    """Prépare les datasets avec normalisation circulaire des phases"""
-    """Prépare les datasets pour l'analyse discriminante"""
+    """Prepare the datasets with circular normalization of the phases"""
+    """Prepare the datasets for discriminant analysis"""
     voyelles = ['i', 'a', 'u']
     articulators = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     
     # Initialisation
-    X_raw = []      # Données articulatoires brutes (x,y pour chaque articulateur)
-    X_phase = []    # Phases calculées
-    y = []          # Étiquettes
+    X_raw = []      # Raw articulatory data (x,y for each articulator)
+    X_phase = []    # Computed phases
+    y = []          # Labels
     
-    # Pour chaque voyelle
+    # For each vowel
     for voy in voyelles:
         data_voy = channel_dict_voyelles[voy]
         
-        # Nombre d'échantillons pour cette voyelle
+        # Number of samples for this vowel
         n_samples = len(data_voy['TT'])
         
-        # Pour chaque échantillon temporel
+        # For each time sample
         for i in range(n_samples):
-            # Vecteur brut (12 dimensions: x,y pour 6 articulateurs)
+            # Raw vector (12 dimensions: x,y for 6 articulators)
             raw_vector = []
             for art in articulators:
                 raw_vector.extend(data_voy[art][i])
             
-            # Vecteur de phase (6 dimensions)
+            # Phase vector (6 dimensions)
             phase_vector = []
             if use_phase and pca_objects:
                 for art in articulators:
@@ -1101,26 +1101,26 @@ def prepare_datasets_old2(channel_dict_voyelles, pca_objects=None, use_phase=Fal
                         phase = np.nan
                     phase_vector.append(phase)
             
-            # Ajouter aux datasets
+            # Add to the datasets
             X_raw.append(raw_vector)
             if use_phase:
                 X_phase.append(phase_vector)
             y.append(voy)
     
-    # Conversion en arrays numpy
+    # Conversion to numpy arrays
     X_raw = np.array(X_raw)
     X_phase = np.array(X_phase) if use_phase else None
     y = np.array(y)
     
-    # Normalisation circulaire des phases [NOUVEAU]
+    # Circular normalization of the phases [NEW]
     if use_phase:
-        # 1. Filtrer les NaN
+        # 1. Filter the NaNs
         valid_mask = ~np.isnan(X_phase).any(axis=1)
         X_raw = X_raw[valid_mask]
         X_phase = X_phase[valid_mask]
         y = y[valid_mask]
         
-        # 2. Normalisation des phases dans [0, 2π]
+        # 2. Normalization of the phases in [0, 2π]
         phase_min = X_phase.min(axis=0)
         phase_max = X_phase.max(axis=0)
         X_phase = 2 * np.pi * (X_phase - phase_min) / (phase_max - phase_min)
@@ -1128,44 +1128,44 @@ def prepare_datasets_old2(channel_dict_voyelles, pca_objects=None, use_phase=Fal
     return X_raw, X_phase, y
     
 def prepare_datasets(channel_dict_voyelles, pca_objects=None, use_phase=False, use_weighted_circular=False):
-    """Prépare les datasets avec régularisation circulaire pondérée"""
+    """Prepare the datasets with weighted circular regularization"""
     voyelles = ['i', 'a', 'u']
     articulators = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     
     # Initialisation
-    X_raw = []      # Données articulatoires brutes
-    X_phase = []    # Phases calculées
-    X_weighted = [] # Représentation circulaire pondérée
-    y = []          # Étiquettes
+    X_raw = []      # Raw articulatory data
+    X_phase = []    # Computed phases
+    X_weighted = [] # Weighted circular representation
+    y = []          # Labels
     
-    # Pour chaque voyelle
+    # For each vowel
     for voy in voyelles:
         data_voy = channel_dict_voyelles[voy]
         n_samples = len(data_voy['TT'])
         
-        # Pour chaque échantillon temporel
+        # For each time sample
         for i in range(n_samples):
-            # Vecteur brut (12 dimensions)
+            # Raw vector (12 dimensions)
             raw_vector = []
             for art in articulators:
                 raw_vector.extend(data_voy[art][i])
             X_raw.append(raw_vector)
             
-            # Vecteur circulaire pondéré (12 dimensions)
+            # Weighted circular vector (12 dimensions)
             if use_weighted_circular and pca_objects:
                 weighted_vector = []
                 for art in articulators:
                     point = data_voy[art][i]
                     if not np.isnan(point).any():
-                        # Récupération des composantes PCA
+                        # Retrieval of the PCA components
                         pca = pca_objects[art]
                         centered = point - pca.mean_
                         proj = pca.components_ @ centered
                         
-                        # Calcul des pondérations (k1, k2) = racines carrées des valeurs propres
+                        # Compute the weights (k1, k2) = square roots of the eigenvalues
                         weights = np.sqrt(pca.explained_variance_[:2])
                         
-                        # Transformation pondérée
+                        # Weighted transformation
                         weighted_vector.append(weights[0] * np.cos(proj[0]))
                         weighted_vector.append(weights[1] * np.sin(proj[1]))
                     else:
@@ -1186,13 +1186,13 @@ def prepare_datasets(channel_dict_voyelles, pca_objects=None, use_phase=False, u
             
             y.append(voy)
     
-    # Conversion en arrays numpy
+    # Conversion to numpy arrays
     X_raw = np.array(X_raw)
     X_phase = np.array(X_phase) if use_phase else None
     X_weighted = np.array(X_weighted) if use_weighted_circular else None
     y = np.array(y)
     
-    # Filtrer les échantillons avec valeurs manquantes
+    # Filter out the samples with missing values
     valid_mask = np.ones(len(y), dtype=bool)
     
     if use_phase:
@@ -1213,71 +1213,71 @@ def prepare_datasets(channel_dict_voyelles, pca_objects=None, use_phase=False, u
     return X_raw, X_phase, X_weighted, y
     
 def transform_to_cos_sin(X):
-    """Transforme les phases en cos/sin pour chaque articulateur"""
+    """Transform the phases into cos/sin for each articulator"""
     X_transformed = []
     for i in range(X.shape[1]):
         X_transformed.append(np.cos(X[:, i]))
         X_transformed.append(np.sin(X[:, i]))
     return np.column_stack(X_transformed)
 
-# Solution trop simple 
+# Solution too simple 
 def transform_to_cos_sin_pca_opt(X, pca_objects):
-    """Version vectorisée de la transformation cos/sin pondérée par PCA"""
+    """Vectorized version of the PCA-weighted cos/sin transformation"""
     articulators = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     n_samples, n_features = X.shape
     
     if n_features != len(articulators):
-        raise ValueError(f"Dimensions incohérentes: attendu {len(articulators)} features, reçu {n_features}")
+        raise ValueError(f"Inconsistent dimensions: expected {len(articulators)} features, got {n_features}")
     
-    # Préparer le tableau de sortie
+    # Prepare the output array
     X_transformed = np.empty((n_samples, len(articulators) * 2))
     
     for j, art in enumerate(articulators):
-        # Récupérer l'objet PCA
+        # Retrieve the PCA object
         pca = pca_objects[art]
         
-        # Calcul des pondérations
+        # Compute the weights
         weights = np.sqrt(pca.explained_variance_[:2])
         
-        # Indices des colonnes pour cet articulateur
+        # Column indices for this articulator
         cos_idx = j * 2
         sin_idx = j * 2 + 1
         
-        # Calcul des projections pondérées
+        # Compute the weighted projections
         X_transformed[:, cos_idx] = weights[0] * np.cos(X[:, j])
         X_transformed[:, sin_idx] = weights[1] * np.sin(X[:, j])
     
     return X_transformed
     
 def transform_to_cos_sin_pca(X, pca_objects):
-    """Transforme les phases en cos/sin pondérés par les valeurs propres PCA"""
+    """Transform the phases into cos/sin weighted by the PCA eigenvalues"""
     articulators = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     
-    # Vérification de la cohérence des dimensions
+    # Check the dimension consistency
     if X.shape[1] != len(articulators):
-        raise ValueError(f"X doit avoir {len(articulators)} colonnes, mais a {X.shape[1]} colonnes")
+        raise ValueError(f"X must have {len(articulators)} columns, but has {X.shape[1]} columns")
     
     X_transformed = []
     
-    for i in range(X.shape[0]):  # Parcourir chaque échantillon
+    for i in range(X.shape[0]):  # Loop over each sample
         sample_transformed = []
         
-        for j, art in enumerate(articulators):  # Parcourir chaque articulateur
-            # Récupérer l'objet PCA correspondant
+        for j, art in enumerate(articulators):  # Loop over each articulator
+            # Get the corresponding PCA object
             pca = pca_objects[art]
             
-            # Récupérer la phase pour cet articulateur
+            # Get the phase for this articulator
             phase = X[i, j]
             
-            # Calculer la projection dans l'espace PCA
-            # La phase correspond à l'angle dans l'espace des composantes principales
-            proj1 = np.cos(phase)  # Première composante (axe principal)
-            proj2 = np.sin(phase)  # Seconde composante
+            # Compute the projection in the PCA space
+            # The phase corresponds to the angle in the principal component space
+            proj1 = np.cos(phase)  # First component (principal axis)
+            proj2 = np.sin(phase)  # Second component
             
-            # Calcul des pondérations (racines carrées des valeurs propres)
+            # Compute the weights (square roots of the eigenvalues)
             weights = np.sqrt(pca.explained_variance_[:2])
             
-            # Application des pondérations
+            # Apply the weights
             weighted_cos = weights[0] * proj1
             weighted_sin = weights[1] * proj2
             
@@ -1287,83 +1287,83 @@ def transform_to_cos_sin_pca(X, pca_objects):
     
     return np.array(X_transformed)   
     
-# Préparation des datasets
+# Dataset preparation
 X_raw, X_phase, y = prepare_datasets_old2(channel_dict_voyelles, 
                                      pca_objects=pca_objects_full, 
                                      use_phase=True)
 
-# Application à vos données de la régularisation cos_sin
+# Applying the cos_sin regularization to your data
 X_phase_cos_sin = transform_to_cos_sin(X_phase)
-# Création des objets PCA
+# Create the PCA objects
 # pca_objects_full = create_pca_objects(channel_dict_voyelles)
 # X_phase_cos_sin_pca = transform_to_cos_sin_pca(X_phase, pca_objects=pca_objects_full)
 
 print(np.shape(X_raw))
 print(np.shape(X_phase_cos_sin))
-# Substitutions dans la variable X_phase_cos_sin 2:6 pour TD et TB
-# X_phase_cos_sin[:,2:6] = X_raw[:,2:6]  # engendre des résultats intermédiaires entre données brutes et cos_sin
+# Substitutions in the X_phase_cos_sin variable 2:6 for TD and TB
+# X_phase_cos_sin[:,2:6] = X_raw[:,2:6]  # produces intermediate results between raw data and cos_sin
 
 # =================================================================
-# 2. ANALYSE DISCRIMINANTE LINÉAIRE (LDA)
+# 2. LINEAR DISCRIMINANT ANALYSIS (LDA)
 # =================================================================
 def evaluate_lda(X, y, feature_name):
-    """Évalue une LDA sur les données X avec étiquettes y"""
-    # Séparation train/test
+    """Evaluate an LDA on the X data with labels y"""
+    # Train/test split
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, stratify=y, random_state=42
     )
     
-    # Création et entraînement du modèle
+    # Create and train the model
     lda = make_pipeline(StandardScaler(), LinearDiscriminantAnalysis())
     lda.fit(X_train, y_train)
     
-    # Prédictions et scores
+    # Predictions and scores
     y_pred = lda.predict(X_test)
     accuracy = accuracy_score(y_test, y_pred)
     
-    # Matrice de confusion
+    # Confusion matrix
     cm = confusion_matrix(y_test, y_pred, labels=['i', 'a', 'u'])
     disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=['i', 'a', 'u'])
     
-    # Visualisation
+    # Visualization
     fig, ax = plt.subplots(figsize=(6, 5))
     disp.plot(cmap='Blues', ax=ax, values_format='d')
     ax.set_title(f"LDA - {feature_name}\nAccuracy: {accuracy:.3f}")
     plt.tight_layout()
     
-    # Valeurs discriminantes - CORRECTION ICI
-    # Accès correct à l'estimateur LDA
+    # Discriminant values - FIX HERE
+    # Correct access to the LDA estimator
     lda_model = lda.named_steps['lineardiscriminantanalysis']
     lda_coef = lda_model.coef_
     lda_intercept = lda_model.intercept_
     
     print(f"\n=== LDA - {feature_name} ===")
     print(f"Accuracy: {accuracy:.3f}")
-    print("Coefficients discriminants:")
+    print("Discriminant coefficients:")
     print(lda_coef)
     
     return accuracy, lda_coef
 
-# Évaluation LDA sur les données brutes
-acc_raw, coef_raw = evaluate_lda(X_raw, y, "Variables articulatoires brutes")
+# LDA evaluation on the raw data
+acc_raw, coef_raw = evaluate_lda(X_raw, y, "Raw articulatory variables")
 
-# Évaluation LDA sur les phases
-acc_phase, coef_phase = evaluate_lda(X_phase, y, "Variables de phase")
+# LDA evaluation on the phases
+acc_phase, coef_phase = evaluate_lda(X_phase, y, "Phase variables")
 
 # =================================================================
-# 3. CLASSIFICATION AVEC SVM
+# 3. CLASSIFICATION WITH SVM
 # =================================================================
 
 from scipy.special import i0
 
 class VonMisesKernel:
-    """Noyau de von Mises pour données circulaires multidimensionnelles"""
+    """Von Mises kernel for multidimensional circular data"""
     def __init__(self, kappa=2.0):
         self.kappa = kappa
     
     def __call__(self, X, Y):
         """
-        Calcule la matrice noyau entre X et Y
+        Compute the kernel matrix between X and Y
         
         Args:
             X : array (n_samples_X, n_features)
@@ -1372,12 +1372,12 @@ class VonMisesKernel:
         Returns:
             K : array (n_samples_X, n_samples_Y)
         """
-        # Calcul des différences angulaires
+        # Compute the angular differences
         diff = X[:, np.newaxis] - Y[np.newaxis, :]
-        # Normalisation dans [-π, π]
+        # Normalization to [-π, π]
         diff = np.mod(diff + np.pi, 2 * np.pi) - np.pi
         
-        # Calcul du noyau von Mises multidimensionnel
+        # Compute the multidimensional von Mises kernel
         K = np.prod(
             np.exp(self.kappa * np.cos(diff)) / (2 * np.pi * i0(self.kappa)),
             axis=2
@@ -1385,27 +1385,27 @@ class VonMisesKernel:
         return K
 
 
-# Même correction pour la fonction SVM
+# Same fix for the SVM function
 def evaluate_svm_old(X, y, feature_name, kernel='linear'):
-    """Évalue une SVM sur les données X avec étiquettes y"""
-    # Séparation train/test
+    """Evaluate an SVM on the X data with labels y"""
+    # Train/test split
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, stratify=y, random_state=42
     )
     
-    # Création et entraînement du modèle
+    # Create and train the model
     svm = make_pipeline(StandardScaler(), SVC(kernel=kernel, random_state=42))
     svm.fit(X_train, y_train)
     
-    # Prédictions et scores
+    # Predictions and scores
     y_pred = svm.predict(X_test)
     accuracy = accuracy_score(y_test, y_pred)
     
-    # Matrice de confusion
+    # Confusion matrix
     cm = confusion_matrix(y_test, y_pred, labels=['i', 'a', 'u'])
     disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=['i', 'a', 'u'])
     
-    # Visualisation
+    # Visualization
     fig, ax = plt.subplots(figsize=(6, 5))
     disp.plot(cmap='Blues', ax=ax, values_format='d')
     ax.set_title(f"SVM ({kernel}) - {feature_name}\nAccuracy: {accuracy:.3f}")
@@ -1414,9 +1414,9 @@ def evaluate_svm_old(X, y, feature_name, kernel='linear'):
     print(f"\n=== SVM ({kernel}) - {feature_name} ===")
     print(f"Accuracy: {accuracy:.3f}")
     
-    # Importance des variables (pour kernel linéaire) - CORRECTION ICI
+    # Feature importance (for the linear kernel) - FIX HERE
     if kernel == 'linear':
-        svm_model = svm.named_steps['svc']  # Nom correct pour SVC
+        svm_model = svm.named_steps['svc']  # Correct name for SVC
         coef = svm_model.coef_
         print("Coefficients SVM:")
         print(coef)
@@ -1425,13 +1425,13 @@ def evaluate_svm_old(X, y, feature_name, kernel='linear'):
         return accuracy, None
 
 def evaluate_svm_old2(X, y, feature_name, kernel='linear', use_scaler=True, kernel_params=None):
-    """Évalue une SVM sur les données X avec étiquettes y"""
-    # Séparation train/test
+    """Evaluate an SVM on the X data with labels y"""
+    # Train/test split
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, stratify=y, random_state=42
     )
     
-    # Création du noyau personnalisé si spécifié
+    # Create the custom kernel if specified
     custom_kernel = None
     kernel_name = str(kernel)
     
@@ -1440,7 +1440,7 @@ def evaluate_svm_old2(X, y, feature_name, kernel='linear', use_scaler=True, kern
         custom_kernel = VonMisesKernel(kappa=kappa)
         kernel_name = f"von Mises (κ={kappa})"
     
-    # Création et entraînement du modèle
+    # Create and train the model
     if custom_kernel:
         svm = SVC(kernel=custom_kernel, random_state=42)
     else:
@@ -1451,15 +1451,15 @@ def evaluate_svm_old2(X, y, feature_name, kernel='linear', use_scaler=True, kern
     
     svm.fit(X_train, y_train)
     
-    # Prédictions et scores
+    # Predictions and scores
     y_pred = svm.predict(X_test)
     accuracy = accuracy_score(y_test, y_pred)
     
-    # Matrice de confusion
+    # Confusion matrix
     cm = confusion_matrix(y_test, y_pred, labels=['i', 'a', 'u'])
     disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=['i', 'a', 'u'])
     
-    # Visualisation
+    # Visualization
     fig, ax = plt.subplots(figsize=(6, 5))
     disp.plot(cmap='Blues', ax=ax, values_format='d')
     ax.set_title(f"SVM ({kernel_name}) - {feature_name}\nAccuracy: {accuracy:.3f}")
@@ -1471,12 +1471,12 @@ def evaluate_svm_old2(X, y, feature_name, kernel='linear', use_scaler=True, kern
     return accuracy, None
 
 def evaluate_svm(X, y, feature_name, kernel='linear', use_scaler=True):
-    """Évalue une SVM avec différentes options"""
+    """Evaluate an SVM with different options"""
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, stratify=y, random_state=42
     )
     
-    # Création du pipeline
+    # Create the pipeline
     if use_scaler:
         svm = make_pipeline(StandardScaler(), SVC(kernel=kernel, random_state=42))
     else:
@@ -1484,15 +1484,15 @@ def evaluate_svm(X, y, feature_name, kernel='linear', use_scaler=True):
     
     svm.fit(X_train, y_train)
     
-    # Prédictions et scores
+    # Predictions and scores
     y_pred = svm.predict(X_test)
     accuracy = accuracy_score(y_test, y_pred)
     
-    # Matrice de confusion
+    # Confusion matrix
     cm = confusion_matrix(y_test, y_pred, labels=['i', 'a', 'u'])
     disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=['i', 'a', 'u'])
     
-    # Visualisation
+    # Visualization
     fig, ax = plt.subplots(figsize=(6, 5))
     disp.plot(cmap='Blues', ax=ax, values_format='d')
     ax.set_title(f"SVM ({kernel}) - {feature_name}\nAccuracy: {accuracy:.3f}")
@@ -1503,23 +1503,23 @@ def evaluate_svm(X, y, feature_name, kernel='linear', use_scaler=True):
     
     return accuracy
 
-from scipy.special import iv  # Fonction de Bessel modifiée de première espèce
+from scipy.special import iv  # Modified Bessel function of the first kind
     
 def phase_kernel_vectorized(X, Y=None, gamma=1.0, kappa=2.0):
-    """Version vectorisée plus rapide"""
+    """Faster vectorized version"""
     if Y is None:
         Y = X
     
-    circular_idx = np.arange(6)  # Indices des phases
+    circular_idx = np.arange(6)  # Indices of the phases
     
-    # Différences angulaires
+    # Angular differences
     theta_diff = X[:, None, circular_idx] - Y[None, :, circular_idx]
     theta_diff = np.mod(theta_diff + np.pi, 2 * np.pi) - np.pi
     
-    # Composante von Mises
+    # Von Mises component
     circ_kernel = np.prod(np.exp(kappa * np.cos(theta_diff)) / (2 * np.pi * iv(0, kappa)), axis=2)
     
-    # Composante RBF pour autres features
+    # RBF component for the other features
     if X.shape[1] > len(circular_idx):
         other_idx = [k for k in range(X.shape[1]) if k not in circular_idx]
         diff = X[:, None, other_idx] - Y[None, :, other_idx]
@@ -1530,24 +1530,24 @@ def phase_kernel_vectorized(X, Y=None, gamma=1.0, kappa=2.0):
     return circ_kernel * rbf_kernel
     
 old = 1 
-if old: # SVM circulaire non pondérée
-    # Évaluations standard
-    acc_svm_raw_linear, _ = evaluate_svm_old2(X_raw, y, "Variables articulatoires brutes", 'linear')
-    acc_svm_raw_rbf, _ = evaluate_svm_old2(X_raw, y, "Variables articulatoires brutes", 'rbf')
-    acc_svm_phase_linear, _ = evaluate_svm_old2(X_phase, y, "Variables de phase", 'linear')
-    acc_svm_phase_rbf, _ = evaluate_svm_old2(X_phase, y, "Variables de phase", 'rbf')
+if old: # Unweighted circular SVM
+    # Evaluations standard
+    acc_svm_raw_linear, _ = evaluate_svm_old2(X_raw, y, "Raw articulatory variables", 'linear')
+    acc_svm_raw_rbf, _ = evaluate_svm_old2(X_raw, y, "Raw articulatory variables", 'rbf')
+    acc_svm_phase_linear, _ = evaluate_svm_old2(X_phase, y, "Phase variables", 'linear')
+    acc_svm_phase_rbf, _ = evaluate_svm_old2(X_phase, y, "Phase variables", 'rbf')
 
-    # NOUVEAU : SVM avec noyau Von Mises pour les données de phase
+    # NEW: SVM with a Von Mises kernel for the phase data
     acc_svm_phase_vonmises, _ = evaluate_svm_old2(
         X_phase, 
         y, 
-        "Variables de phase", 
+        "Phase variables", 
         kernel='von_mises',
         use_scaler=False,
         kernel_params={'kappa': 4.0}
     )
 
-    # Évaluation avec SVM RBF standard
+    # Evaluation with the standard RBF SVM
     acc_svm_phase_cos_sin, _ = evaluate_svm_old2(
         X_phase_cos_sin, 
         y, 
@@ -1555,7 +1555,7 @@ if old: # SVM circulaire non pondérée
         kernel='rbf'
     )  
 
-    # # Évaluation avec SVM RBF standart
+    # # Evaluation with the standard RBF SVM
     # acc_svm_phase_cos_sin_pca, _ = evaluate_svm_old2(
         # X_phase_cos_sin_pca, 
         # y, 
@@ -1563,32 +1563,32 @@ if old: # SVM circulaire non pondérée
         # kernel='rbf'
     # )  
 
-    # Création du noyau personnalisé avec paramètres par défaut
+    # Create the custom kernel with default parameters
     # def my_kernel(X, Y):
         # return phase_kernel_vectorized(X, Y, gamma=0.1, kappa=2.0)
 
-    # Initialisation du SVM
+    # Initialize the SVM
     # svm_circular = SVC(kernel=my_kernel, random_state=42)
-    # Entraînement
+    # Training
     # svm_circular.fit(X_phase, y)
-    # Évaluation
+    # Evaluation
     # accuracy = svm_circular.score(X_phase, y)
 
-    # Affichage comparatif
-    print("\n=== Comparaison finale ===")
-    print(f"SVM linéaire (brut): {acc_svm_raw_linear:.4f}")
-    print(f"SVM RBF (brut): {acc_svm_raw_rbf:.4f}")
-    print(f"SVM linéaire (phase): {acc_svm_phase_linear:.4f}")
-    print(f"SVM RBF (phase): {acc_svm_phase_rbf:.4f}")
+    # Comparative display
+    print("\n=== Final comparison ===")
+    print(f"Linear SVM (raw): {acc_svm_raw_linear:.4f}")
+    print(f"RBF SVM (raw): {acc_svm_raw_rbf:.4f}")
+    print(f"Linear SVM (phase): {acc_svm_phase_linear:.4f}")
+    print(f"RBF SVM (phase): {acc_svm_phase_rbf:.4f}")
     print(f"SVM von Mises (phase): {acc_svm_phase_vonmises:.4f}")
     print(f"SVM RBF (cos/sin): {acc_svm_phase_cos_sin:.4f}")
     # print(f"SVM RBF (cos/sin-PCA): {acc_svm_phase_cos_sin_pca:.4f}")
-    # print(f"SVM avec noyau circulaire (phase) : {accuracy:.4f}")
+    # print(f"SVM with circular kernel (phase): {accuracy:.4f}")
     plt.show()
 
-else: # SVM circulaire pondérée par PCA
+else: # PCA-weighted circular SVM
 
-    # Préparation des datasets avec représentation pondérée
+    # Dataset preparation with weighted representation
     X_raw, X_phase, X_weighted, y = prepare_datasets(
         channel_dict_voyelles,
         pca_objects=pca_objects_full,
@@ -1596,44 +1596,44 @@ else: # SVM circulaire pondérée par PCA
         use_weighted_circular=True
     )
 
-    # Évaluation des différentes représentations
+    # Evaluation of the different representations
     results = {}
 
-    # 1. Données brutes
-    results['raw_linear'] = evaluate_svm(X_raw, y, "Variables brutes", 'linear')
-    results['raw_rbf'] = evaluate_svm(X_raw, y, "Variables brutes", 'rbf')
+    # 1. Raw data
+    results['raw_linear'] = evaluate_svm(X_raw, y, "Raw variables", 'linear')
+    results['raw_rbf'] = evaluate_svm(X_raw, y, "Raw variables", 'rbf')
 
-    # 2. Phases standard
-    results['phase_linear'] = evaluate_svm(X_phase, y, "Phases standard", 'linear')
-    results['phase_rbf'] = evaluate_svm(X_phase, y, "Phases standard", 'rbf')
+    # 2. Standard phases
+    results['phase_linear'] = evaluate_svm(X_phase, y, "Standard phases", 'linear')
+    results['phase_rbf'] = evaluate_svm(X_phase, y, "Standard phases", 'rbf')
 
-    # 3. Représentation circulaire pondérée
-    results['weighted_linear'] = evaluate_svm(X_weighted, y, "Circulaire pondérée", 'linear')
-    results['weighted_rbf'] = evaluate_svm(X_weighted, y, "Circulaire pondérée", 'rbf')
+    # 3. Weighted circular representation
+    results['weighted_linear'] = evaluate_svm(X_weighted, y, "Weighted circular", 'linear')
+    results['weighted_rbf'] = evaluate_svm(X_weighted, y, "Weighted circular", 'rbf')
 
-    # Affichage comparatif
-    print("\n=== Comparaison finale ===")
+    # Comparative display
+    print("\n=== Final comparison ===")
     for rep, acc in results.items():
         print(f"{rep}: {acc:.4f}")
 
-    # Visualisation
+    # Visualization
     plt.figure(figsize=(10, 6))
     plt.bar(results.keys(), results.values())
     plt.xticks(rotation=45, ha='right')
     plt.ylabel('Accuracy')
-    plt.title('Comparaison des représentations')
+    plt.title('Comparison of the representations')
     plt.ylim(0.5, 1.0)
     plt.tight_layout()
     plt.show()
     
 # =================================================================
-# 4. VISUALISATION DES RÉSULTATS
+# 4. RESULTS VISUALIZATION
 # =================================================================
 
 if 0:
-    # Tableau comparatif des performances
-    methods = ['LDA', 'SVM (linéaire)', 'SVM (RBF)']
-    features = ['Brutes', 'Phases']
+    # Performance comparison table
+    methods = ['LDA', 'SVM (linear)', 'SVM (RBF)']
+    features = ['Raw', 'Phases']
 
     acc_matrix = np.array([
         [acc_raw, acc_phase],
@@ -1641,11 +1641,11 @@ if 0:
         [acc_svm_raw_rbf, acc_svm_phase_rbf]
     ])
 
-    # Affichage
+    # Display
     fig, ax = plt.subplots(figsize=(10, 6))
     im = ax.imshow(acc_matrix, cmap='viridis')
 
-    # Ajout des valeurs
+    # Add the values
     for i in range(len(methods)):
         for j in range(len(features)):
             text = ax.text(j, i, f"{acc_matrix[i, j]:.3f}",
@@ -1656,38 +1656,38 @@ if 0:
     ax.set_yticks(np.arange(len(methods)))
     ax.set_xticklabels(features)
     ax.set_yticklabels(methods)
-    ax.set_xlabel("Type de caractéristiques")
-    ax.set_ylabel("Méthode de classification")
-    ax.set_title("Comparaison des performances de classification")
+    ax.set_xlabel("Feature type")
+    ax.set_ylabel("Classification method")
+    ax.set_title("Classification performance comparison")
     plt.colorbar(im, label='Accuracy')
     plt.tight_layout()
 
-    # Analyse des variables discriminantes
+    # Discriminant variable analysis
     def plot_feature_importance(coef, feature_names, title):
-        """Visualise l'importance des caractéristiques"""
+        """Visualize the feature importance"""
         mean_coef = np.mean(np.abs(coef), axis=0)
         sorted_idx = np.argsort(mean_coef)[::-1]
         
         plt.figure(figsize=(12, 6))
         plt.bar(range(len(mean_coef)), mean_coef[sorted_idx], align='center')
         plt.xticks(range(len(mean_coef)), [feature_names[i] for i in sorted_idx], rotation=45)
-        plt.title(f"Importance relative des caractéristiques - {title}")
+        plt.title(f"Relative feature importance - {title}")
         plt.ylabel("|Coefficient moyen|")
         plt.tight_layout()
 
-    # Pour les données brutes
+    # For the raw data
     articulator_coords = []
     for art in ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']:
         articulator_coords.extend([f"{art}_x", f"{art}_y"])
-    plot_feature_importance(coef_raw, articulator_coords, "LDA - Données brutes")
+    plot_feature_importance(coef_raw, articulator_coords, "LDA - Raw data")
 
-    # Pour les phases
+    # For the phases
     plot_feature_importance(coef_phase, ['TT_phase', 'TD_phase', 'TB_phase', 'JAW_phase', 'UL_phase', 'LL_phase'], 
                             "LDA - Phases")
 
-    # Visualisation LDA
+    # Visualization LDA
     def plot_lda_space(lda, X, y, title):
-        """Projection dans l'espace LDA"""
+        """Projection in the LDA space"""
         # Transformation
         X_lda = lda.transform(X)
         
@@ -1697,17 +1697,17 @@ if 0:
             plt.scatter(X_lda[mask, 0], X_lda[mask, 1], alpha=0.6, 
                         label=f'/{voy}/', color=color)
         
-        plt.xlabel("Composante discriminante 1")
-        plt.ylabel("Composante discriminante 2")
-        plt.title(f"Espace discriminant - {title}")
+        plt.xlabel("Discriminant component 1")
+        plt.ylabel("Discriminant component 2")
+        plt.title(f"Discriminant space - {title}")
         plt.legend()
         plt.grid(True)
         plt.tight_layout()
 
-    # Entraîner une LDA pour visualisation
+    # Train an LDA for visualization
     lda_raw = make_pipeline(StandardScaler(), LinearDiscriminantAnalysis())
     lda_raw.fit(X_raw, y)
-    plot_lda_space(lda_raw, X_raw, y, "Données brutes")
+    plot_lda_space(lda_raw, X_raw, y, "Raw data")
 
     lda_phase = make_pipeline(StandardScaler(), LinearDiscriminantAnalysis())
     lda_phase.fit(X_phase, y)
@@ -1721,31 +1721,31 @@ from sklearn.svm import SVC
 
 def plot_svm_decision_boundaries(X, y, feature_names, model, title="SVM Decision Boundaries"):
     """
-    Visualise les séparatrices SVM pour 3 classes avec réduction PCA
+    Visualize the SVM decision boundaries for 3 classes with PCA reduction
     
     Args:
         X : ndarray (n_samples, n_features)
         y : labels (n_samples,)
-        feature_names : noms des caractéristiques
-        model : modèle SVM entraîné
-        title : titre du graphique
+        feature_names : names of the features
+        model : trained SVM model
+        title : plot title
     """
-    # Réduction PCA à 2D
+    # PCA reduction to 2D
     pca = PCA(n_components=2)
     X_pca = pca.fit_transform(X)
     
-    # Entraîner une version 2D du SVM pour la visualisation
+    # Train a 2D version of the SVM for visualization
     svm_2d = SVC(kernel='rbf', C=model.C, gamma=model.gamma, random_state=42)
     svm_2d.fit(X_pca, y)
     
-    # Créer une grille de points
-    h = 0.02  # Taille de pas
+    # Create a grid of points
+    h = 0.02  # Step size
     x_min, x_max = X_pca[:, 0].min() - 1, X_pca[:, 0].max() + 1
     y_min, y_max = X_pca[:, 1].min() - 1, X_pca[:, 1].max() + 1
     xx, yy = np.meshgrid(np.arange(x_min, x_max, h),
                          np.arange(y_min, y_max, h))
     
-    # Prédictions sur la grille
+    # Predictions on the grid
     Z = svm_2d.predict(np.c_[xx.ravel(), yy.ravel()])
     Z = np.array([{'i': 0, 'a': 1, 'u': 2}[val] for val in Z])
     Z = Z.reshape(xx.shape)
@@ -1758,7 +1758,7 @@ def plot_svm_decision_boundaries(X, y, feature_names, model, title="SVM Decision
     plt.figure(figsize=(12, 8))
     plt.contourf(xx, yy, Z, cmap=cmap_light, alpha=0.8)
     
-    # Plot des points
+    # Plot the points
     y_numeric = np.array([{'i': 0, 'a': 1, 'u': 2}[val] for val in y])
     scatter = plt.scatter(X_pca[:, 0], X_pca[:, 1], c=y_numeric, 
                          cmap=cmap_bold, edgecolor='k', s=50)
@@ -1766,28 +1766,28 @@ def plot_svm_decision_boundaries(X, y, feature_names, model, title="SVM Decision
     plt.xlim(xx.min(), xx.max())
     plt.ylim(yy.min(), yy.max())
     plt.title(f"{title}\nPCA1 vs PCA2", fontsize=14)
-    plt.xlabel("Première Composante Principale", fontsize=12)
-    plt.ylabel("Deuxième Composante Principale", fontsize=12)
+    plt.xlabel("First Principal Component", fontsize=12)
+    plt.ylabel("Second Principal Component", fontsize=12)
     
-    # Légende
-    legend_labels = {0: 'Voyelle /i/', 1: 'Voyelle /a/', 2: 'Voyelle /u/'}
+    # Legend
+    legend_labels = {0: 'Vowel /i/', 1: 'Vowel /a/', 2: 'Vowel /u/'}
     handles, _ = scatter.legend_elements()
     plt.legend(handles, legend_labels.values(), title="Classes")
     
-    # Ajouter les pourcentages de variance expliquée
+    # Add the explained variance percentages
     explained_var = pca.explained_variance_ratio_
     plt.figtext(0.15, 0.01, 
-                f"Variance expliquée: PCA1={explained_var[0]:.1%}, PCA2={explained_var[1]:.1%}",
+                f"Explained variance: PCA1={explained_var[0]:.1%}, PCA2={explained_var[1]:.1%}",
                 fontsize=10, ha='center')
     
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
     plt.show()
 
-# Fonction pour visualiser les séparatrices par paires de caractéristiques
+# Function to visualize the decision boundaries for pairs of features
 def plot_feature_pair_decision_boundaries(X, y, feature_names, model, 
                                          pairs=[(0,1), (2,3), (4,5), (6,7), (8,9), (10,11)]):
-    """Visualise les séparatrices pour des paires de caractéristiques spécifiques"""
+    """Visualize the decision boundaries for specific pairs of features"""
     n_pairs = len(pairs)
     fig, axes = plt.subplots(nrows=2, ncols=3, figsize=(18, 12))
     axes = axes.flatten()
@@ -1800,21 +1800,21 @@ def plot_feature_pair_decision_boundaries(X, y, feature_names, model,
         if i >= len(axes):
             break
             
-        # Sélection des caractéristiques
+        # Feature selection
         X_pair = X[:, [idx1, idx2]]
         
-        # Entraîner un SVM sur cette paire
+        # Train an SVM on this pair
         svm_pair = SVC(kernel='rbf', C=model.C, gamma=model.gamma, random_state=42)
         svm_pair.fit(X_pair, y)
         
-        # Créer une grille
-        h = 0.02  # Taille de pas
+        # Create a grid
+        h = 0.02  # Step size
         x_min, x_max = X_pair[:, 0].min() - 1, X_pair[:, 0].max() + 1
         y_min, y_max = X_pair[:, 1].min() - 1, X_pair[:, 1].max() + 1
         xx, yy = np.meshgrid(np.arange(x_min, x_max, h),
                              np.arange(y_min, y_max, h))
         
-        # Prédictions sur la grille
+        # Predictions on the grid
         Z = svm_pair.predict(np.c_[xx.ravel(), yy.ravel()])
         Z_numeric = np.array([{'i': 0, 'a': 1, 'u': 2}[val] for val in Z])
         Z_numeric = Z_numeric.reshape(xx.shape)
@@ -1835,12 +1835,12 @@ def plot_feature_pair_decision_boundaries(X, y, feature_names, model,
         ax.set_ylabel(feature_names[idx2], fontsize=10)
         ax.grid(True, alpha=0.2)
     
-    plt.suptitle("Séparatrices SVM par paires de caractéristiques", fontsize=16)
+    plt.suptitle("SVM decision boundaries for pairs of features", fontsize=16)
     plt.tight_layout(rect=[0, 0, 1, 0.96])
     plt.show()
 
 ##############################################################################
-#         VISULALISATION DES SEPARATRICES
+#         SEPARATRICES VISUALIZATION
 ##############################################################################
 
 import pandas as pd
@@ -1849,26 +1849,26 @@ import pandas as pd
 X_train = X_phase_cos_sin
 
 if 1:
-    # Définir les noms des caractéristiques
+    # Define the feature names
     feature_names = [
         'TT_x', 'TT_y', 'TD_x', 'TD_y', 'TB_x', 'TB_y',
         'JAW_x', 'JAW_y', 'UL_x', 'UL_y', 'LL_x', 'LL_y'
     ]
 
-    # Entraîner votre meilleur modèle SVM
+    # Train your best SVM model
     best_svm = SVC(kernel='rbf', C=10, gamma=0.1, random_state=42)
-    # best_svm.fit(X_train, y_train)  # Remplacez par vos données
-    best_svm.fit(X_train, y)  # Remplacez par vos données phase_cos_sin
+    # best_svm.fit(X_train, y_train)  # Replace with your data
+    best_svm.fit(X_train, y)  # Replace with your phase_cos_sin data
 
-    # 1. Visualisation avec PCA
+    # 1. Visualization with PCA
     plot_svm_decision_boundaries(
         X_train, y, # phase_cos_sin
         feature_names, 
         best_svm,
-        title="Séparatrices SVM - Vue PCA"
+        title="SVM decision boundaries - PCA view"
     )
 
-    # 2. Visualisation par paires de caractéristiques
+    # 2. Visualization by pairs of features
     plot_feature_pair_decision_boundaries(
         X_train, y, # phase_cos_sin
         feature_names,
@@ -1879,33 +1879,33 @@ if 1:
             (6, 7),   # JAW_x vs JAW_y
             (8, 9),   # UL_x vs UL_y
             (10, 11), # LL_x vs LL_y
-            (4, 5)    # TB_x vs TB_y (exemple de combinaison)
+            (4, 5)    # TB_x vs TB_y (example combination)
         ]
     )
 
     from mpl_toolkits.mplot3d import Axes3D
 
     def robust_3d_svm_plot(X, y, model):
-        """Visualisation 3D sans dépendance à Plotly"""
-        # Réduction PCA
+        """3D visualization without a Plotly dependency"""
+        # PCA reduction
         pca = PCA(n_components=3)
         X_pca = pca.fit_transform(X)
         
-        # Création de la figure
+        # Create the figure
         fig = plt.figure(figsize=(12, 10))
         ax = fig.add_subplot(111, projection='3d')
         
-        # Couleurs par classe
+        # Colors per class
         colors = {'i': 'red', 'a': 'green', 'u': 'blue'}
         
-        # Plot des points
+        # Plot the points
         for vowel, color in colors.items():
             idx = (y == vowel)
             ax.scatter(X_pca[idx, 0], X_pca[idx, 1], X_pca[idx, 2], 
                        c=color, label=vowel, alpha=1.0, s=50, edgecolor='k')
         
         # Configuration
-        ax.set_title("Séparation 3D des Voyelles (PCA)", fontsize=14)
+        ax.set_title("3D Separation of the Vowels (PCA)", fontsize=14)
         ax.set_xlabel(f"PC1 ({pca.explained_variance_ratio_[0]:.1%})")
         ax.set_ylabel(f"PC2 ({pca.explained_variance_ratio_[1]:.1%})")
         ax.set_zlabel(f"PC3 ({pca.explained_variance_ratio_[2]:.1%})")
@@ -1918,23 +1918,23 @@ if 1:
 
 
     def full_visualization(X, y, model, feature_names):
-        """Package complet de visualisation"""
-        # 1. Version 3D robuste
+        """Complete visualization package"""
+        # 1. Robust 3D version
         robust_3d_svm_plot(X, y, model)
         
-        # 2. Projections 2D avec frontières de décision
+        # 2. 2D projections with decision boundaries
         def plot_2d_decision(X, y, model):
             pca = PCA(n_components=2)
             X_pca = pca.fit_transform(X)
             
-            # Création de la grille
+            # Create the grid
             h = 0.02
             x_min, x_max = X_pca[:, 0].min()-1, X_pca[:, 0].max()+1
             y_min, y_max = X_pca[:, 1].min()-1, X_pca[:, 1].max()+1
             xx, yy = np.meshgrid(np.arange(x_min, x_max, h),
                                  np.arange(y_min, y_max, h))
             
-            # Prédictions
+            # Predictions
             Z = model.predict(pca.inverse_transform(np.c_[xx.ravel(), yy.ravel()]))
             Z = np.array([{'i':0, 'a':1, 'u':2}[v] for v in Z]).reshape(xx.shape)
             
@@ -1942,13 +1942,13 @@ if 1:
             plt.figure(figsize=(10,8))
             plt.contourf(xx, yy, Z, alpha=0.3, cmap=ListedColormap(['#FFAAAA', '#AAFFAA', '#AAAAFF']))
             
-            # Points réels
+            # Real points
             for vowel, color in zip(['i', 'a', 'u'], ['red', 'green', 'blue']):
                 idx = (y == vowel)
                 plt.scatter(X_pca[idx, 0], X_pca[idx, 1], c=color, label=vowel, 
                            edgecolor='k', alpha=0.8)
             
-            plt.title("Frontières de Décision SVM (Projection 2D)")
+            plt.title("SVM Decision Boundaries (2D Projection)")
             plt.xlabel(f"PC1 ({pca.explained_variance_ratio_[0]:.1%})")
             plt.ylabel(f"PC2 ({pca.explained_variance_ratio_[1]:.1%})")
             plt.legend()
@@ -1957,7 +1957,7 @@ if 1:
         
         plot_2d_decision(X, y, model)
         
-        # 3. Matrice des caractéristiques (si moins de 15 features)
+        # 3. Feature matrix (if fewer than 15 features)
         if X.shape[1] <= 15:
             plt.figure(figsize=(12,10))
             pd.plotting.scatter_matrix(
@@ -1967,20 +1967,20 @@ if 1:
                 diagonal='hist',
                 figsize=(12,10)
             )
-            plt.suptitle("Matrice des Caractéristiques par Classe", y=1.02)
+            plt.suptitle("Feature Matrix per Class", y=1.02)
             plt.tight_layout()
             plt.show()
 
-    # Exemple d'utilisation
-    feature_names = [f"Art_{i}" for i in range(X_train.shape[1])]  # Adaptez avec vos noms phase_cos_sin
+    # Example of use
+    feature_names = [f"Art_{i}" for i in range(X_train.shape[1])]  # Adapt with your phase_cos_sin names
     full_visualization(X_train, y, best_svm, feature_names) # phase_cos_sin
 
 
 from sklearn.manifold import TSNE
 
-# Projection t-SNE (meilleure pour les visualisations)
+# t-SNE projection (better for visualizations)
 tsne = TSNE(n_components=2, perplexity=30, random_state=42)
 X_tsne = tsne.fit_transform(X_train) # phase_cos_sin
 plt.scatter(X_tsne[:,0], X_tsne[:,1], c=pd.Series(y).map({'i':'red', 'a':'green', 'u':'blue'}))
-plt.title("Projection t-SNE des données")
+plt.title("t-SNE projection of the data")
 plt.show()

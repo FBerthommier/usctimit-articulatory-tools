@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import csv
 import json
 
-# Fonction pour tracer l'ellipse
+# Function to draw the ellipse
 def draw_ellipse_from_three_points_direct(p1, p2, p3, theta):
     cx1 = np.array([p1, p2, p3]).T
     dc1 = ((cx1[0, 0] + cx1[0, 2]) - 2 * cx1[0, 1]) / 3
@@ -19,7 +19,7 @@ def draw_ellipse_from_three_points_direct(p1, p2, p3, theta):
         SD4[k1, :] = [d1, d2]
     return SD4
 
-# --- Configuration (CLI / variables d'environnement ; voir common/usc.py) ---
+# --- Configuration (CLI / environment variables; see common/usc.py) ---
 import sys
 import argparse
 from pathlib import Path
@@ -27,10 +27,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common.usc import usc_dir
 
-_p = argparse.ArgumentParser(description="Analyses EMA USC-TIMIT : nuages i/a/u par capteur.")
+_p = argparse.ArgumentParser(description="USC-TIMIT EMA analyses: i/a/u scatter plots per sensor.")
 _p.add_argument("--usc-timit-root", default=None)
 _p.add_argument("--speaker", default="F1")
-_p.add_argument("--n-max", type=int, default=160, help="Dernière phrase traitée (par pas de 5)")
+_p.add_argument("--n-max", type=int, default=160, help="Last sentence processed (step of 5)")
 _a, _ = _p.parse_known_args()
 
 base_path = usc_dir("mat", speaker=_a.speaker, cli_root=_a.usc_timit_root).parent
@@ -52,7 +52,7 @@ for start in range(1, n_max, 5):
     trans_path = os.path.join(base_path, f"trans/{name}.trans")
 
     if not os.path.exists(mat_path) or not os.path.exists(trans_path):
-        print(f"❌ Fichier(s) manquant(s) pour {name}")
+        print(f"❌ Missing file(s) for {name}")
         continue
 
     mat = scipy.io.loadmat(mat_path)
@@ -76,7 +76,7 @@ for start in range(1, n_max, 5):
         LL = channel_dict['LL']['signal'][:, :2]
 
         # if np.isnan(TT).any() or np.isnan(TB).any() or np.isnan(TD).any() or np.isnan(JH).any or np.isnan(UL).any or np.isnan(LL).any():
-        #    print(f"⚠️ NaNs détectés dans {name} – ignoré")
+        #    print(f"⚠️ NaNs detected in {name} – skipped")
         #    continue
 
         n_frames = TT.shape[0]
@@ -94,7 +94,7 @@ for start in range(1, n_max, 5):
                 start_t, end_t, phn = float(row[0]), float(row[1]), row[2].strip().lower()
                 mid_idx = int(((start_t + end_t) / 2) * srate)
                 if mid_idx >= n_frames:
-                    print(f"⚠️ Trame hors limite {mid_idx} dans {name}")
+                    print(f"⚠️ Frame out of bounds {mid_idx} in {name}")
                     continue
 
                 if phn in voyelles_cibles['i']:
@@ -115,10 +115,10 @@ for start in range(1, n_max, 5):
         mask_u_all.append(mask_u)
 
     except KeyError as e:
-        print(f"⚠️ Canaux manquants dans {name}: {e}")
+        print(f"⚠️ Missing channels in {name}: {e}")
         continue
 
-# Concaténation finale
+# Final concatenation
 TT = np.concatenate(TT_all)
 TB = np.concatenate(TB_all)
 TD = np.concatenate(TD_all)
@@ -129,23 +129,23 @@ mask_i = np.concatenate(mask_i_all)
 mask_a = np.concatenate(mask_a_all)
 mask_u = np.concatenate(mask_u_all)
 
-print("Concaténation terminée")
-# Maintenant global_data contient tous les signaux concaténés
-# global_labels contient tous les indices globaux correspondants aux voyelles
+print("Concatenation done")
+# Now global_data contains all the concatenated signals
+# global_labels contains all the global indices corresponding to the vowels
 print(np.size(mask_u))
 
 def afficher_voyelles_6param(TT, TD, TB, JAW, UL, LL, labels, couleurs, nom_fichier=""):
     """
-    Affiche les six paramètres articulatoires avec les points colorés des voyelles.
+    Display the six articulatory parameters with the colored vowel points.
 
     Args:
         TT, TD, TB, JAW, UL, LL: ndarray(n_frames, 2)
         labels: dict {'i': [indices], 'a': [...], 'u': [...]}
         couleurs: dict {'i': 'blue', 'a': 'green', 'u': 'orange'}
-        nom_fichier (str): Titre de la figure
+        nom_fichier (str): Title of the figure
 
     Returns:
-        fig, axes: objets matplotlib
+        fig, axes: matplotlib objects
     """
     noms = ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']
     datas = [TT, TD, TB, JAW, UL, LL]
@@ -181,24 +181,24 @@ def afficher_voyelles_6param(TT, TD, TB, JAW, UL, LL, labels, couleurs, nom_fich
     for i in range(len(datas), len(axes)):
         axes[i].axis('off')
 
-    fig.suptitle(f"Fichier : {nom_fichier}", fontsize=14)
+    fig.suptitle(f"File: {nom_fichier}", fontsize=14)
     fig.tight_layout()
     fig.subplots_adjust(top=0.90)
 
     return fig, axes_dict
 
-# Masques binaires (ou indices)
+# Binary masks (or indices)
 labels = {
     'i': np.where(mask_i)[0],
     'a': np.where(mask_a)[0],
     'u': np.where(mask_u)[0]
 }
 
-couleurs = {'i': 'blue', 'a': 'green', 'u': 'orange'}  
+couleurs = {'i': 'blue', 'a': 'green', 'u': 'orange'}
 
-fig, axes_dict = afficher_voyelles_6param(TT, TD, TB, JAW, UL, LL, labels, couleurs, nom_fichier="Données concaténées")
+fig, axes_dict = afficher_voyelles_6param(TT, TD, TB, JAW, UL, LL, labels, couleurs, nom_fichier="Concatenated data")
 
-# Choix de la variable pour la sélection ellipse
+# Choice of the variable for the ellipse selection
 from sklearn.decomposition import PCA
 # from scipy.spatial.distance import pdist, squareform
 # from itertools import combinations
@@ -208,38 +208,38 @@ import itertools
 
 def find_triplet_extrema_balanced(all_data, mask_i, mask_a, mask_u, random_state=42):
     """
-    all_data : dict des capteurs, chacun de taille (N_i, dim)
-    mask_i, mask_a, mask_u : masques binaires (bool arrays) de même longueur que concaténation globale
-    
-    Retourne :
-      best_triplet : tuple des indices globaux (dans concaténation de tous les capteurs)
-      points_per_capteur : dict {capteur: np.array des 3 points (localisés dans chaque capteur)}
+    all_data : dict of sensors, each of size (N_i, dim)
+    mask_i, mask_a, mask_u : binary masks (bool arrays) of the same length as the global concatenation
+
+    Returns:
+      best_triplet : tuple of global indices (within the concatenation of all sensors)
+      points_per_capteur : dict {sensor: np.array of the 3 points (located in each sensor)}
     """
 
-    # 1) Concaténer les données de tous les capteurs
+    # 1) Concatenate the data of all sensors
     data_list = [all_data[c] for c in all_data]
     X = np.concatenate(data_list, axis=0)
 
-    # 2) Concaténer les masques (attention ici on suppose masques globaux)
-    # Si tes masques sont par capteur, il faut adapter !
+    # 2) Concatenate the masks (note: global masks are assumed here)
+    # If your masks are per sensor, this needs to be adapted!
     mask = np.logical_or.reduce([mask_i, mask_a, mask_u])
 
-    # Appliquer le masque
+    # Apply the mask
     X_masked = X[mask]
     if len(X_masked) < 3:
-        print("⚠️ Trop peu de points après masquage")
+        print("⚠️ Too few points after masking")
         return None, None
 
-    # 3) PCA 2D
+    # 3) 2D PCA
     pca = PCA(n_components=2)
     X_pca = pca.fit_transform(X_masked)
 
-    # 4) KMeans 3 clusters
+    # 4) KMeans with 3 clusters
     kmeans = KMeans(n_clusters=3, random_state=random_state)
     labels = kmeans.fit_predict(X_pca)
     centers = kmeans.cluster_centers_
 
-    # 5) Trouver pour chaque cluster le point le plus éloigné du centre
+    # 5) For each cluster, find the point farthest from the center
     extrema_indices_masked = []
     for i in range(3):
         cluster_pts = X_pca[labels == i]
@@ -251,15 +251,15 @@ def find_triplet_extrema_balanced(all_data, mask_i, mask_a, mask_u, random_state
         extrema_indices_masked.append(farthest_idx)
 
     if len(extrema_indices_masked) != 3:
-        print("⚠️ Impossible de trouver 3 points extrêmes")
+        print("⚠️ Unable to find 3 extreme points")
         return None, None
 
-    # 6) Récupérer les indices globaux dans X via le masque
+    # 6) Recover the global indices in X via the mask
     global_indices = np.where(mask)[0][extrema_indices_masked]
 
     best_triplet = tuple(global_indices)
 
-    # 7) Fonction pour mapper indices globaux vers indices locaux dans chaque capteur
+    # 7) Function to map global indices to local indices within each sensor
     capteur_names = list(all_data.keys())
     lengths = [len(all_data[name]) for name in capteur_names]
     starts = np.cumsum([0] + lengths[:-1])
@@ -270,7 +270,7 @@ def find_triplet_extrema_balanced(all_data, mask_i, mask_a, mask_u, random_state
                 return i, global_idx - start
         return None, None
 
-    # 8) Extraire points locaux pour chaque capteur
+    # 8) Extract the local points for each sensor
     points_per_capteur = {name: [] for name in capteur_names}
     for gi in best_triplet:
         ci, li = find_local_index(gi)
@@ -285,105 +285,105 @@ def find_triplet_extrema_balanced(all_data, mask_i, mask_a, mask_u, random_state
 
 
 def find_triplet_extrema_balanced(all_data, mask, n_candidates=5, random_state=42):
-    # Concatène les données de tous les capteurs
+    # Concatenate the data of all sensors
     X = np.hstack([all_data[key] for key in ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']])
-    
-    # Appliquer le masque booléen (ex: mask_i)
+
+    # Apply the boolean mask (e.g. mask_i)
     X_masked = X[mask]
     X_masked = X_masked[np.isfinite(X_masked).all(axis=1)]
-    
+
     if len(X_masked) < 3:
         return None
-   
-    # PCA 2D
+
+    # 2D PCA
     pca = PCA(n_components=2)
     X_pca = pca.fit_transform(X_masked)
-    
-    # KMeans à 3 clusters
+
+    # KMeans with 3 clusters
     kmeans = KMeans(n_clusters=3, random_state=random_state)
     labels = kmeans.fit_predict(X_pca)
     centers = kmeans.cluster_centers_
-    
-    # Pour chaque cluster, garde les n_candidates points les plus éloignés du centre
+
+    # For each cluster, keep the n_candidates points farthest from the center
     candidates_per_cluster = []
     for i in range(3):
         cluster_pts = X_pca[labels == i]
         cluster_idx = np.where(labels == i)[0]
         if len(cluster_pts) == 0:
             return None
-        
+
         dists = np.linalg.norm(cluster_pts - centers[i], axis=1)
         sorted_idx = np.argsort(dists)[::-1]
         top_candidates_idx = sorted_idx[:n_candidates]
         candidates_per_cluster.append(cluster_idx[top_candidates_idx])
-    
-    # Recherche du triplet avec la plus grande somme des distances inter-points
-    
+
+    # Search for the triplet with the largest sum of inter-point distances
+
     best_triplet = None
     best_score = -np.inf
-    
+
     for triplet in itertools.product(*candidates_per_cluster):
         pts = X_pca[list(triplet)]
         d01 = np.linalg.norm(pts[0] - pts[1])
         d12 = np.linalg.norm(pts[1] - pts[2])
         d20 = np.linalg.norm(pts[2] - pts[0])
         score = d01 + d12 + d20
-        
+
         min_dist_threshold = 1.0
         if min(d01, d12, d20) < min_dist_threshold:
             continue
-        
+
         if score > best_score:
             best_score = score
             best_triplet = triplet
 
     return best_triplet
-    
+
 
 
 def find_global_triplet_extrema(all_data, masks, random_state=42):
     """
-    Trouve un triplet global d'indices (un par voyelle) en faisant une PCA + KMeans sur tous les capteurs concaténés.
+    Find a global triplet of indices (one per vowel) by running PCA + KMeans on all concatenated sensors.
 
     Args:
         all_data (dict): {'TT': array(N,2), 'TD': array(N,2), ...}
         masks (dict): {'i': bool array(N,), 'a': bool array(N,), 'u': bool array(N,)}
-        random_state (int): pour la reproductibilité KMeans.
+        random_state (int): for KMeans reproducibility.
 
     Returns:
-        dict ou None: {'TT': [pt_i, pt_a, pt_u], 'TD': [...], ...} ou None si échec.
+        dict or None: {'TT': [pt_i, pt_a, pt_u], 'TD': [...], ...} or None on failure.
     """
 
-    # Concaténer horizontalement toutes les données (N, 2*nombre_de_capteurs)
+    # Concatenate all data horizontally (N, 2*number_of_sensors)
     X_all = np.hstack([all_data[capteur] for capteur in all_data])
 
-    # Masque de validité sur toutes les colonnes (pas de NaN ni inf)
+    # Validity mask over all columns (no NaN or inf)
     valid_mask = np.isfinite(X_all).all(axis=1)
 
-    # Appliquer le masque sur les données et masques voyelles
+    # Apply the mask to the data and vowel masks
     X_valid = X_all[valid_mask]
     mask_i_valid = masks['i'][valid_mask]
     mask_a_valid = masks['a'][valid_mask]
     mask_u_valid = masks['u'][valid_mask]
 
-    # Vérification : au moins 3 points par voyelle dans les données valides
+    # Check: at least 3 points per vowel in the valid data
     if (mask_i_valid.sum() < 1) or (mask_a_valid.sum() < 1) or (mask_u_valid.sum() < 1):
-        print("⚠️ Pas assez de points valides pour toutes les voyelles")
+        print("⚠️ Not enough valid points for all vowels")
         return None
 
-    # PCA 2D
+    # 2D PCA
     pca = PCA(n_components=2)
     X_pca = pca.fit_transform(X_valid)
 
-    # KMeans 3 clusters
+    # KMeans with 3 clusters
     kmeans = KMeans(n_clusters=3, random_state=random_state)
     labels = kmeans.fit_predict(X_pca)
     centers = kmeans.cluster_centers_
 
-    # Pour retrouver les indices globaux dans les données originales
+    # To recover the global indices in the original data
     valid_idx = np.where(valid_mask)[0]
 
-    # Trouver le point le plus éloigné du centroïde dans chaque cluster
+    # Find the point farthest from the centroid in each cluster
     extrema_indices = []
     for i in range(3):
         cluster_pts = X_pca[labels == i]
@@ -395,10 +395,10 @@ def find_global_triplet_extrema(all_data, masks, random_state=42):
         extrema_indices.append(valid_idx[farthest_idx])
 
     if len(extrema_indices) != 3:
-        print("⚠️ Échec pour trouver 3 points extrêmes")
+        print("⚠️ Failed to find 3 extreme points")
         return None
 
-    # Construire le résultat : un triplet par capteur, points convertis en listes
+    # Build the result: one triplet per sensor, points converted to lists
     clicked_triplets = {}
     for capteur, data in all_data.items():
         clicked_triplets[capteur] = [data[idx].tolist() for idx in extrema_indices]
@@ -412,16 +412,16 @@ def find_triplet_extrema_fast(X, mask, random_state=42):
     if len(X_masked) < 3:
         return None
 
-    # PCA 2D
+    # 2D PCA
     pca = PCA(n_components=2)
     X_pca = pca.fit_transform(X_masked)
 
-    # KMeans à 3 centres
+    # KMeans with 3 centers
     kmeans = KMeans(n_clusters=3, random_state=random_state)
     labels = kmeans.fit_predict(X_pca)
     centers = kmeans.cluster_centers_
 
-    # Pour chaque centre, trouver le point le plus éloigné
+    # For each center, find the farthest point
     extrema_indices = []
     for i in range(3):
         cluster_pts = X_pca[labels == i]
@@ -433,7 +433,7 @@ def find_triplet_extrema_fast(X, mask, random_state=42):
         dists = np.linalg.norm(cluster_pts - centers[i], axis=1)
         farthest_idx = cluster_idx[np.argmax(dists)]
 
-        # Récupérer l’indice global dans X
+        # Recover the global index in X
         extrema_indices.append(np.where(mask)[0][farthest_idx])
 
     if len(extrema_indices) != 3:
@@ -475,16 +475,16 @@ def find_triplet_extrema_fast(X, mask, random_state=42):
 # VARIABLE_SELECTIONS = ['TT', 'TD', 'TB']
 
 
-# --- Exemple d'appel ---
+# --- Example of call ---
 
 all_data = {'TT': TT, 'TB': TB, 'TD': TD, 'JAW': JAW, 'UL': UL, 'LL': LL}
-# mask_i, mask_a, mask_u : tableaux booléens de même taille que la concaténation totale (ou à adapter selon ton code)
+# mask_i, mask_a, mask_u : boolean arrays of the same size as the total concatenation (or to be adapted to your code)
 
 best_triplet, points_per_capteur = find_triplet_extrema_balanced(all_data, mask_i, mask_a, mask_u)
 
-print("Triplet global (indices dans concaténation):", best_triplet)
+print("Global triplet (indices in the concatenation):", best_triplet)
 for capteur, pts in points_per_capteur.items():
-    print(f"{capteur} : points locaux associés au triplet global =\n{pts}")
+    print(f"{capteur}: local points associated with the global triplet =\n{pts}")
 # rom tqdm import tqdm
 
 # f
@@ -506,26 +506,26 @@ for capteur, pts in points_per_capteur.items():
 # masks = mask_i | mask_a | mask_u
 
 
-# print("🔍 Sélection globale des points extrêmes (un triplet global pour tous les capteurs)...")
+# print("🔍 Global selection of extreme points (one global triplet for all sensors)...")
 
 # clicked_triplets = find_triplet_extrema_balanced(all_data, masks)
 
 # if clicked_triplets is not None:
     # for capteur, triplet in clicked_triplets.items():
-        # print(f"✔️ Triplet global trouvé pour {capteur}: {triplet}")
+        # print(f"✔️ Global triplet found for {capteur}: {triplet}")
 # else:
-    # print("⚠️ Aucun triplet global trouvé")
- 
+    # print("⚠️ No global triplet found")
+
 theta = np.linspace(0, 2 * np.pi, 360)
 
-for label, pts in tqdm(clicked_triplets.items(), desc="📐 Tracé des ellipses"):
+for label, pts in tqdm(clicked_triplets.items(), desc="📐 Drawing the ellipses"):
     if label not in axes_dict:
-        print(f"❌ Aucun subplot trouvé pour {label}")
+        print(f"❌ No subplot found for {label}")
         continue
 
     ax = axes_dict[label]
     if len(pts) != 3:
-        print(f"⚠️ Capteur {label} incomplet pour ellipse")
+        print(f"⚠️ Sensor {label} incomplete for ellipse")
         continue
 
     p1, p2, p3 = pts
@@ -541,9 +541,9 @@ for label, pts in tqdm(clicked_triplets.items(), desc="📐 Tracé des ellipses"
     ax.axis('equal')
     ax.figure.canvas.draw_idle()
 
-# Sauvegarde finale
+# Final save
 # with open("ellipse_clicks_auto.json", "w") as f:
     # json.dump(clicked_triplets, f, indent=4)
-# print("✅ ellipse_clicks_auto.json sauvegardé :", list(clicked_triplets.keys()))
+# print("✅ ellipse_clicks_auto.json saved:", list(clicked_triplets.keys()))
 
 plt.show()

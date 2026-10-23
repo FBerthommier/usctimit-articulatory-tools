@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 warp_video_to_audio.py
-Warp (déforme temporellement) une vidéo pour que sa piste audio colle à une référence.
-Usage :
+Warp (time-warp) a video so that its audio track matches a reference.
+Usage:
     python warp_video_to_audio.py input_video.mp4 ref_audio.wav output_video.mp4
 """
 
@@ -18,17 +18,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common.usc import find_ffmpeg
 
 # ---------- CONFIG ----------
-SR = 22050              # fréquence d’échantillonnage commune
-CHROMA_HOP = 512        # hop_length pour les chroma
-SMOOTH_SIGMA = 9        # lissage du chemin DTW
+SR = 22050              # common sampling rate
+CHROMA_HOP = 512        # hop_length for the chroma
+SMOOTH_SIGMA = 9        # smoothing of the DTW path
 try:
-    FFMPEG = find_ffmpeg()   # $FFMPEG_PATH / PATH (voir common/usc.py)
+    FFMPEG = find_ffmpeg()   # $FFMPEG_PATH / PATH (see common/usc.py)
 except FileNotFoundError:
     FFMPEG = "ffmpeg"
 # ----------------------------
 
 def extract_audio(video_path, out_wav):
-    """Extrait la piste audio d’une vidéo vers un wav 1 canal / 22050 Hz."""
+    """Extract the audio track of a video to a 1-channel / 22050 Hz wav."""
     cmd = [FFMPEG, "-y", "-i", video_path,
            "-ac", "1", "-ar", str(SR), "-loglevel", "error", out_wav]
     subprocess.check_call(cmd)
@@ -36,12 +36,12 @@ def extract_audio(video_path, out_wav):
 def compute_chroma(path):
     y, _ = librosa.load(path, sr=SR)
     chroma = librosa.feature.chroma_stft(y=y, sr=SR, hop_length=CHROMA_HOP)
-    # normalisation par colonne (frame)
+    # per-column (frame) normalization
     chroma /= (chroma.max(axis=0, keepdims=True) + 1e-8)
     return chroma.T  # (frames, 12)
 
 def dtw_path(x, y):
-    """Chemin DTW simple (programmation dynamique) entre deux matrices."""
+    """Simple DTW path (dynamic programming) between two matrices."""
     dist = cdist(x, y, metric="cosine")
     N, M = dist.shape
     acc = np.zeros((N+1, M+1))
@@ -64,21 +64,21 @@ def dtw_path(x, y):
     return np.array(path)  # (len, 2)
 
 def smooth_dtw(path, sigma):
-    """Lissage gaussien du chemin."""
+    """Gaussian smoothing of the path."""
     from scipy.ndimage import gaussian_filter1d
     x = gaussian_filter1d(path[:, 0].astype(float), sigma=sigma)
     y = gaussian_filter1d(path[:, 1].astype(float), sigma=sigma)
     return np.column_stack([x, y])
 
 def create_time_map(dtw_path, fps_in, fps_out, n_frames_in):
-    """Renvoie une fonction t_out → t_in (en secondes)."""
+    """Return a function t_out → t_in (in seconds)."""
     hop_sec = CHROMA_HOP / SR
-    ref_sec = dtw_path[:, 1] * hop_sec   # temps dans la référence
-    src_sec = dtw_path[:, 0] * hop_sec   # temps dans la vidéo source
-    # Interpolation monotone
+    ref_sec = dtw_path[:, 1] * hop_sec   # time in the reference
+    src_sec = dtw_path[:, 0] * hop_sec   # time in the source video
+    # Monotonic interpolation
     f = interp1d(ref_sec, src_sec, kind='linear',
                  bounds_error=False, fill_value=(src_sec[0], src_sec[-1]))
-    # On échantillonne sur chaque frame de sortie
+    # Sample on each output frame
     out_dur = ref_sec[-1]
     n_out = int(np.round(out_dur * fps_out))
     out_times = np.arange(n_out) / fps_out
@@ -86,14 +86,14 @@ def create_time_map(dtw_path, fps_in, fps_out, n_frames_in):
     return in_times  # array(n_out,)
 
 def write_time_map_file(time_map, path):
-    """Crée un fichier texte frame-by-frame pour minterpolate."""
+    """Create a frame-by-frame text file for minterpolate."""
     with open(path, "w") as f:
         for t in time_map:
             f.write(f"{t:.6f}\n")
 
 def warp_video(input_vid, time_map_txt, fps_out, output_vid):
-    """Warp la vidéo via le filtre vid stab / minterpolate."""
-    # On récupère le fps et le nombre de frames
+    """Warp the video via the vid stab / minterpolate filter."""
+    # Get the fps and the number of frames
     probe = subprocess.check_output([
         FFMPEG, "-i", input_vid, "-hide_banner"
     ], stderr=subprocess.STDOUT).decode()
@@ -102,8 +102,8 @@ def warp_video(input_vid, time_map_txt, fps_out, output_vid):
             fps_str = line.split(",")[-2].strip()
             break
     else:
-        raise RuntimeError("Impossible de lire le fps d’entrée.")
-    # Conversion fps_str → float (e.g. "30 fps" ou "30000/1001")
+        raise RuntimeError("Cannot read the input fps.")
+    # Conversion fps_str → float (e.g. "30 fps" or "30000/1001")
     if "/" in fps_str:
         num, den = map(float, fps_str.split("/"))
         fps_in = num / den
@@ -126,7 +126,7 @@ def warp_video(input_vid, time_map_txt, fps_out, output_vid):
     subprocess.check_call(cmd)
 
 def replace_audio_with_ref(video_warped, ref_audio, final_out):
-    """Remplace l’audio de la vidéo warped par l’audio de référence."""
+    """Replace the audio of the warped video with the reference audio."""
     cmd = [
         FFMPEG, "-y",
         "-i", video_warped,
@@ -148,15 +148,15 @@ def main():
     from common.usc import usc_dir
 
     _p = argparse.ArgumentParser(
-        description="Warping simple d'une vidéo IRM sur un audio de référence (DTW chroma).")
+        description="Simple warping of an MRI video onto a reference audio (chroma DTW).")
     _p.add_argument("--usc-timit-root", default=None)
     _p.add_argument("--speaker", default="F1")
     _p.add_argument("--stem", default="usctimit_mri_f1_001_005",
-                    help="Préfixe des fichiers (vidéo avi_withaudio + audio EMA homologue)")
+                    help="File prefix (avi_withaudio video + matching EMA audio)")
     _p.add_argument("--input-video", default=None,
-                    help="Chemin direct de la vidéo (surcharge --stem/base USC-TIMIT)")
+                    help="Direct path to the video (overrides --stem/USC-TIMIT base)")
     _p.add_argument("--ref-audio", default=None,
-                    help="Chemin direct de l'audio de référence (surcharge)")
+                    help="Direct path to the reference audio (overrides)")
     _p.add_argument("--output-video", default="testvideowarp.avi")
     _p.add_argument("--fps-out", type=float, default=23.18)
     _a, _ = _p.parse_known_args()
@@ -170,32 +170,32 @@ def main():
     fps_out = _a.fps_out
 
     with tempfile.TemporaryDirectory() as tmp:
-        print("Extraction audio…")
+        print("Audio extraction…")
         src_wav = os.path.join(tmp, "src.wav")
         extract_audio(input_video, src_wav)
 
-        print("Calcul des chroma…")
+        print("Computing chroma…")
         chroma_src = compute_chroma(src_wav)
         chroma_ref = compute_chroma(ref_audio)
 
-        print("Alignement DTW…")
+        print("DTW alignment…")
         path = dtw_path(chroma_src, chroma_ref)
         path = smooth_dtw(path, SMOOTH_SIGMA)
 
-        print("Création du time-map…")
+        print("Creating the time-map…")
         time_map = create_time_map(path, fps_in=None, fps_out=fps_out,
                                    n_frames_in=None)
         time_map_txt = os.path.join(tmp, "timestamps.txt")
         write_time_map_file(time_map, time_map_txt)
 
-        print("Warping vidéo…")
+        print("Video warping…")
         warped_no_audio = os.path.join(tmp, "warped_no_audio.mp4")
         warp_video(input_video, time_map_txt, fps_out, warped_no_audio)
 
-        print("Injection de l’audio de référence…")
+        print("Injecting the reference audio…")
         replace_audio_with_ref(warped_no_audio, ref_audio, output_video)
 
-    print("Fini ! Vidéo warpée :", output_video)
+    print("Done! Warped video:", output_video)
 
 if __name__ == "__main__":
     main()

@@ -15,8 +15,8 @@ import soundfile as sf
 from sklearn.decomposition import PCA
 from scipy.signal import butter, filtfilt
 
-DTWIRM = 1  # switch entre méthodes
-# === CHEMINS (paramétrables : --usc-timit-root / --outputs-dir / --speaker) ===
+DTWIRM = 1  # switch between methods
+# === PATHS (configurable: --usc-timit-root / --outputs-dir / --speaker) ===
 import sys
 import argparse
 from pathlib import Path as _P
@@ -24,40 +24,40 @@ sys.path.insert(0, str(_P(__file__).resolve().parents[1]))
 from common.usc import outputs_dir, usc_dir
 
 _parser = argparse.ArgumentParser(
-    description="Animation EMA + audio (figures par phrase, sortie vidéo).")
+    description="EMA + audio animation (per-sentence figures, video output).")
 _parser.add_argument("--usc-timit-root", default=None)
 _parser.add_argument("--speaker", default="F1")
 _parser.add_argument("--outputs-dir", default=None)
 _args, _ = _parser.parse_known_args()
 
 _OUT = outputs_dir(_args.outputs_dir) / "video"
-if DTWIRM:  # dtw sur irm (EMA originaux en .mat)
+if DTWIRM:  # dtw on MRI (original EMA in .mat)
     mat_dir = usc_dir("mat", speaker=_args.speaker, cli_root=_args.usc_timit_root)
     trans_dir = usc_dir("trans", speaker=_args.speaker, cli_root=_args.usc_timit_root)
     wav_dir = usc_dir("ema_wav", speaker=_args.speaker, cli_root=_args.usc_timit_root)
     out_dir = _OUT / _args.speaker / "EMAfig2"
-    # répertoire contenant les .npy d'estimations EMA (produits par batch_estimEMA)
+    # directory containing the EMA estimation .npy files (produced by batch_estimEMA)
     ESTIM_DIR = _OUT / f"{_args.speaker}ctw" / "ESTIM"
-else:  # dtw sur ema (EMA estimés en .npy)
-    mat_dir = _OUT / f"{_args.speaker}ctw" / "EMA"  # EMA estimés (npy)
+else:  # dtw on ema (estimated EMA in .npy)
+    mat_dir = _OUT / f"{_args.speaker}ctw" / "EMA"  # estimated EMA (npy)
     trans_dir = usc_dir("mri_trans", speaker=_args.speaker, cli_root=_args.usc_timit_root)
     wav_dir = usc_dir("mri_wav", speaker=_args.speaker, cli_root=_args.usc_timit_root)
     out_dir = _OUT / f"{_args.speaker}ctw" / "EMAdtwfig"
 
 
-# La structure statistique est supposée être la même après dtw
+# The statistical structure is assumed to be the same after dtw
 pca_file = str(_P(__file__).resolve().parent / "pca_objects_f1.json")
 os.makedirs(out_dir, exist_ok=True)
 
-# === PARAMÈTRES ===
+# === PARAMETERS ===
 slowdown_factor = 4.0
 fps = 25
 
-# === FONCTIONS UTILITAIRES ===
+# === UTILITY FUNCTIONS ===
 
-# --- Fonction filtre passe-bas Butterworth zéro-phase ---
+# --- Zero-phase Butterworth low-pass filter function ---
 def lowpass_filter_zero_phase(x, cutoff=8.0, fs=100.0, order=4):
-    """Filtre passe-bas Butterworth zéro-phase sur chaque colonne du signal x."""
+    """Zero-phase Butterworth low-pass filter on each column of signal x."""
     b, a = butter(order, cutoff / (fs / 2), btype="low")
     x_filt = np.zeros_like(x)
     for i in range(x.shape[1]):
@@ -92,13 +92,13 @@ def load_usctimit_channels(mat_path):
 
 def read_ema_npy(filepath):
     """
-    Lecture d'un fichier EMA .npy.
-    - Gère format attendu : {'ema_blocks': { 'TT':..., ... }, 'metadata': ...}
-    - Ou format simplifié : { 'TT':..., 'TD': ..., ... }
-    Retourne : dictionnaire { 'TT': ndarray (N,2), ... }
+    Read an EMA .npy file.
+    - Handles the expected format: {'ema_blocks': { 'TT':..., ... }, 'metadata': ...}
+    - Or the simplified format: { 'TT':..., 'TD': ..., ... }
+    Returns: dictionary { 'TT': ndarray (N,2), ... }
     """
     data = np.load(filepath, allow_pickle=True)
-    # si c'est un array dtype=object encapsulant le dict
+    # if it's an object-dtype array wrapping the dict
     if hasattr(data, "item"):
         try:
             data_item = data.item()
@@ -107,27 +107,27 @@ def read_ema_npy(filepath):
     else:
         data_item = data
 
-    # Cas 1 : ancien format avec 'ema_blocks'
+    # Case 1: old format with 'ema_blocks'
     if isinstance(data_item, dict) and 'ema_blocks' in data_item:
         ema_blocks = data_item['ema_blocks']
         return ema_blocks
 
-    # Cas 2 : format direct dict {'TT':..., ...}
+    # Case 2: direct dict format {'TT':..., ...}
     if isinstance(data_item, dict) and all(isinstance(v, (np.ndarray, list)) for v in data_item.values()):
         return data_item
 
-    # Si format inattendu : tenter d'interpréter comme ndarray 2D concaténée (T, D)
+    # If unexpected format: try to interpret as a concatenated 2D ndarray (T, D)
     arr = np.array(data_item)
     if arr.ndim == 2:
-        # supposer colonnes concaténées (Nx12), construire dict TT,TD,...
+        # assume concatenated columns (Nx12), build dict TT,TD,...
         noms = ['TT','TD','TB','JAW','UL','LL']
         out = {}
         if arr.shape[1] % 2 == 0 and arr.shape[1] // 2 >= len(noms):
-            # prendre les 6 premiers paires de colonnes
+            # take the first 6 pairs of columns
             for i, n in enumerate(noms):
                 out[n] = arr[:, 2*i:2*i+2]
             return out
-    raise ValueError(f"Format .npy inattendu pour {filepath}")
+    raise ValueError(f"Unexpected .npy format for {filepath}")
 
 def extract_phoneme_labels_per_frame(trans_path, n_frames, srate):
     labels = [''] * n_frames
@@ -151,9 +151,9 @@ def make_transformed_signals(channel_dict, pca_objects):
     pts = []
     datas = []
     for n in noms:
-        # si la clé absente, on lève une erreur plus explicite
+        # if the key is missing, raise a more explicit error
         if n not in channel_dict:
-            raise KeyError(f"Capteur attendu '{n}' absent dans channel_dict")
+            raise KeyError(f"Expected sensor '{n}' missing in channel_dict")
         signal = np.asarray(channel_dict[n])
         datas.append(signal)
         pt_ellipse = np.array([transform_with_pca(pca_objects[n], point, 2) for point in signal])
@@ -162,8 +162,8 @@ def make_transformed_signals(channel_dict, pca_objects):
 
 def make_transformed_signals_npy(channel_dict, pca_objects):
     """
-    Transforme les signaux EMA (format .npy) en points projetés sur les ellipses PCA + données brutes.
-    Identique à make_transformed_signals mais tolère la forme déjà en npy.
+    Transform the EMA signals (.npy format) into points projected on the PCA ellipses + raw data.
+    Same as make_transformed_signals but tolerates the already-npy shape.
     """
     noms = ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']
     pts = []
@@ -171,13 +171,13 @@ def make_transformed_signals_npy(channel_dict, pca_objects):
 
     for n in noms:
         if n not in channel_dict:
-            print(f"⚠️ Capteur {n} absent dans channel_dict")
+            print(f"⚠️ Sensor {n} missing in channel_dict")
             continue
 
-        signal = channel_dict[n]   # déjà un np.array (N,2)
+        signal = channel_dict[n]   # already a np.array (N,2)
         datas.append(signal)
 
-        # Projection PCA point par point
+        # Point-by-point PCA projection
         pt_ellipse = np.array([
             transform_with_pca(pca_objects[n], point, 2)
             for point in signal
@@ -200,7 +200,7 @@ def plot_all_articulators_with_pca(ax, channel_dict, pca_objects, colors):
     for i, param in enumerate(noms):
         data = np.asarray(channel_dict[param])
         ax.plot(data[:,0], data[:,1], lw=0.5, color=colors(i), label=param)
-        # Ellipse PCA
+        # PCA ellipse
         if param in pca_objects:
             pca = pca_objects[param]
             angle = np.degrees(np.arctan2(pca.components_[0,1], pca.components_[0,0]))
@@ -233,7 +233,7 @@ def render_video_opencv(fig, update_func, output_path, n_frames, fps=25):
         video.write(cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
     if video:
         video.release()
-        print(f"✅ AVI généré : {output_path}")
+        print(f"✅ AVI generated: {output_path}")
 
 def slow_down_audio_librosa(input_wav, output_wav, factor=4.0):
     y,sr = librosa.load(input_wav, sr=None)
@@ -241,7 +241,7 @@ def slow_down_audio_librosa(input_wav, output_wav, factor=4.0):
     D_slow = librosa.phase_vocoder(D, rate=1/factor, hop_length=512)
     y_slow = librosa.istft(D_slow, hop_length=512)
     sf.write(output_wav, y_slow, sr)
-    print(f"✅ Audio ralenti sauvegardé : {output_wav}")
+    print(f"✅ Slowed audio saved: {output_wav}")
     
 def extract_audio_from_mat(mat_path, wav_path):
     mat = scipy.io.loadmat(mat_path)
@@ -255,7 +255,7 @@ def extract_audio_from_mat(mat_path, wav_path):
             signal = signal/np.max(np.abs(signal))
             sf.write(wav_path, signal, srate)
             return srate
-    raise ValueError("Canal AUDIO non trouvé")
+    raise ValueError("AUDIO channel not found")
 
 def add_slow_audio_and_convert(avi_path, mat_path, mp4_path, factor=4.0):
     temp_wav = "temp_audio.wav"
@@ -278,11 +278,11 @@ def add_slow_audio_and_convert_npy(avi_path, wav_name, mp4_path, factor=4.0):
     final.write_videofile(mp4_path, codec="libx264", audio_codec="aac")
     os.remove(slowed_wav)
 
-# === SCRIPT BATCH ===
+# === BATCH SCRIPT ===
 
 if DTWIRM:
     mat_files = sorted([f for f in os.listdir(mat_dir) if f.lower().endswith(".mat")])
-else: # attention les mat_files sont maintenant des npy pour ne pas tout réécrire
+else: # careful, mat_files are now npy files to avoid rewriting everything
     mat_files = sorted([f for f in os.listdir(mat_dir) if f.lower().endswith(".npy")])
 
 wav_files = sorted([f for f in os.listdir(wav_dir) if f.lower().endswith(".wav")])
@@ -297,40 +297,40 @@ for mat_name, trans_name, wav_name in pairs:
     trans_path = os.path.join(trans_dir, trans_name)
     wav_path = os.path.join(wav_dir, wav_name)
     
-    print(f"\n▶ Traitement : {mat_name} + {trans_name} + {wav_name}")
-    
-    # Charger données EMA (origine .mat ou npy selon DTWIRM)
+    print(f"\n▶ Processing: {mat_name} + {trans_name} + {wav_name}")
+
+    # Load EMA data (from .mat or npy depending on DTWIRM)
     if DTWIRM:
-        # EMA originaux à partir du .mat
+        # original EMA from the .mat
         channel_dict, srate = load_usctimit_channels(mat_path)
-        # Transformer avec PCA
+        # transform with PCA
         pts, datas = make_transformed_signals(channel_dict, pca_objects)
-        phoneme_labels = extract_phoneme_labels_per_frame(trans_path, pts.shape[1], srate)   
+        phoneme_labels = extract_phoneme_labels_per_frame(trans_path, pts.shape[1], srate)
     else:
-        # EMA estimés (déjà en .npy)
-        channel_dict = read_ema_npy(mat_path)   # renvoie un dict avec TT, TD, TB, etc.
+        # estimated EMA (already in .npy)
+        channel_dict = read_ema_npy(mat_path)   # returns a dict with TT, TD, TB, etc.
         pts, datas = make_transformed_signals_npy(channel_dict, pca_objects)
         phoneme_labels = extract_phoneme_labels_per_frame(trans_path, pts.shape[1], 100)   
 
-    # --- Charger estimations SPARC (séparé) et projet PCA pour superposition ---
-    # on cherche un fichier .npy d'estimations correspondant au même stem que mat_name
+    # --- Load SPARC estimations (separate) and PCA project for superposition ---
+    # look for an estimation .npy file matching the same stem as mat_name
     base_stem = os.path.splitext(mat_name)[0]
     estim_path = os.path.join(ESTIM_DIR, base_stem + ".npy")
     pts_estim, datas_estim = None, None
     if os.path.exists(estim_path):
         try:
-            estim_dict = read_ema_npy(estim_path)  # renvoie dict {'TT':(N,2), ...}
+            estim_dict = read_ema_npy(estim_path)  # returns dict {'TT':(N,2), ...}
 
-            # --- Filtrage passe-bas 8 Hz zéro phase ---
+            # --- 8 Hz zero-phase low-pass filtering ---
             for key in estim_dict:
                 data = estim_dict[key]
                 if data is not None and data.ndim == 2 and data.shape[0] > 10:
                     estim_dict[key] = lowpass_filter_zero_phase(data, cutoff=4.0, fs=100.0, order=4)
 
-            # --- Transformation PCA ou autre traitement ensuite ---
+            # --- PCA transformation or further processing afterwards ---
             pts_estim, datas_estim = make_transformed_signals_npy(estim_dict, pca_objects)
 
-            # si la longueur diffère, on aligne (troncature au minimum)
+            # if the length differs, align (truncate to the minimum)
             if pts_estim.shape[1] != pts.shape[1]:
                 Nmin = min(pts_estim.shape[1], pts.shape[1])
                 pts_estim = pts_estim[:, :Nmin, :]
@@ -339,50 +339,50 @@ for mat_name, trans_name, wav_name in pairs:
                 datas = datas[:, :Nmin, :]
                 phoneme_labels = phoneme_labels[:Nmin]
         except Exception as e:
-            print(f"⚠️ Problème lecture estimations {estim_path} : {e}")
+            print(f"⚠️ Problem reading estimations {estim_path}: {e}")
             pts_estim, datas_estim = None, None
 
-    # Créer figure (mêmes affichages que version d'origine)
+    # Create figure (same displays as the original version)
     fig, ax = plt.subplots(figsize=(8,6))
     plot_all_articulators_with_pca(ax, channel_dict, pca_objects, colors)
     
     n_channels = 6    
-    # --- Initialisation des couches graphiques ---
+    # --- Initialization of graphic layers ---
     lines, lines2, lines_estim, lines_estim_data, text_annotations, distance_lines = [], [], [], [], [], []
 
     for i in range(n_channels):
-        # Points EMA PCA (réel)
+        # PCA EMA points (real)
         (line,) = ax.plot([], [], 'ro', markersize=10, label=f'EMA {i}' if i == 0 else "")
         lines.append(line)
 
-        # Points EMA transformés
+        # Transformed EMA points
         (line2,) = ax.plot([], [], 'bo', markersize=5, label=f'TRANS {i}' if i == 0 else "")
         lines2.append(line2)
 
-        # Points estimés PCA (si disponibles)
+        # Estimated PCA points (if available)
         (line_est,) = ax.plot([], [], 'o', color='orange', markersize=10, label=f'ESTIM {i}' if i == 0 else "")
         lines_estim.append(line_est)
 
-        # Données estimées reconstruites (datas_estim)
+        # Reconstructed estimated data (datas_estim)
         (line_est_data,) = ax.plot([], [], 'o', color='purple', markersize=5, label=f'ESTIM_DATA {i}' if i == 0 else "")
         lines_estim_data.append(line_est_data)
 
-        # --- Ligne reliant les 2 points non projetés (distance visuelle) ---
+        # --- Line connecting the 2 non-projected points (visual distance) ---
         (dist_line,) = ax.plot([], [], '-', color='gray', linewidth=4, alpha=0.6)
         distance_lines.append(dist_line)
     
-        # Annotation texte
+        # Text annotation
         text = ax.text(0, 0, "", fontsize=20, color='black')
         text_annotations.append(text)
 
     # for i in range(n_channels):
-        # line, = ax.plot([], [], 'ro', markersize=10)   # origine (proj PCA)
-        # line2, = ax.plot([], [], 'bo', markersize=5)   # données brutes
+        # line, = ax.plot([], [], 'ro', markersize=10)   # origin (PCA proj)
+        # line2, = ax.plot([], [], 'bo', markersize=5)   # raw data
         # text = ax.text(0,0,'',fontsize=20,color='black',ha='center',va='bottom')
         # lines.append(line)
         # lines2.append(line2)
         # text_annotations.append(text)
-        # # point estimations (si présentes) en vert pour bien distinguer
+        # # estimation points (if present) in green to clearly distinguish
         # line_est, = ax.plot([], [], 'go', markersize=6)
         # lines_estim.append(line_est)
     
@@ -395,7 +395,7 @@ for mat_name, trans_name, wav_name in pairs:
             lines[i].set_data([x_e], [y_e])
             lines2[i].set_data([x_d], [y_d])
 
-            # --- Estimations si disponibles ---
+            # --- Estimations if available ---
             if pts_estim is not None:
                 x_est, y_est = pts_estim[i][frame % N]
                 lines_estim[i].set_data([x_est], [y_est])
@@ -404,8 +404,8 @@ for mat_name, trans_name, wav_name in pairs:
                 x_dest, y_dest = datas_estim[i][frame % N]
                 lines_estim_data[i].set_data([x_dest], [y_dest])
 
-                # --- Tracer une ligne épaisse entre les deux points non projetés ---
-                # On dessine une ligne reliant datas (bleu) et datas_estim (violet)
+                # --- Draw a thick line between the two non-projected points ---
+                # We draw a line connecting datas (blue) and datas_estim (purple)
                 if i >= len(distance_lines):
                     (dist_line,) = ax.plot(
                         [x_d, x_dest], [y_d, y_dest],
@@ -416,7 +416,7 @@ for mat_name, trans_name, wav_name in pairs:
                 else:
                     distance_lines[i].set_data([x_d, x_dest], [y_d, y_dest])
 
-            # --- Texte du phonème ---
+            # --- Phoneme text ---
             phon = phoneme_labels[frame % N]
             text_annotations[i].set_position((x_e, y_e + 0.5))
             text_annotations[i].set_text(phon)
@@ -435,4 +435,4 @@ for mat_name, trans_name, wav_name in pairs:
     plt.close(fig)
     
     # break
-print("\n🎬 Traitement batch terminé !")
+print("\n🎬 Batch processing done!")

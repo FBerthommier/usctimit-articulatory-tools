@@ -9,23 +9,23 @@ import sys
 import argparse
 from pathlib import Path
 
-# --- Configuration (CLI ; voir common/usc.py) ---
+# --- Configuration (CLI; see common/usc.py) ---
 _HERE = Path(__file__).resolve().parent
 _REPO = _HERE.parent
 
 _p = argparse.ArgumentParser(
-    description="Conversion EMA -> ellipses/coord. polaires + animation GIF (capteurs TT/TD/TB/JAW/LIP/TNG).")
+    description="EMA -> ellipses/polar coords conversion + GIF animation (TT/TD/TB/JAW/LIP/TNG sensors).")
 _p.add_argument("--mat", default=str(_REPO / "tests" / "usctimit_ema_f1_001_005.mat"),
-                help="Fichier .mat USC-TIMIT (défaut : tests/usctimit_ema_f1_001_005.mat)")
+                help="USC-TIMIT .mat file (default: tests/usctimit_ema_f1_001_005.mat)")
 _p.add_argument("--trans", default=str(_REPO / "tests" / "usctimit_ema_f1_001_005.trans"),
-                help="Fichier .trans correspondant")
+                help="Matching .trans file")
 _p.add_argument("--clicks", default=str(_HERE / "ellipse_clicks_tng2.json"),
-                help="JSON des triplets de clics (ellipses)")
+                help="JSON of click triplets (ellipses)")
 _p.add_argument("--out-gif", default="animation_2points-phon2.gif")
 _p.add_argument("--stride", type=int, default=1,
-                help="Sous-échantillonnage des trames (ex. 10 : GIF 10x plus léger, vitesse réelle conservée avec --fps srate/stride)")
+                help="Frame subsampling (e.g. 10: GIF 10x lighter, real speed preserved with --fps srate/stride)")
 _p.add_argument("--fps", type=int, default=100,
-                help="Images par seconde du GIF (défaut 100 = vitesse réelle à srate ~100 Hz)")
+                help="Frames per second of the GIF (default 100 = real speed at srate ~100 Hz)")
 _args, _ = _p.parse_known_args()
 
 
@@ -68,24 +68,24 @@ def read_all_ema_from_usctimit(filepath):
             'TNG': TNG
         }
     except KeyError as e:
-        print(f"⚠️ Clé manquante dans channel_dict: {e}")
+        print(f"⚠️ Missing key in channel_dict: {e}")
         ema_blocks = {}
 
     return ema_blocks
 
 def extract_phoneme_labels_per_frame(trans_path, n_frames, srate):
     """
-    Associe à chaque trame un phonème issu du fichier .trans
+    Assign to each frame a phoneme from the .trans file
 
     Args:
-        trans_path (str): chemin vers le fichier .trans
-        n_frames (int): nombre total de trames EMA
-        srate (float): fréquence d’échantillonnage EMA
+        trans_path (str): path to the .trans file
+        n_frames (int): total number of EMA frames
+        srate (float): EMA sampling rate
 
     Returns:
-        phoneme_labels (list of str): liste de longueur n_frames avec le phonème actif
+        phoneme_labels (list of str): list of length n_frames with the active phoneme
     """
-    phoneme_labels = [''] * n_frames  # Initialisé vide
+    phoneme_labels = [''] * n_frames  # Initialized empty
 
     with open(trans_path, 'r') as f:
         reader = csv.reader(f)
@@ -98,24 +98,24 @@ def extract_phoneme_labels_per_frame(trans_path, n_frames, srate):
                 label = row[2].strip().lower()
                 start_idx = int(start_t * srate)
                 end_idx = int(end_t * srate)
-                end_idx = min(end_idx, n_frames)  # Sécurité bornes
+                end_idx = min(end_idx, n_frames)  # Bounds safety
                 for i in range(start_idx, end_idx):
                     phoneme_labels[i] = label
             except ValueError:
-                continue  # Ignore lignes invalides
+                continue  # Ignore invalid lines
 
     return phoneme_labels
 
-# --- 🔄 TRANSFORMATION POLAIRE ---
+# --- 🔄 POLAR TRANSFORMATION ---
 def triangle_orientation(p1, p2, p3):
     mat = np.array([[p1[0], p1[1], 1],
                     [p2[0], p2[1], 1],
                     [p3[0], p3[1], 1]])
     return np.linalg.det(mat)
 
-# FONCTION REMPLACEE
+# REPLACED FUNCTION
 # def r2_to_complex_transform_direct(p1, p2, p3):
-    # x1, y1 = p3 # i/a/u en entrée
+    # x1, y1 = p3 # i/a/u as input
     # x2, y2 = p2
     # x3, y3 = p1
     # h = (x1 + x2 + x3) / 3
@@ -141,9 +141,9 @@ def triangle_orientation(p1, p2, p3):
         # return complex(real, imag)
     # return transform
 
-# PAS UTILISEE
+# NOT USED
 # def complex_to_r2_transform_direct(p1, p2, p3):
-    # x1, y1 = p3  # même ordre que dans r2_to_complex_transform_direct
+    # x1, y1 = p3  # same order as in r2_to_complex_transform_direct
     # x2, y2 = p2
     # x3, y3 = p1
     # h = (x1 + x2 + x3) / 3
@@ -162,15 +162,15 @@ def triangle_orientation(p1, p2, p3):
     # arot = (np.pi / 3) - phi1
     # R = np.array([[np.cos(arot), -np.sin(arot)],
                   # [np.sin(arot), np.cos(arot)]])
-    # T = R @ iM  # T : transformation directe (2×2)
+    # T = R @ iM  # T: forward transformation (2×2)
 
-    # # Inverse globale de la transformation
+    # # Global inverse of the transformation
     # inv_T = np.linalg.inv(T)
 
     # def inverse_transform(C: complex):
         # real, imag = C.real, C.imag
         # X, Y = inv_T @ np.array([real, imag])
-        # return X + h, Y + k  # recentrage inverse
+        # return X + h, Y + k  # inverse recentering
 
     # return inverse_transform
 
@@ -179,17 +179,17 @@ def build_transform_trunc(p1, p2, p3):
     x2, y2 = p2
     x3, y3 = p1
 
-    # Barycentre
+    # Barycenter
     h = (x1 + x2 + x3) / 3
     k = (y1 + y2 + y3) / 3
 
-    # Centrage
+    # Centering
     cx1r = np.zeros((2, 3))
     cx1r[:, 0] = x1 - h, y1 - k
     cx1r[:, 1] = x2 - h, y2 - k
     cx1r[:, 2] = x3 - h, y3 - k
 
-    # Orientation cohérente
+    # Consistent orientation
     if triangle_orientation(cx1r[:, 0], cx1r[:, 1], cx1r[:, 2]) < 0:
         cx1r = cx1r[:, [0, 2, 1]]
 
@@ -199,17 +199,17 @@ def build_transform_trunc(p1, p2, p3):
     iM = pinv(np.diag(S)) @ Ur.T
     icx1r = iM @ cx1r
 
-    # Rotation pour aligner sur l’axe canonique
+    # Rotation to align with the canonical axis
     phi1 = np.angle(icx1r[0, 0] + 1j * icx1r[1, 0])
     arot = (np.pi / 3) - phi1
     R = np.array([[np.cos(arot), -np.sin(arot)],
                   [np.sin(arot),  np.cos(arot)]])
-    T = R @ iM  # Transformation complète vers ℂ
+    T = R @ iM  # Complete transformation to ℂ
 
     def transform_trunc(x, y):
         X = x - h
         Y = y - k
-        z = T @ np.array([X, Y])  # Complexe (real, imag)
+        z = T @ np.array([X, Y])  # Complex (real, imag)
         phase = np.arctan2(z[1], z[0])
         u = np.array([np.cos(phase), np.sin(phase)])
         X_trunc, Y_trunc = np.linalg.inv(T) @ u
@@ -217,9 +217,9 @@ def build_transform_trunc(p1, p2, p3):
 
     return transform_trunc
 
-# Fonction A GARDER et qui est utilisée dans ema2polar3e.py
+# Function TO KEEP, used in ema2polar3e.py
 # def ellipse_point_from_phase(p1, p2, p3, phase):
-    # x1, y1 = p3  # Ordre cohérent avec i/a/u
+    # x1, y1 = p3  # Order consistent with i/a/u
     # x2, y2 = p2
     # x3, y3 = p1
     # h = (x1 + x2 + x3) / 3
@@ -229,11 +229,11 @@ def build_transform_trunc(p1, p2, p3):
     # cx1r[:, 1] = x2 - h, y2 - k
     # cx1r[:, 2] = x3 - h, y3 - k
 
-    # # Orientation normale
+    # # Normal orientation
     # if triangle_orientation(cx1r[:, 0], cx1r[:, 1], cx1r[:, 2]) < 0:
         # cx1r = cx1r[:, [0, 2, 1]]
 
-    # # Matrice de forme
+    # # Shape matrix
     # M = np.sqrt(2 / 3) * cx1r
     # Ur, S, _ = svd(M)
     # iM = pinv(np.diag(S)) @ Ur.T
@@ -244,18 +244,18 @@ def build_transform_trunc(p1, p2, p3):
                   # [np.sin(arot),  np.cos(arot)]])
     # T = R @ iM
 
-    # # Point de phase unitaire dans ℂ → R²
+    # # Unit-phase point in ℂ → R²
     # u = np.array([np.cos(phase), np.sin(phase)])
     # x, y = np.linalg.inv(T) @ u
     # return x + h, y + k
 
-# --- 📁 CHARGEMENT DES CLICS ---
+# --- 📁 LOADING THE CLICKS ---
 with open(_args.clicks, "r") as f:
     raw = json.load(f)
 clicked_triplets = {k.upper(): [np.array(p) for p in v] for k, v in raw.items()}
-print("✅ Clics chargés pour :", list(clicked_triplets.keys()))
+print("✅ Clicks loaded for:", list(clicked_triplets.keys()))
 
-# --- ⚙️ CHARGEMENT DES DONNÉES ---
+# --- ⚙️ LOADING THE DATA ---
 def load_usctimit_channels(mat_path):
     mat = scipy.io.loadmat(mat_path)
     ema_key = [k for k in mat.keys() if not k.startswith("__")][0]
@@ -270,13 +270,13 @@ def load_usctimit_channels(mat_path):
             channel_dict[name] = signal
     return channel_dict, srate
 
-# --- 📐 CALCUL LIP ---
+# --- 📐 LIP COMPUTATION ---
 def compute_lip(UL, LL):
     UL = UL[:, :2]
     LL = LL[:, :2]
     LIP = np.zeros_like(LL)
-    LIP[:, 1] = np.sqrt((UL[:, 1] - LL[:, 1])**2 + (UL[:, 0] - LL[:, 0])**2)  # Distance verticale
-    LIP[:, 0] = (UL[:, 0] + LL[:, 0]) / 2  # Moyenne horizontale
+    LIP[:, 1] = np.sqrt((UL[:, 1] - LL[:, 1])**2 + (UL[:, 0] - LL[:, 0])**2)  # Vertical distance
+    LIP[:, 0] = (UL[:, 0] + LL[:, 0]) / 2  # Horizontal mean
     return LIP
 
 def compute_tng(TT, TD):
@@ -288,7 +288,7 @@ def compute_tng(TT, TD):
     TNG[:, 1] = TD[:, 0]/ np.sqrt(TD[:, 0]**2 + TD[:, 1]**2)
     return TNG
 
-# --- 📊 CALCUL DES PHASES ---
+# --- 📊 PHASE COMPUTATION ---
 def make_transformed_signals(channel_dict, clicked_triplets, transform_fn):
     noms_in = ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']
     noms_out = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
@@ -302,18 +302,18 @@ def make_transformed_signals(channel_dict, clicked_triplets, transform_fn):
 
         datas_dict[name] = signal[:, :2]
 
-    # Calculer LIP à partir de UL et LL
+    # Compute LIP from UL and LL
     datas_dict['LIP'] = compute_lip(datas_dict['UL'], datas_dict['LL'])
 
-    # Calculer TNG à partir de TT et TB
+    # Compute TNG from TT and TB
     datas_dict['TNG'] = compute_tng(datas_dict['TT'], datas_dict['TD'])
 
-    # Liste des données à tracer selon noms_out
+    # List of data to plot according to noms_out
     datas = [datas_dict[n] for n in noms_out]
-    
+
     labels_to_plot = list(clicked_triplets.keys())
     n = len(labels_to_plot)
-    
+
     signals = []
 
     for i, label in enumerate(noms_out):
@@ -321,7 +321,7 @@ def make_transformed_signals(channel_dict, clicked_triplets, transform_fn):
         time = np.arange(len(data))
 
         if label not in clicked_triplets:
-            print(f"⚠️ Triplet manquant pour {label}")
+            print(f"⚠️ Missing triplet for {label}")
             continue
 
         p1, p2, p3 = clicked_triplets[label]
@@ -329,7 +329,7 @@ def make_transformed_signals(channel_dict, clicked_triplets, transform_fn):
 
         pt_ellipse = np.array([transform(x, y) for x, y in data])
         signals.append(pt_ellipse)
-             
+
     return np.array(signals), np.array(datas)
 
 def draw_ellipse_from_three_points_direct(p1, p2, p3, theta):
@@ -345,7 +345,7 @@ def draw_ellipse_from_three_points_direct(p1, p2, p3, theta):
         SD4[k1, :] = [d1, d2]
     return SD4
 
-def plot_raw_signals_with_ellipses(channel_dict, clicked_triplets):     
+def plot_raw_signals_with_ellipses(channel_dict, clicked_triplets):
     noms_in = ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']
     noms_out = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     datas_dict = {}
@@ -385,8 +385,8 @@ def plot_raw_signals_with_ellipses(channel_dict, clicked_triplets):
     # plt.show()
     return fig, axes
 
-# --- 🧪 UTILISATION ---
-# Remplace ceci par ton propre chemin + fonction de transformation
+# --- 🧪 USAGE ---
+# Replace this with your own path + transformation function
 mat_path = _args.mat
 trans_path = _args.trans
 channel_dict, srate = load_usctimit_channels(mat_path)
@@ -402,83 +402,83 @@ phoneme_labels = extract_phoneme_labels_per_frame(
     srate=srate
 )
 
-# Sous-échantillonnage optionnel (allège le GIF ; vitesse réelle si fps = srate/stride)
+# Optional subsampling (lightens the GIF; real speed if fps = srate/stride)
 if _args.stride > 1:
     phoneme_labels = phoneme_labels[::_args.stride]
     pts = pts[:, ::_args.stride]
     datas = datas[:, ::_args.stride]
 
-# Solution d'animation gif
+# GIF animation solution
 import matplotlib.animation as animation
 from matplotlib.animation import PillowWriter
 
-N = pts.shape[1]  # Nombre de frames (ex: 228)
-lines = []    # Points mobiles sur ellipse (rouges)
-lines2 = []   # Points mobiles sur données (bleus)
+N = pts.shape[1]  # Number of frames (e.g. 228)
+lines = []    # Moving points on the ellipse (red)
+lines2 = []   # Moving points on the data (blue)
 
-# Initialisation des points dans les 6 subplots
+# Initialize the points in the 6 subplots
 for ax in axes:
-    line, = ax.plot([], [], 'ro', markersize=5)  # point rouge = ellipse
-    line2, = ax.plot([], [], 'bo', markersize=5) # point bleu = données
+    line, = ax.plot([], [], 'ro', markersize=5)  # red point = ellipse
+    line2, = ax.plot([], [], 'bo', markersize=5) # blue point = data
     lines.append(line)
     lines2.append(line2)
 
-# 1. Avant animation
+# 1. Before animation
 # text_annotation = fig.text(0.5, 0.50, '', ha='center', va='center', fontsize=20)
-# plt.tight_layout(rect=(0, 0, 1, 0.88))  # Réserve l'espace pour le texte
+# plt.tight_layout(rect=(0, 0, 1, 0.88))  # Reserve space for the text
 coin = 0
 if coin:
     text_annotations = []
     for ax in axes:
-        # Position relative dans le coin supérieur gauche de chaque subplot
+        # Relative position in the top-left corner of each subplot
         txt = ax.text(0.05, 0.95, '', transform=ax.transAxes,
                       fontsize=20, verticalalignment='top')
         text_annotations.append(txt)
-else:   
+else:
     text_annotations = []
     for ax in axes:
-        # Position provisoire, on la mettra à jour dynamiquement
+        # Provisional position, will be updated dynamically
         txt = ax.text(0, 0, '', fontsize=20, color='black', ha='center', va='bottom')
         text_annotations.append(txt)
 
 def update(frame):
     for i, (label, (p1, p2, p3)) in enumerate(clicked_triplets.items()):
-        # Point sur l’ellipse
-        # Phase → point sur ellipse
+        # Point on the ellipse
+        # Phase → point on the ellipse
         x_ellipse, y_ellipse = pts[i][frame % N]
-        # Donnée brute → point bleu
+        # Raw data → blue point
         x_data, y_data = datas[i][frame % N]
-        # # Mise à jour des positions
+        # # Update the positions
         lines[i].set_data([x_ellipse], [y_ellipse])
         lines2[i].set_data([x_data], [y_data])
 
         if coin:
-            # Texte du phonème
+            # Phoneme text
             phon = phoneme_labels[frame % N]
             ext_annotations[i].set_text(f"{phon}")
-        else:   
-            # Mise à jour du texte juste au-dessus du point rouge
+        else:
+            # Update the text just above the red point
             phon = phoneme_labels[frame % N]
-            # text_annotations[i].set_position((x_ellipse, y_ellipse + 0.5))  # Ajuste le +0.5 si nécessaire
+            # text_annotations[i].set_position((x_ellipse, y_ellipse + 0.5))  # Adjust the +0.5 if needed
             # text_annotations[i].set_text(phon)
-            # Obtenir la hauteur de l’axe pour un offset relatif
+            # Get the axis height for a relative offset
             ax = axes[i]
             ymin, ymax = ax.get_ylim()
-            offset = 0.05 * (ymax - ymin)  # 5% de la hauteur du subplot
+            offset = 0.05 * (ymax - ymin)  # 5% of the subplot height
             text_annotations[i].set_position((x_ellipse, y_ellipse + offset))
             text_annotations[i].set_text(phon)
 
     return lines + lines2 + text_annotations
 
-# # Fonction de mise à jour pour chaque frame
+# # Update function for each frame
 # def update(frame):
     # for i, (label, (p1, p2, p3)) in enumerate(clicked_triplets.items()):
-        # # Phase → point sur ellipse
+        # # Phase → point on the ellipse
         # x_ellipse, y_ellipse = pts[i][frame % N]
-        # # Donnée brute → point bleu
+        # # Raw data → blue point
         # x_data, y_data = datas[i][frame % N]
 
-        # # Mise à jour des positions
+        # # Update the positions
         # lines[i].set_data([x_ellipse], [y_ellipse])
         # lines2[i].set_data([x_data], [y_data])
 
@@ -493,20 +493,20 @@ ani = animation.FuncAnimation(
     interval=50
 )
 
-# Affichage ou sauvegarde
+# Display or save
 ani.save(_args.out_gif, writer=PillowWriter(fps=_args.fps))
 # plt.show()
 
-# N = phases.shape[1]  
+# N = phases.shape[1]
 # lines = []
 
 
-# # Initialisation des points mobiles
+# # Initialize the moving points
 # for ax in axes:
     # line, = ax.plot([], [], 'ro', markersize=5)
     # lines.append(line)
 
-# # Fonction appelée à chaque frame pour animer les 6 points
+# # Function called at each frame to animate the 6 points
 # def update(frame):
     # for i, (label, (p1, p2, p3)) in enumerate(clicked_triplets.items()):
         # phase = phases[i][frame % N]
@@ -517,25 +517,25 @@ ani.save(_args.out_gif, writer=PillowWriter(fps=_args.fps))
 # # Animation
 # ani = animation.FuncAnimation(fig, update, frames=N, blit=True, interval=50)
 
-# # Sauvegarde en .gif (remplace le chemin par un local si besoin)
+# # Save as .gif (replace the path with a local one if needed)
 # ani.save("animation_ellipses2.gif", writer=PillowWriter(fps=20))
 # # plt.show()
 
 
 
-# Supposons que vous ayez déjà :
-# - fig : votre figure avec les 6 subplots
-# - update : votre fonction de mise à jour pour chaque frame
-# - frames : nombre d'images (typiquement len(phases))
-# - artists_init : les éléments graphiques à animer
+# Assume you already have:
+# - fig: your figure with the 6 subplots
+# - update: your update function for each frame
+# - frames: number of images (typically len(phases))
+# - artists_init: the graphic elements to animate
 
 # ani = animation.FuncAnimation(
     # fig,
     # update,
-    # frames=len(phases),  # ou une autre longueur selon vos données
+    # frames=len(phases),  # or another length depending on your data
     # blit=True,
     # interval=50
 # )
 
-# Sauvegarde en .gif avec PillowWriter
+# Save as .gif with PillowWriter
 # ani.save("animation_ellipses.gif", writer=PillowWriter(fps=20))

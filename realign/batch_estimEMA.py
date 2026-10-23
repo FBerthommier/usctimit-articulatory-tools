@@ -12,17 +12,17 @@ import scipy.io
 from scipy.stats import pearsonr, zscore
 
 # -------------------------------
-# Vérification version PyTorch
+# PyTorch version check
 # -------------------------------
 if torch.__version__ < "2.6":
     raise RuntimeError(
-        f"PyTorch version {torch.__version__} détectée. Il faut PyTorch >= 2.6 pour charger WavLM."
+        f"PyTorch version {torch.__version__} detected. PyTorch >= 2.6 is required to load WavLM."
     )
 
 warnings.filterwarnings("ignore", message="Support for mismatched key_padding_mask and attn_mask is deprecated")
 
 # -------------------------------
-# Imports SPARC (package vendorisé dans <dépôt>/sparc) + configuration
+# SPARC imports (vendored package in <repo>/sparc) + configuration
 # -------------------------------
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common.usc import (add_repo_to_path, find_ffmpeg, linear_model_path,
@@ -33,12 +33,12 @@ add_repo_to_path()
 import argparse
 
 _parser = argparse.ArgumentParser(
-    description="Estimation de qualité des EMA réalignés (corrélation EMA réf vs estimé).")
+    description="Quality estimation of the realigned EMA (correlation ref EMA vs estimated).")
 _parser.add_argument("--usc-timit-root", default=None,
-                     help="Racine USC-TIMIT (défaut : $USCTIMIT_ROOT ou <dépôt>/USC-TIMIT/OneDrive_1_16-06-2025)")
-_parser.add_argument("--speaker", default="F1", help="Locuteur USC-TIMIT (F1, F5, M1...)")
-_parser.add_argument("--outputs-dir", default=None, help="Répertoire de sortie (défaut : $OUTPUTS_DIR ou <dépôt>/outputs)")
-_parser.add_argument("--device", default="cpu", help="cpu ou cuda:0")
+                     help="USC-TIMIT root (default: $USCTIMIT_ROOT or <repo>/USC-TIMIT/OneDrive_1_16-06-2025)")
+_parser.add_argument("--speaker", default="F1", help="USC-TIMIT speaker (F1, F5, M1...)")
+_parser.add_argument("--outputs-dir", default=None, help="Output directory (default: $OUTPUTS_DIR or <repo>/outputs)")
+_parser.add_argument("--device", default="cpu", help="cpu or cuda:0")
 _args, _ = _parser.parse_known_args()
 
 from sparc.src_extractor import SourceExtractor
@@ -48,7 +48,7 @@ from sparc.inversion import Inversion
 ffmpeg_path = Path(find_ffmpeg())
 
 # -------------------------------
-# Chemins des modèles et données
+# Paths of models and data
 # -------------------------------
 linear_model_path = str(linear_model_path())
 output_dir = outputs_dir(_args.outputs_dir)
@@ -65,7 +65,7 @@ speaker_encoder = SpeakerEncoder(spk_ft_ckpt=None, device=device)
 inversion_model = Inversion(linear_model_path=linear_model_path, device=device)
 
 # -------------------------------
-# Fonctions utilitaires
+# Utility functions
 # -------------------------------
 def read_ema_file_usctimit(filepath):
     mat = scipy.io.loadmat(filepath)
@@ -86,7 +86,7 @@ def read_ema_file_usctimit(filepath):
             sig = channel_dict[name]['signal'][:, :2]
             ema_blocks[name] = sig
         else:
-            print(f"⚠️ Canal manquant : {name}")
+            print(f"⚠️ Missing channel: {name}")
     return ema_blocks, channel_dict
 
 
@@ -123,7 +123,7 @@ def upsample_ema_to_100Hz(tar_ema, fs_in=50, fs_out=100):
     return tar_ema_100Hz
 
 # -------------------------------
-# Boucle principale
+# Main loop
 # -------------------------------
 ema_files = sorted(ema_wav_dir.glob("*.wav"))
 tar_files = sorted(tar_dir.glob("*.mat"))
@@ -131,34 +131,34 @@ N = None
 pairs = list(zip(ema_files[:N], tar_files[:N]))
 
 for ref_wav_file, tar_file in pairs:
-    print(f"\n🎵 Traitement paire : ref={ref_wav_file.name}  |  tar={tar_file.name}")
+    print(f"\n🎵 Processing pair: ref={ref_wav_file.name}  |  tar={tar_file.name}")
 
-    # 1️⃣ Estimation SPARC (≈50 Hz)
+    # 1️⃣ SPARC estimation (≈50 Hz)
     features_ref = feature_extractor([ref_wav_file])
     ref_ema_outputs = inversion_model._extract_ema(wavs=features_ref.get("wav"), outputs=features_ref)
     ref_ema = ref_ema_outputs.get("ema")
     if ref_ema.ndim == 3 and ref_ema.shape[0] == 1:
         ref_ema = ref_ema[0]
 
-    # 2️⃣ Lecture EMA réelle (100 Hz)
+    # 2️⃣ Read real EMA (100 Hz)
     tar_ema_dict, _ = read_ema_file_usctimit(str(tar_file))
     tar_ema = np.hstack([tar_ema_dict[k] for k in ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']])
     tar_ema = interpolate_nans(tar_ema)
 
-    # Décimation du tar_ema à 50 Hz pour comparaison
+    # Decimate tar_ema to 50 Hz for comparison
     tar_ema_50Hz = decimate(tar_ema, 2, axis=0, zero_phase=True)
 
-    # Normalisation
+    # Normalization
     ref_norm = normalize_per_track(ref_ema)
-    # On supprime la renormalisation
+    # We remove the renormalization
     # tar_norm = normalize_per_track(tar_ema_50Hz)
 
-    # Alignement
+    # Alignment
     L = min(len(ref_norm), len(tar_ema_50Hz))
     n_channels = min(ref_norm.shape[1], tar_ema_50Hz.shape[1])
     ref, tar = ref_norm[:L, :n_channels], tar_ema_50Hz[:L, :n_channels]
 
-    # Corrélations et inversion
+    # Correlations and inversion
     corrs = []
     for i in range(n_channels):
         r = np.corrcoef(ref[:, i], tar[:, i])[0, 1]
@@ -167,19 +167,19 @@ for ref_wav_file, tar_file in pairs:
             ref[:, i] = -ref[:, i]
             r = -r
         corrs.append(r)
-    print("→ Corrélations (après inversion éventuelle) :", np.round(corrs, 3))
+    print("→ Correlations (after possible inversion):", np.round(corrs, 3))
 
-    # 🔁 Renormalisation sur l’échelle tar_ema
+    # 🔁 Renormalization onto the tar_ema scale
     ref_renorm = np.copy(ref)
     for i in range(n_channels):
         m_t, s_t = np.nanmean(tar[:, i]), np.nanstd(tar[:, i])
         m_r, s_r = np.nanmean(ref[:, i]), np.nanstd(ref[:, i])
         ref_renorm[:, i] = (ref[:, i] - m_r) / s_r * s_t + m_t if s_r > 0 else m_t
 
-    # Suréchantillonnage 50 → 100 Hz
+    # Upsampling 50 → 100 Hz
     ref_100Hz = upsample_ema_to_100Hz(ref_renorm, fs_in=50, fs_out=100)
 
-    # Reconstruction par canaux
+    # Reconstruction per channel
     estim_dict = {}
     labels = ["TT", "TD", "TB", "JAW", "UL", "LL"]
     for i, name in enumerate(labels):
@@ -187,6 +187,6 @@ for ref_wav_file, tar_file in pairs:
 
     out_file = ESTIM_DIR / (ref_wav_file.stem + ".npy")
     np.save(out_file, estim_dict)
-    print(f"✅ Sauvegardé : {out_file}")
+    print(f"✅ Saved: {out_file}")
 
-print("\n🎯 Traitement terminé avec succès.")
+print("\n🎯 Processing completed successfully.")
