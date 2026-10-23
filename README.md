@@ -128,7 +128,14 @@ Le positionnement des pastilles EMA sur l'IRM (panneau droite) reprend la
 recette historique de `plot2irm.py` — IRM en miroir horizontal (tête à
 droite), langue `scale (3.5, -2.70) / offset (1220, 103)`, lèvres-mâchoire
 `scale (2.5, -2.5) / offset (1200, 100)` — calibrée pour les composites
-1400×600 (figure 800×600 + IRM 600×600).
+1400×600 (figure 800×600 + IRM 600×600), avec recalage automatique de la
+translation de tête (corrélation de phase des frames moyennes).
+
+Option `--contours` : superpose en plus les **contours à champs récepteurs**
+(langue de la pointe au dos, lèvres, mâchoire ; gabarits + champs gaussiens
+par pastille + Kalman, similitude rigide à l'échelle physique 2,9 mm/px) —
+cf. `realign/ema_fields.py` et `AUDIT_PROJECTION_EMA_IRM.md`. Les sorties
+sont suffixées `_contours` pour conserver les vidéos sans contours.
 
 ## Licences et crédits
 

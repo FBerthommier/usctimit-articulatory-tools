@@ -134,3 +134,24 @@ lisses, mouvement visible selon l'articulation.
    (supervision sur la base USC-TIMIT), ancrage palatin par grid-search —
    ré-implémentation complète et conforme de Kim et al. 2014, avec en plus
    la reconstruction de contour que l'article laisse en perspective.
+
+## 5. Intégration vidéo (réalisée)
+
+L'option **`--contours`** de `realign/video_ema_irm.py` superpose les trois
+contours (langue pointe→dos en rouge, lèvres en magenta, mâchoire en cyan)
+sur le panneau IRM, en plus des pastilles, avec :
+
+- **Kalman** vitesse-constante sur les pastilles avant reconstruction
+  (jerk −64…−71 %, cf. §3) ;
+- **similitude rigide** à l'échelle physique (3,04 px/mm), translation
+  ancrée sur la recette + recalage de tête par corrélation de phase ;
+- **atténuation pendant les silences** identique aux pastilles
+  (`--sil-brightness`, défaut 0,25 — pastilles et contours restent visibles
+  mais fortement estompés) ;
+- sorties suffixées **`_contours`** (`*_contours_ema_irm.mp4`) : les vidéos
+  précédentes sans contours sont conservées à côté.
+
+Vidéos générées : `f1_001_005` et `f1_346_350` (parole et silence vérifiés
+visuellement). Les points 1 et 3 ci-dessus restent ouverts (pastilles
+brutes toujours affichées selon la recette historique ; gabarits non
+appris).

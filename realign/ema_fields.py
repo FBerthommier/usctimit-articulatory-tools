@@ -44,16 +44,11 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-_p = argparse.ArgumentParser(description="Champs récepteurs EMA -> contours (prototype).")
-_p.add_argument("--mat", default=str(Path(__file__).resolve().parents[1] / "tests" / "usctimit_ema_f1_001_005.mat"))
-_p.add_argument("--avi", default=str(Path(__file__).resolve().parents[1] / "tests" / "usctimit_mri_f1_001_005.avi"))
-_p.add_argument("--kalman-q", type=float, default=30.0,
-                help="Bruit de processus Kalman (mm/s^2) : plus grand = plus réactif")
-_p.add_argument("--sensor-noise", type=float, default=0.3,
-                help="Bruit de mesure pastille (mm, écart-type)")
-_ARGS, _ = _p.parse_known_args()
-
 OUT_DIR = Path(__file__).resolve().parents[1] / "outputs" / "ema_fields"
+
+# Valeurs par défaut (constants réutilisables par d'autres scripts)
+KALMAN_Q = 30.0        # bruit de processus (mm/s^2)
+SENSOR_NOISE = 0.3     # bruit de mesure pastille (mm)
 
 
 # --------------------------------------------------------------- chargement
@@ -226,8 +221,16 @@ def smoothness_metrics(traj):
 
 # --------------------------------------------------------------- démonstration
 def main():
+    import argparse
+    _p = argparse.ArgumentParser(description="Champs récepteurs EMA -> contours (prototype).")
+    _p.add_argument("--mat", default=str(Path(__file__).resolve().parents[1] / "tests" / "usctimit_ema_f1_001_005.mat"))
+    _p.add_argument("--avi", default=str(Path(__file__).resolve().parents[1] / "tests" / "usctimit_mri_f1_001_005.avi"))
+    _p.add_argument("--kalman-q", type=float, default=KALMAN_Q)
+    _p.add_argument("--sensor-noise", type=float, default=SENSOR_NOISE)
+    args, _ = _p.parse_known_args()
+
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    coils, srate = load_coils(_ARGS.mat)
+    coils, srate = load_coils(args.mat)
     print(f"[in ] {len(coils)} capteurs @ {srate:.2f} Hz, {len(coils['TT'])} trames")
 
     # repos = moyenne de la phrase (peut être remplacée par une pose de repos)
@@ -235,7 +238,7 @@ def main():
 
     # contours bruts vs kalman
     contours_raw = receptive_field_contour(coils, rest)
-    coils_k = kalman_coils(coils, srate, _ARGS.kalman_q, _ARGS.sensor_noise)
+    coils_k = kalman_coils(coils, srate, args.kalman_q, args.sensor_noise)
     contours_k = receptive_field_contour(coils_k, rest)
 
     for name in ("tongue", "lips", "jaw"):
@@ -245,7 +248,7 @@ def main():
               f"jerk RMS {j0:8.3f} -> {j1:8.3f} mm/trame^3")
 
     # frame IRM moyenne + carte rigide ancrée sur la recette actuelle
-    frame = mean_mri_frame(_ARGS.avi)
+    frame = mean_mri_frame(args.avi)
     from video_ema_irm import RECIPE_JAWLIP, RECIPE_TONGUE, LEFT_PANEL_W  # recette (même dossier)
     panel_ref = {}
     for n, rec in (("TT", RECIPE_TONGUE), ("TD", RECIPE_TONGUE), ("TB", RECIPE_TONGUE),
