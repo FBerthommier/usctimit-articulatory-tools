@@ -34,7 +34,7 @@ USC_EMA_SENSORS = ["TT", "TD", "TB", "JAW", "UL", "LL"]
 SPARC_EMA_CHANNELS_12 = ["TDX", "TDY", "TBX", "TBY", "TTX", "TTY",
                          "LIX", "LIY", "ULX", "ULY", "LLX", "LLY"]
 
-# 9-parameter selection derived from the 12 channels (cf. view3d/View3DMRIema.py)
+# 9-parameter selection derived from the 12 channels (cf. experimental/View3DMRIema.py)
 EMA_CHANNELS_9 = ["TTx", "TTy", "TDx", "TDy", "TBx", "TBy", "JAW", "LP", "LA"]
 #   JAW = norm(JAWx, JAWy) ; LP = (ULx + LLx) / 2 ; LA = ||UL - LL||
 

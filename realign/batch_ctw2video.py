@@ -500,6 +500,8 @@ if not vid_files or not tar_files:
 
 print(f"📂 {len(vid_files)} video files")
 pairs = list(zip(ema_files[:nb_pairs], tar_files[:nb_pairs]))  # [:nb_pairs] 1 pair for test
+if _args.limit:
+    pairs = pairs[:_args.limit]
 # pairs = list(zip(tar_files[:nb_pairs], ema_files[:nb_pairs]))  # [:nb_pairs] 1 pair for test
 
 # -------------------------------
@@ -576,15 +578,16 @@ for (ref_wav_file, tar_wav_file), vid_file in zip(pairs, vid_files):
         cap.release()
 
         # Writing the output video # CTW CHANGE HERE
-        video_out = video_save_dir / "F1ctw" / "MP4" / f"{vid_file.stem}.mp4"
-        temp_vid  = video_save_dir / "F1ctw" / "AVI" / f"{vid_file.stem}.avi"
+        video_out = video_save_dir / f"{_args.speaker}ctw" / "MP4" / f"{vid_file.stem}.mp4"
+        temp_vid  = video_save_dir / f"{_args.speaker}ctw" / "AVI" / f"{vid_file.stem}.avi"
 
-        fourcc = cv2.VideoWriter_fourcc(*'XVID')
-        out = cv2.VideoWriter(str(temp_vid), fourcc, fps, (width, height)) 
-
-        # create the directories if needed
+        # create the directories BEFORE opening the VideoWriter
+        # (cv2.VideoWriter silently fails on a missing parent directory)
         video_out.parent.mkdir(parents=True, exist_ok=True)
         temp_vid.parent.mkdir(parents=True, exist_ok=True)
+
+        fourcc = cv2.VideoWriter_fourcc(*'XVID')
+        out = cv2.VideoWriter(str(temp_vid), fourcc, fps, (width, height))
 
         for idx in frame_indices:
             out.write(frames[idx])
