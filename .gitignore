@@ -7,11 +7,11 @@ __pycache__/
 dist/
 build/
 
-# Environnements
+# Environments
 .venv/
 venv/
 
-# Sorties des pipelines (régénérables)
+# Pipeline outputs (regenerable)
 outputs/
 results/
 *.npy
@@ -24,16 +24,16 @@ results/
 !tests/fixtures/*.npy
 !sparc/sample_audio/*.wav
 
-# Base USC-TIMIT (8,3 Go) : jamais dans le dépôt
+# USC-TIMIT corpus (8.3 GB): never in the repository
 USC-TIMIT/
 usctimit*.zip
 
-# Modèles volumineux (voir models/README.md)
+# Heavy models (see models/README.md)
 models/*.ckpt
 models/*.pkl
 models/*.pt
 
-# Fichiers temporaires / OS
+# Temporary / OS files
 *.tmp
 Thumbs.db
 .DS_Store

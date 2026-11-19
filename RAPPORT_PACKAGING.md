@@ -1,123 +1,133 @@
-# Rapport de packaging — usctimit-articulatory-tools
+# Packaging report — usctimit-articulatory-tools
 
-Date : 2026-10-21. Sources : `P:\Pythoncode\SPARC\Speech-Articulatory-Coding-main\`
-(« SPARC » ci-dessous) et `P:\Pythoncode\Ema2polar\` + `P:\Pythoncode\Ema2polar\USC-TIMIT\`
-(« Ema2polar »). Copie réalisée par `P:\Pythoncode\SPARC\build_repo.py` (98 fichiers),
-puis nettoyage des chemins et ajout de `common/`, `demos/`, docs, tests, CI.
+Historical record (2026-10-21; paths below are pre-restructure, see
+MIGRATION.md §6 for the current layout). Sources:
+`P:\Pythoncode\SPARC\Speech-Articulatory-Coding-main\` ("SPARC" below) and
+`P:\Pythoncode\Ema2polar\` + `P:\Pythoncode\Ema2polar\USC-TIMIT\`
+("Ema2polar"). Copy made by `P:\Pythoncode\SPARC\build_repo.py` (98
+files), followed by path cleanup and the addition of `common/`, `demos/`,
+docs, tests, CI.
 
-## 1. Fichiers retenus (49 scripts + assets)
+## 1. Files retained (49 scripts + assets)
 
 ### sparc/ — upstream intact (MIT, Berkeley Speech Group)
 sparc/{block,generator,inversion,sparc,speech,spk_encoder,src_extractor,__init__}.py,
-scripts/{encode_audio.py, extract_librittsr.sh}, configs/*.yaml, models/*.yaml,
-notebooks/demo.ipynb, setup.py, requirements-minimal.txt, README.md,
-images/articulatory_coding.png, sample_audio/*.wav.
-**Écartés dans la zone** : `inversion_sau.py`, `sparc_sau.py`, `spk_encoder_sau.py`,
-`src_extractor-sau.py` (backups locaux de l'amont).
+scripts/{encode_audio.py, extract_librittsr.sh}, configs/*.yaml,
+models/*.yaml, notebooks/demo.ipynb, setup.py, requirements-minimal.txt,
+README.md, images/articulatory_coding.png, sample_audio/*.wav.
+**Excluded from the source zone**: `inversion_sau.py`, `sparc_sau.py`,
+`spk_encoder_sau.py`, `src_extractor-sau.py` (local backups of upstream
+files).
 
 ### realign/ (15)
-`batch_ctw2ema`, `batch_dtw2ema`, `batch_estimEMA`, `apply_dtw_video` (ex-7),
-`batch_ctw2video` (ex-4), `run_inversion_dtw` (ex-11), `batch_2mask` (ex-2),
-`plot2irm` (ex-5), `comparema` (ex-8b), `batch_dynacorr` (ex-3), `animelaudio` (ex-8) ;
-ref/ : `CTWimprove`, `remixref`, `verifdur` (ex-3), `extractavi2wav` (ex-2).
-Assets : `mask_680x680.png`, `param6.json`, `pca_objects_f1.json`.
+`batch_ctw2ema`, `batch_dtw2ema`, `batch_estimEMA`, `apply_dtw_video`
+(ex-7), `batch_ctw2video` (ex-4), `run_inversion_dtw` (ex-11),
+`batch_2mask` (ex-2), `plot2irm` (ex-5), `comparema` (ex-8b),
+`batch_dynacorr` (ex-3), `animelaudio` (ex-8); ref/: `CTWimprove`,
+`remixref`, `verifdur` (ex-3), `extractavi2wav` (ex-2).
+Assets: `mask_680x680.png`, `param6.json`, `pca_objects_f1.json`.
 
 ### view3d/ (6)
 `View3DEMAsimplified` (ex-6), `View3DMRIema` (ex-4), `EffectiveDim` (ex-2),
 `CausalDim` (ex-4), `DetectHoarseShoes` (ex-7), `Ref3Dchoice`.
 
 ### ema2polar/ (20 + 2 JSON)
-`ema2polar` (ex-3g), `drawellipse` (ex-6), `projectR2C` (ex-2), `readema` (ex-8),
-`readmat` (ex-4), `readtrans` (ex-3), `plotmat` (ex-12), `plotphase` (ex-6),
-`compact` (ex-4), `cumlangue` (ex-2), `icalangue` (ex-3), `associerIRM` (ex-6),
-`warp_video_to_audio`, `wrapvideo` (ex-9), `slowirm` (ex-3), `sidebyside` (ex-4),
-`convert2mp4`, `vocema`, `extractframes` (ex-2), `BSpca`.
-Assets : `ellipse_clicks.json`, `ellipse_clicks_tng2.json`.
-NB : `readema.py` et `vocema.py` lisent le corpus **MOCHA** (hors périmètre,
-non inclus) ; conservés comme utilitaires avec `--mocha-dir`.
+`ema2polar` (ex-3g), `drawellipse` (ex-6), `projectR2C` (ex-2), `readema`
+(ex-8), `readmat` (ex-4), `readtrans` (ex-3), `plotmat` (ex-12),
+`plotphase` (ex-6), `compact` (ex-4), `cumlangue` (ex-2), `icalangue`
+(ex-3), `associerIRM` (ex-6), `warp_video_to_audio`, `wrapvideo` (ex-9),
+`slowirm` (ex-3), `sidebyside` (ex-4), `convert2mp4`, `vocema`,
+`extractframes` (ex-2), `BSpca`.
+Assets: `ellipse_clicks.json`, `ellipse_clicks_tng2.json`.
+NB: `readema.py` and `vocema.py` read the **MOCHA** corpus (out of scope,
+not included); kept as utilities with `--mocha-dir`.
 
 ### synth/ (5)
-`synthSYL` (racine SPARC), Maeda/`synthSYLVcourtes` (ex-3, version finale
-04/2026 des synthSYL*), Maeda/`VLAMvidmaker` (ex-2), Maeda/`VLAMmetrics` (ex-5),
-Maeda/`superpose` (ex-2).
+`synthSYL` (SPARC root), Maeda/`synthSYLVcourtes` (ex-3, final 04/2026
+revision of the synthSYL* family), Maeda/`VLAMvidmaker` (ex-2),
+Maeda/`VLAMmetrics` (ex-5), Maeda/`superpose` (ex-2).
 
-### tests/ (~9,4 Mo commités)
-wavs F1/F5 EMA+IRM (`usctimit_{ema,mri}_{f1,f5}_001_005.wav`, `f1_036_040`),
-`usctimit_ema_f1_001_005.{mat,trans}` (+ `usctimit_ema_f5_001_005.mat`),
-`usctimit_mri_f1_001_005.avi` (100 Ko) et `usctimit_mri_f1_001_005_withaudio.avi`
-(6,9 Mo — entrée de la démo c), figures existantes (ema-mri-alignement*.png,
-emasynt*.png, usctimit_mri_f1_046_050_compare_ctw.png), `sample1/2.wav`,
-`001.wav`, `001-synth.wav`, `test_readers.py`.
+### tests/ (~9.4 MB committed)
+F1/F5 EMA+MRI wavs (`usctimit_{ema,mri}_{f1,f5}_001_005.wav`,
+`f1_036_040`), `usctimit_ema_f1_001_005.{mat,trans}` (+
+`usctimit_ema_f5_001_005.mat`), `usctimit_mri_f1_001_005.avi` (100 KB) and
+`usctimit_mri_f1_001_005_withaudio.avi` (6.9 MB — demo c input), existing
+figures (ema-mri-alignement*.png, emasynt*.png,
+usctimit_mri_f1_046_050_compare_ctw.png), `sample1/2.wav`, `001.wav`,
+`001-synth.wav`, `test_readers.py`.
 
-### Ajouts nouveaux
-`common/usc.py` (constantes EMA 12→9 : TTx,TTy,TDx,TDy,TBx,TBy,JAW,LP,LA avec
-JAW=‖LIx,LIy‖, LP=(ULx+LLx)/2, LA=‖UL−LL‖ ; FS_EMA_USC=100.08 Hz,
-FS_EMA_SPARC=50 Hz, FS_VIDEO_MRI=25 Hz ; résolution USCTIMIT_ROOT/FFMPEG_PATH/
-OUTPUTS_DIR), `demos/` (a–e), `README.md`, `requirements.txt`, `.gitignore`,
-`models/README.md`, `LICENSE`, `MIGRATION.md`, CI GitHub Actions (compileall +
-pytest lecteurs + ruff E9,F).
+### New additions
+`common/usc.py` (EMA 12→9 constants: TTx,TTy,TDx,TDy,TBx,TBy,JAW,LP,LA with
+JAW=‖LIx,LIy‖, LP=(ULx+LLx)/2, LA=‖UL−LL‖; FS_EMA_USC=100.08 Hz,
+FS_EMA_SPARC=50 Hz, FS_VIDEO_MRI=25 Hz; USCTIMIT_ROOT/FFMPEG_PATH/
+OUTPUTS_DIR resolution), `demos/` (a–e), `README.md`, `requirements.txt`,
+`.gitignore`, `models/README.md`, `LICENSE`, `MIGRATION.md`, GitHub
+Actions CI (compileall + reader pytest + ruff E9,F).
 
-## 2. Fichiers écartés (avec raison)
+## 2. Files excluded (with reason)
 
-| Catégorie | Exemples | Raison |
+| Category | Examples | Reason |
 |---|---|---|
-| Bloc jPCA complet | `JpcaBasic*.py` (5), `jPCAfeed*.py` (3), `jPCATestboucle*.py` (9), `ijPCABasic*.py` (5), `jpca_results_corriges.npz`, figures `jpca_*.png`, `Comp-jPCA*.png`, `jPCAtrajectories*.png` | directive explicite du cahier des charges |
-| Versions intermédiaires numérotées (~150 fichiers) | `comparema` 1–8a, `View3DEMA` 2–6b, `View3DEMAsimplified` 1–5, `View3DMRIema` 1–3b, `run_inversion_dtw` 1–10 + dummy/sau, `plotmat` 1–11, `wrapvideo` 1–8, `associerIRM` 1–5, `drawellipse` 1–5, `readema` 1–7, `readmat` 1–3, `readtrans` 1–2, `compact` 1–3, `plotphase` 1–5, `cumlangue` 1, `icalangue` 1–2, `slowirm` 1–2, `sidebyside` 1–3, `batch_ctw2video` 1–3, `apply_dtw_video` 1–6, `plot2irm` 1–4, `batch_dynacorr` 1–2 + `dynacorr*`, `batch_2mask` 1, `animelaudio` 1–7, `verifdur` 1–2, `extractavi2wav` 1, `ema2polar` 1–4 + 3–3f, `synthSYLVcourtes` 1–2, `VLAMmetrics` 1–4, `VLAMvidmaker` 1, `Maeda/VLAMaudmaker`, `VLAMgifmaker2`, `synthSYLVcourtes*` obsolètes, `batch_ctwinv2ROI*` (7), `batch_compare2ctwROI*`, `analyzeParam*`, `batch2param*`, `make6P*`, `Checkcorr*`, `analyseCorr*`, `visu*`, `isomix`, `riemann`, `LspEMA`, `MfccEMA`, `testcorr7`, `testson`, `click*`, `addAtoV`, `convert_video_dtw`, `batch_dtw2video`, `batch_plot2irm`, `batchrealign`, `associerIRMbatch`, `anim6ellipse`, `animellipse`, `addAudio2ellipse`, `createjson`, `testphase`, `testellipse3pt` | seule la version finale de chaque famille est retenue |
-| Prototypes jacables / jetables | `gauss2polar.py`, `trialsvd.py`, `essaiclick.py`, `drawmatlab.py`, `vocemaclick.py`, `run_inversion_dummy.py`, `run_inversion_sau.py`, `dummy_linear_model.pkl`, dossier `rgr_obs)` (parenthèse parasite), `warp_video_to_audio..py` (double extension) | jetables ou accidents d'éditeur |
-| Binaires lourds régénérables | `Speech-Articulatory-Coding-main.zip`, `vs_BuildTools.zip`, `__pycache__`, `.pytest_cache`, `*.egg-info`, vidéos de sortie (`video_comparative_final_stereo.avi` 980 Mo, `SVD_Deff\Test_OhmanK3\` ~88 Mo, `essai*.mp4`, `output*.avi/mp4`, `audio_video*.mp4`, `12secondes.avi`, `Ohman.avi`, `vlm_output*`, overlays), `.npy` intermédiaires racine (ema_segments*, corr*, Ohman*, usctimit_*_ctw_aligned...), `files/librittsr/train.txt` (43 Mo), `Kasper\` (~200 Mo), checkpoints `.pth`/`scaler_*.pkl` de la racine Pythoncode | régénérables ou privés ; commandes de régénération documentées (demos/README.md) |
-| Modèles versionnés | `model_english_1500k.ckpt` (66 Mo), `wavlm_large-9_cut-10_mngu_linear.pkl` | téléchargeables (models/README.md, HF `cheoljun95/Speech-Articulatory-Coding`) ; gitignore `models/*.ckpt|*.pkl` |
-| Corpus / projets hors périmètre | `Ema2polar\MOCHA\` (+ `mocha-timit.txt`), `Ema2polar\PB\`, zip `D:\USC-TIMIT\OneDrive_1_16-06-2025.zip` (14,2 Go), base décompressée (8,3 Go) | directive explicite ; la base reste locale, pointée par `$USCTIMIT_ROOT` |
-| Divers | `F1cut\` (9,3 Mo, coupes dérivées des wav de la base), `alvocbase/` (introuvable), `F01_B01_S01_R01_F.mov` (corrompu : « moov atom not found »), figures de travail non pipeline (BSextract*.png, Triangle*, phase-distrib*, XY-separation*, jpca_*, etc.), GIF/vidéos USC-TIMIT\ | régénérables, inexistants ou invalides |
+| Full jPCA block | `JpcaBasic*.py` (5), `jPCAfeed*.py` (3), `jPCATestboucle*.py` (9), `ijPCABasic*.py` (5), `jpca_results_corriges.npz`, `jpca_*.png`, `Comp-jPCA*.png`, `jPCAtrajectories*.png` | explicit scope directive |
+| Numbered intermediate versions (~150 files) | `comparema` 1–8a, `View3DEMA` 2–6b, `View3DEMAsimplified` 1–5, `View3DMRIema` 1–3b, `run_inversion_dtw` 1–10 + dummy/sau, `plotmat` 1–11, `wrapvideo` 1–8, `associerIRM` 1–5, `drawellipse` 1–5, `readema` 1–7, `readmat` 1–3, `readtrans` 1–2, `compact` 1–3, `plotphase` 1–5, `cumlangue` 1, `icalangue` 1–2, `slowirm` 1–2, `sidebyside` 1–3, `batch_ctw2video` 1–3, `apply_dtw_video` 1–6, `plot2irm` 1–4, `batch_dynacorr` 1–2 + `dynacorr*`, `batch_2mask` 1, `animelaudio` 1–7, `verifdur` 1–2, `extractavi2wav` 1, `ema2polar` 1–4 + 3–3f, `synthSYLVcourtes` 1–2, `VLAMmetrics` 1–4, `VLAMvidmaker` 1, `Maeda/VLAMaudmaker`, `VLAMgifmaker2`, obsolete `synthSYLVcourtes*`, `batch_ctwinv2ROI*` (7), `batch_compare2ctwROI*`, `analyzeParam*`, `batch2param*`, `make6P*`, `Checkcorr*`, `analyseCorr*`, `visu*`, `isomix`, `riemann`, `LspEMA`, `MfccEMA`, `testcorr7`, `testson`, `click*`, `addAtoV`, `convert_video_dtw`, `batch_dtw2video`, `batch_plot2irm`, `batchrealign`, `associerIRMbatch`, `anim6ellipse`, `animellipse`, `addAudio2ellipse`, `createjson`, `testphase`, `testellipse3pt` | only the final version of each family is retained |
+| Throwaway prototypes | `gauss2polar.py`, `trialsvd.py`, `essaiclick.py`, `drawmatlab.py`, `vocemaclick.py`, `run_inversion_dummy.py`, `run_inversion_sau.py`, `dummy_linear_model.pkl`, `rgr_obs)` folder (stray parenthesis), `warp_video_to_audio..py` (double extension) | disposable or editor accidents |
+| Regenerable heavy binaries | `Speech-Articulatory-Coding-main.zip`, `vs_BuildTools.zip`, `__pycache__`, `.pytest_cache`, `*.egg-info`, output videos (`video_comparative_final_stereo.avi` 980 MB, `SVD_Deff\Test_OhmanK3\` ~88 MB, `essai*.mp4`, `output*.avi/mp4`, `audio_video*.mp4`, `12secondes.avi`, `Ohman.avi`, `vlm_output*`, overlays), root intermediate `.npy` (ema_segments*, corr*, Ohman*, usctimit_*_ctw_aligned...), `files/librittsr/train.txt` (43 MB), `Kasper\` (~200 MB), root `.pth`/`scaler_*.pkl` checkpoints | regenerable or private; regeneration commands documented (demos/README.md) |
+| Versioned models | `model_english_1500k.ckpt` (66 MB), `wavlm_large-9_cut-10_mngu_linear.pkl` | downloadable (models/README.md, HF `cheoljun95/Speech-Articulatory-Coding`); gitignored `models/*.ckpt|*.pkl` |
+| Corpora / out-of-scope projects | `Ema2polar\MOCHA\` (+ `mocha-timit.txt`), `Ema2polar\PB\`, `D:\USC-TIMIT\OneDrive_1_16-06-2025.zip` (14.2 GB), extracted corpus (8.3 GB) | explicit directive; the corpus stays local, pointed to by `$USCTIMIT_ROOT` |
+| Miscellaneous | `F1cut\` (9.3 MB, derived cuts of corpus wavs), `alvocbase/` (not found), `F01_B01_S01_R01_F.mov` (corrupted: "moov atom not found"), non-pipeline working figures (BSextract*.png, Triangle*, phase-distrib*, XY-separation*, jpca_*...), USC-TIMIT GIFs/videos | regenerable, non-existent or invalid |
 
-## 3. Tests réalisés (2026-10-21, Python 3.14.7, Windows)
+## 3. Tests performed (2026-10-21, Python 3.14.7, Windows)
 
-| Test | Résultat |
+| Test | Result |
 |---|---|
-| `python -m compileall` sur les 58 .py du dépôt | ✅ 0 erreur |
-| `pytest tests/test_readers.py` | ✅ 4/4 (constantes, ema12_to_9, lecture .mat 100.08 Hz, .trans) |
-| Démo a — SPARC + inversion | ✅ (919×12 @ 50 Hz sur 18,4 s ; figure + .npy) |
-| Démo b — DTW/CTW + réalignement .mat | ✅ (DTW r̄=0.663 ; CTW 1141 pts ; .mat 1831→1898 trames ; corrélations par capteur \|r\|=0.44–0.79) |
-| Démo c — warping vidéo IRM (wrapvideo) | ✅ (DTW MFCC 1643×1586 ; 442→427 trames ; .avi final audio EMA) |
-| Démo e — ema2polar + GIF | ✅ (GIF 14 Mo à --stride 10 ; 104 Mo en pleine résolution — option ajoutée) |
-| `view3d/EffectiveDim.py --mat tests/...` | ✅ headless (1831×12 ; classement des 5 méthodes) |
-| `view3d/DetectHoarseShoes.py --mat tests/...` | ✅ headless (rapport exhaustif 13 tests — verdict sévère par conception) |
-| `realign/batch_dtw2ema.py --limit 1` (base réelle via `$USCTIMIT_ROOT`) | ✅ (92 paires détectées ; sortie `outputs/video/F1/EMA/usctimit_ema_f1_001_005.npy`) |
-| `realign/batch_ctw2ema.py --limit 1` (idem) | ✅ (voie CTW tslearn) |
-| view3d interactifs (View3DMRIema, View3DEMAsimplified), synth/ (synthSYL interactif, VLAMvidmaker), realign batch vidéo (batch_ctw2video, batch_2mask, plot2irm, comparema, batch_estimEMA, batch_dynacorr, animelaudio), ref/ | non exécutés ici : interactifs (GUI/sond) ou nécessitent des sorties des étapes amont sur la base complète ; compilation + chemins vérifiés |
+| `python -m compileall` on the 58 .py files of the repository | ✅ 0 errors |
+| `pytest tests/test_readers.py` | ✅ 4/4 (constants, ema12_to_9, .mat reading 100.08 Hz, .trans) |
+| Demo a — SPARC + inversion | ✅ (919×12 @ 50 Hz over 18.4 s; figure + .npy) |
+| Demo b — DTW/CTW + .mat realignment | ✅ (DTW r̄=0.663; CTW 1141 pts; .mat 1831→1898 frames; per-sensor \|r\|=0.44–0.79) |
+| Demo c — MRI video warping (wrapvideo) | ✅ (MFCC DTW 1643×1586; 442→427 frames; final .avi with EMA audio) |
+| Demo e — ema2polar + GIF | ✅ (14 MB GIF at --stride 10; 104 MB full resolution — option added) |
+| `view3d/EffectiveDim.py --mat tests/...` | ✅ headless (1831×12; ranking of the 5 methods) |
+| `view3d/DetectHoarseShoes.py --mat tests/...` | ✅ headless (full 13-test report — strict verdict by design) |
+| `realign/batch_dtw2ema.py --limit 1` (real corpus via `$USCTIMIT_ROOT`) | ✅ (92 pairs detected; output `outputs/video/F1/EMA/usctimit_ema_f1_001_005.npy`) |
+| `realign/batch_ctw2ema.py --limit 1` (idem) | ✅ (tslearn CTW path) |
+| Interactive view3d, synth/, batch video chains | not executed at the time: interactive (GUI/sound) or requiring full-corpus upstream outputs; compilation + paths checked |
 
-## 4. Analyse de viabilité
+## 4. Viability analysis
 
-- **Fonctionnel de bout en bout** : extraction SPARC → inversion → DTW/CTW →
-  réalignement .mat/vidéo → conversion polaire/GIF, en mode autonome (tests/)
-  comme en mode base complète (`--usc-timit-root`).
-- **Corrélations réf vs SPARC** : \|r\| = 0,44–0,79 par axe selon le capteur
-  (démo b). Les x sont systématiquement *négatifs* : inversion d'axe x entre
-  le repère SPARC (style MNGU) et le repère USC-TIMIT (IRM) — normalisée,
-  la correspondance est bonne (JAW \|r\|≈0,79).
-- **Compatibilités API corrigées au passage** : dtw-python (objet au lieu du
-  tuple — `batch_dtw2ema`, `batch_ctw2ema`), numpy 2 (`np.ptp`), moviepy<2
-  (`moviepy.editor`), probe ffmpeg invalide de `warp_video_to_audio.py`
-  (`ffmpeg -i` sans sortie, exit 1) — la démo c utilise le warper éprouvé
-  `wrapvideo.py` (OpenCV).
-- **Points de vigilance** :
-  - le pickle d'inversion vient de scikit-learn 1.1.2 (avertissement
-    InconsistentVersionWarning en 1.9) : fonctionnement constaté OK, mais
-    épingler `scikit-learn` ou régénérer le pickle serait plus sûr ;
-  - `moviepy==1.0.3` tire `decorator<5` en conflit avec librosa récent
-    (constaté sans impact fonctionnel ici) ;
-  - `batch_estimEMA.py`/`comparema.py`/etc. traitent la base entière (pas de
-    `--limit` hérité) — prévoir du temps ou surcharger les dossiers en entrée ;
-  - WavLM (~1,2 Go) est téléchargé au premier appel SPARC depuis le Hub HF ;
-  - `DetectHoarseShoes.py` rend un verdict « INVALIDES » même sur données
-    réelles : la batterie de 13 tests est volontairement sévère (veto) ;
-    c'est un outil de diagnostic, pas un goulot du pipeline.
+- **End-to-end functional**: SPARC extraction → inversion → DTW/CTW →
+  .mat/video realignment → polar conversion/GIF, standalone (tests/) as
+  well as full-corpus mode (`--usc-timit-root`).
+- **Reference vs SPARC correlations**: \|r\| = 0.44–0.79 per axis
+  depending on the sensor (demo b). The x axes are systematically
+  *negative*: x-axis inversion between the SPARC frame (MNGU style) and
+  the USC-TIMIT (MRI) frame — once normalized, the correspondence is good
+  (JAW \|r\|≈0.79).
+- **API compatibilities fixed along the way**: dtw-python (object instead
+  of tuple — `batch_dtw2ema`, `batch_ctw2ema`), numpy 2 (`np.ptp`),
+  moviepy<2 (`moviepy.editor`), invalid ffmpeg probe of
+  `warp_video_to_audio.py` (`ffmpeg -i` without output, exit 1) — demo c
+  uses the proven warper `wrapvideo.py` (OpenCV).
+- **Watch points**:
+  - the inversion pickle comes from scikit-learn 1.1.2
+    (InconsistentVersionWarning on 1.9): observed working, but pinning
+    `scikit-learn` or regenerating the pickle would be safer;
+  - `moviepy==1.0.3` pulls `decorator<5` in conflict with recent librosa
+    (observed without functional impact at the time); note (2026-11-19):
+    with decorator 5.x on Python 3.14 `write_videofile` breaks — the kept
+    scripts now mux through ffmpeg directly;
+  - `batch_estimEMA.py` & co. process the whole corpus (no inherited
+    `--limit`) — plan time or override the input folders;
+  - WavLM (~1.2 GB) is downloaded on the first SPARC call from the HF Hub;
+  - `DetectHoarseShoes.py` returns an "INVALID" verdict even on real data:
+    the 13-test battery is deliberately strict (veto); it is a diagnostic
+    tool, not a pipeline gate.
 
-## 5. Commandes de régénération des gros fichiers écartés
+## 5. Regeneration commands for the excluded heavy files
 
-- `.npy` alignés (`usctimit_*_ctw_aligned.npy`, `outputs/video/.../EMA/*.npy`) :
-  `python realign/batch_ctw2ema.py --speaker F1 --limit N` (ou `batch_dtw2ema.py`).
-- Vidéos réalignées : `python realign/batch_ctw2video.py --speaker F1 ...` puis
-  `realign/batch_2mask.py`, `realign/apply_dtw_video.py`.
-- Vidéos warpées : `python ema2polar/wrapvideo.py --input-video ... --ref-audio ...`.
-- Vidéos modèle VLAM : `python synth/Maeda/VLAMvidmaker.py params.npy`.
-- Figures jPCA : non migrées (périmètre exclu).
+- Aligned `.npy` (`usctimit_*_ctw_aligned.npy`, `outputs/video/.../EMA/*.npy`):
+  `python usc_tools/align/batch_ctw2ema.py --speaker F1 --limit N` (or
+  `batch_dtw2ema.py`).
+- Re-timed videos: `python usc_tools/align/batch_ctw2video.py --speaker F1 ...`.
+- Warped videos: `python usc_tools/warp/wrapvideo.py --input-video ... --ref-audio ...`.
+- VLAM model videos: `python experimental/synth/Maeda/VLAMvidmaker.py params.npy`.
+- jPCA figures: not migrated (out of scope).

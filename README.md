@@ -1,155 +1,177 @@
 # usctimit-articulatory-tools
 
-Outils autour du corpus **USC-TIMIT** (Byrd & Narayanan, USC Speech Dynamics
-; locuteurs F1/F5 notamment) : extraction d'articulation depuis l'audio
-(**SPARC**), inversion wav→EMA, réalignement EMA/IRM par DTW/CTW, vues 3D,
-conversion EMA→ellipses/coordonnées polaires et synthèse articulatoire
-(modèle de Maeda / VLAM).
+Tools around the **USC-TIMIT** articulatory speech corpus (Byrd &
+Narayanan, USC; speakers F1/F5 among others): speech-to-articulation
+inversion (**SPARC**), inter-session EMA/MRI realignment by DTW/CTW,
+composite EMA/MRI video rendering, polar/ellipse transforms and
+dimensionality analyses.
+
+[![CI fast](https://github.com/<owner>/usctimit-articulatory-tools/actions/workflows/ci.yml/badge.svg)](https://github.com/<owner>/usctimit-articulatory-tools/actions/workflows/ci.yml)
+![python](https://img.shields.io/badge/python-3.9%2B-blue)
+![license](https://img.shields.io/badge/license-MIT-green)
+
+Every kept technique is validated, isolated in a functional module and
+covered by an automated end-to-end test — the decisions and evidence are
+recorded in **[TECHNIQUES.md](TECHNIQUES.md)**. Studies that did not make
+the cut are confined in `experimental/` (not maintained, not tested in CI).
 
 ```
-                 ┌─────────────────────────────────────────────────────────┐
-   audio (.wav) ─┤  SPARC (WavLM)  →  EMA estimés 12 canaux @ 50 Hz        │
-                 │  sparc/                                                  │
-                 └───────┬─────────────────────────────────────────────────┘
-                         │
-                 ┌───────▼─────────────────────────────────────────────────┐
-                 │  Réalignement DTW / CTW                                 │
-                 │  EMA (réf .mat 200 Hz)  ↔  EMA estimés ↔  vidéo IRM     │
-                 │  realign/  (batch_dtw2ema, batch_ctw2ema,               │
-                 │            batch_ctw2video, apply_dtw_video, ...)       │
-                 └───────┬─────────────────────────────┬───────────────────┘
-                         │                             │
-              ┌──────────▼──────────┐        ┌─────────▼──────────────────┐
-              │  Vues 3D / analyses │        │  EMA → ellipses / polaire  │
-              │  view3d/            │        │  ema2polar/                │
-              └─────────────────────┘        └─────────┬──────────────────┘
-                                                        │
-                                              ┌─────────▼──────────────┐
-                                              │  Synthèse (Maeda/VLAM) │
-                                              │  synth/                │
-                                              └────────────────────────┘
+               ┌─────────────────────────────────────────────────────────┐
+ audio (.wav) ─┤  SPARC (WavLM)  →  estimated EMA, 12 channels @ 50 Hz    │
+               │  usc_tools/inversion/   (vendored sparc/, MIT)           │
+               └───────┬─────────────────────────────────────────────────┘
+                       │
+               ┌───────▼─────────────────────────────────────────────────┐
+               │  Inter-session realignment DTW / CTW                     │
+               │  EMA-session wav ↔ MRI-session wav → measured EMA (.mat) │
+               │  and 25 Hz MRI video frames                              │
+               │  usc_tools/align/                                         │
+               └───────┬───────────────────────────┬─────────────────────┘
+                       │                           │
+            ┌──────────▼──────────┐     ┌──────────▼──────────────────────┐
+            │ composite EMA/MRI   │     │ MFCC video warping, slow-mo     │
+            │ video + soundtrack  │     │ usc_tools/warp/                 │
+            │ usc_tools/render/   │     └─────────────────────────────────┘
+            └─────────────────────┘
+                       │
+     ┌─────────────────┼───────────────────┐
+     ▼                 ▼                   ▼
+ ellipses/polar   dimensionality &    readers .mat/.trans/.ema
+ usc_tools/polar/ oscillation tests   usc_tools/io/
+                  usc_tools/analysis/
 ```
 
-## Organisation du dépôt
+## Repository layout
 
-| Dossier | Contenu |
+| Folder | Contents |
 |---|---|
-| `sparc/` | Package upstream **SPARC** intact (MIT, Berkeley Speech Group) : extraction articulatoire, inversion, synthèse. Voir `sparc/README.md`. |
-| `realign/` | Pipelines de réalignement EMA/IRM par DTW et CTW, application aux vidéos IRM, estimation de qualité, animations. `ref/` : helpers (amélioration CTW, remix audio, extraction wav des AVI). |
-| `view3d/` | Vues 3D interactives EMA/IRM et analyses de dimensionnalité effective / causalité. |
-| `ema2polar/` | Lecteurs `.mat`/`.trans`/`.ema` USC-TIMIT, conversion EMA→ellipses→coordonnées polaires, warping vidéo/audio, montages. |
-| `synth/` | Synthèse articulatory-to-acoustic via le modèle de Maeda (`synthSYL`, variantes « courtes ») et vidéos VLAM. |
-| `common/` | Constantes partagées (canaux EMA 12→9, fréquences 200/50/25 Hz) et résolution des chemins (CLI / variables d'environnement). |
-| `tests/` | Petits fichiers USC-TIMIT de démonstration (F1/F5, EMA/IRM, `.mat`/`.trans`/wav/avi) + figures d'alignement + tests lecteurs. |
-| `models/` | Checkpoints SPARC (à télécharger, voir `models/README.md`). |
-| `demos/` | Démonstrations pas-à-pas (a → e), voir `demos/README.md`. |
+| `usc_tools/` | The validated toolkit, one capability per module (see the module READMEs): `io` (readers, AVI audio extraction), `inversion` (SPARC wrappers), `align` (DTW/CTW pipelines + video re-timing), `render` (composite EMA/MRI video), `polar` (ellipses/polar coordinates), `analysis` (effective dimensionality, oscillation battery), `warp` (video warping/slow-motion). |
+| `sparc/` | Upstream **SPARC** package, vendored unmodified (MIT, Berkeley Speech Group) — see `sparc/README.md`. |
+| `common/` | Shared constants (EMA channels 12→9, sampling rates 100.08/50/25 Hz) and path resolution (CLI > env variable > default). |
+| `demos/` | Step-by-step demonstrations (a → e), runnable on the committed `tests/` data only. |
+| `tests/` | pytest end-to-end suite (17 tests, `slow` marker for SPARC-dependent ones) + committed USC-TIMIT excerpts (F1/F5, ~9.4 MB) and SPARC fixtures. |
+| `experimental/` | Confined studies — kept for reference, **not maintained, not tested in CI** (see `experimental/README.md`). |
+| `models/` | SPARC checkpoints (to download, see `models/README.md`). |
 
-## Prérequis
+Status of every technique (kept / confined / dropped, with the evidence):
+**[TECHNIQUES.md](TECHNIQUES.md)**. Program catalog:
+**[PROGRAMS.md](PROGRAMS.md)**. Methodological audit of the EMA→MRI
+projection (Kim et al. 2014): `AUDIT_PROJECTION_EMA_IRM.md`.
 
-- **Python ≥ 3.9** (testé 3.9 / 3.14), **PyTorch ≥ 2.6** (chargement de WavLM).
-- **ffmpeg** dans le `PATH` (étapes vidéo), ou variable `FFMPEG_PATH`.
-- Paquets : `pip install -r requirements.txt`
-  (sparc, tslearn, dtw-python, dtaidistance, librosa, soundfile, opencv,
-  scipy, matplotlib, scikit-learn, pandas, moviepy, sympy, ...).
-- Modèles : voir `models/README.md` (checkpoint 66 Mo + modèle linéaire).
-- **Base USC-TIMIT** (8,3 Go) : *non distribuée* — à obtenir auprès des
-  auteurs du corpus (cf. crédits). Décompressée, elle doit exposer
-  `EMA/Data/F1/{wav,mat,trans}` et `MRI/Data/F1/{wav,wav2,trans,avi_25Hz,avi_withaudio}`.
+## Requirements
 
-## Configuration des chemins
+- **Python ≥ 3.9** (tested 3.11 / 3.14), **PyTorch ≥ 2.6** to load WavLM
+  (SPARC steps only; the fast test suite runs without torch).
+- **ffmpeg** in the `PATH`, or the `FFMPEG_PATH` variable (video steps).
+- Packages: `pip install -r requirements.txt`
+- Models: see `models/README.md` (66 MB checkpoint + 110 KB linear model).
+- **USC-TIMIT corpus** (8.3 GB): *not distributed* — request it from the
+  corpus authors. Once extracted it must expose
+  `EMA/Data/F1/{wav,mat,trans}` and `MRI/Data/F1/{wav,wav2,trans,avi_25Hz,avi_withaudio}`.
 
-Trois mécanismes, par ordre de priorité (argument CLI > variable
-d'environnement > défaut) :
+## Path configuration
 
-| Ressource | CLI | Variable d'env | Défaut |
+Three mechanisms, in priority order (CLI argument > environment variable >
+default) — see `common/usc.py`:
+
+| Resource | CLI | Env variable | Default |
 |---|---|---|---|
-| Base USC-TIMIT | `--usc-timit-root` | `USCTIMIT_ROOT` | `<dépôt>/USC-TIMIT/OneDrive_1_16-06-2025` |
-| Sorties | `--outputs-dir` | `OUTPUTS_DIR` | `<dépôt>/outputs` |
-| ffmpeg | `--ffmpeg` | `FFMPEG_PATH` | `ffmpeg` du `PATH` |
+| USC-TIMIT corpus | `--usc-timit-root` | `USCTIMIT_ROOT` | `<repo>/USC-TIMIT/OneDrive_1_16-06-2025` |
+| Outputs | `--outputs-dir` | `OUTPUTS_DIR` | `<repo>/outputs` |
+| ffmpeg | `--ffmpeg` | `FFMPEG_PATH` | `ffmpeg` from the PATH |
 
-Constantes partagées (canaux EMA, fréquences) : `common/usc.py`
-(`USC_EMA_SENSORS`, `SPARC_EMA_CHANNELS_12`, `EMA_CHANNELS_9`,
-`FS_EMA_USC=200`, `FS_EMA_SPARC=50`, `FS_VIDEO_MRI=25`, `ema12_to_9()`).
+Shared constants: `common/usc.py` (`USC_EMA_SENSORS`,
+`SPARC_EMA_CHANNELS_12`, `EMA_CHANNELS_9`, `FS_EMA_USC=100.08`,
+`FS_EMA_SPARC=50`, `FS_VIDEO_MRI=25`, `ema12_to_9()`).
 
-## Démarrage rapide
+## Quickstart (demos, no corpus needed)
 
 ```bash
 pip install -r requirements.txt
-# modèles (une fois) :
+# models (once):
 huggingface-cli download cheoljun95/Speech-Articulatory-Coding \
     model_english_1500k.ckpt wavlm_large-9_cut-10_mngu_linear.pkl --local-dir models
 
 cd demos
-python demo_a_sparc_inversion.py      # (a) SPARC + inversion sur usctimit_ema_f1_001_005.wav
-python demo_b_dtw_ctw.py              # (b) DTW/CTW EMA estimés vs .mat de référence
-python demo_c_video_realign.py        # (c) réalignement/warping d'une vidéo IRM
-# (d) vues 3D interactives : suivre demos/demo_d_view3d.md (nécessite données amont ou base)
-python demo_e_ema2polar.py            # (e) ema2polar sur le .mat F1 (ellipses + GIF)
+python demo_a_sparc_inversion.py      # (a) SPARC inversion on tests/usctimit_ema_f1_001_005.wav
+python demo_b_dtw_ctw.py              # (b) DTW/CTW: estimated vs measured EMA (.mat)
+python demo_c_video_realign.py        # (c) MFCC warping of an MRI video onto the EMA audio
+# (d) 3D interactive views: see demos/demo_d_view3d.md (confined tools)
+python demo_e_ema2polar.py            # (e) EMA → ellipses/polar + animated GIF
 ```
 
-Chaque démo fonctionne avec les seuls fichiers de `tests/` (pas besoin de la
-base complète) ; les pipelines complets (`realign/batch_*.py`) traitent la
-base entière via `--usc-timit-root`.
+Every demo runs on the sole files of `tests/`; the batch pipelines process
+the whole corpus via `--usc-timit-root`.
 
-## Exemple : pipeline complet
+## Full pipelines (corpus required)
 
 ```bash
-# réalignement CTW de toutes les phrases F1 (EMA estimés → .npy réalignés)
-python realign/batch_ctw2ema.py --speaker F1 --usc-timit-root /chemin/vers/OneDrive_1_16-06-2025
+# CTW realignment of every F1 sentence (measured EMA warped per sentence)
+python -m usc_tools.align.batch_ctw2ema --speaker F1 --usc-timit-root <root> --limit 1
 
-# réalignement des vidéos IRM correspondantes (avi_25Hz)
-python realign/batch_ctw2video.py --speaker F1 --usc-timit-root /chemin/...
+# re-timing of the 25 Hz MRI videos along the same paths
+python -m usc_tools.align.batch_ctw2video --speaker F1 --usc-timit-root <root> --limit 1
 
-# qualité des EMA réalignés (corrélations par capteur)
-python realign/batch_estimEMA.py --speaker F1
+# aligned-EMA quality (per-channel correlations)
+python -m usc_tools.align.batch_estimEMA --speaker F1 --usc-timit-root <root>
 ```
 
-## Exemple : vidéo composite EMA/IRM (CTW, ralenti, avec bande son)
+Reference figures (F1): mean |r| = 0.77 (max 0.85) measured EMA vs warped
+MRI session; inter-session offset absorbed by CTW ≈ +34 frames at the end
+of sentence 001_005.
 
-Production d'un MP4 d'une phrase : réalignement de la vidéo IRM (25 Hz)
-sur la timeline EMA via SPARC + CTW, ralenti 4×, panneau gauche
-EMA + PCA + projection sur ellipse, panneau droite EMA projetée sur l'IRM,
-bande son = audio EMA ralenti :
+## Composite EMA/MRI video (flagship demo)
+
+One sentence → MP4: SPARC + CTW realignment of the MRI video, left panel
+EMA + PCA ellipses + phoneme, right panel EMA pellets projected on the
+mirrored MRI (calibrated recipe, automatic head registration), ×4
+slow-down, normalized soundtrack:
 
 ```bash
-python realign/video_ema_irm.py                      # phrase de tests/ (F1 001_005)
-python realign/video_ema_irm.py --speaker F1 --fname 006_010 \
-    --usc-timit-root /chemin/OneDrive_1_16-06-2025 --slowdown 4
-```
-
-Ou avec le lanceur Windows (nom de séquence en argument, ou à éditer en tête
-de fichier) :
-
-```bat
+python usc_tools/render/video_ema_irm.py                     # tests/, F1 001_005, ×4
+python usc_tools/render/video_ema_irm.py --speaker F1 --fname 006_010 \
+    --usc-timit-root <root> --slowdown 4
+# Windows launcher (sequence name as argument):
 make_video_ema_irm.bat 006_010 F1
 ```
 
-Le positionnement des pastilles EMA sur l'IRM (panneau droite) reprend la
-recette historique de `plot2irm.py` — IRM en miroir horizontal (tête à
-droite), langue `scale (3.5, -2.70) / offset (1220, 103)`, lèvres-mâchoire
-`scale (2.5, -2.5) / offset (1200, 100)` — calibrée pour les composites
-1400×600 (figure 800×600 + IRM 600×600), avec recalage automatique de la
-translation de tête (corrélation de phase des frames moyennes). Le
-prototype de reconstruction de contours (`realign/ema_fields.py`,
-`AUDIT_PROJECTION_EMA_IRM.md`) reste hors du rendu vidéo.
+The pellet placement recipe (mirrored MRI, tongue scale (3.5, −2.70) /
+offset (1220, 103), lips-jaw (2.5, −2.5) / (1200, 100)) is the historical
+`plot2irm.py` calibration, now embedded in `usc_tools/render/recipe.py`
+with automatic head-translation registration (phase correlation,
+confidences 0.93–0.99). Physical scale: 2.9 mm/px → 3.04 px/mm on the
+600-px panel (audit A2 in `AUDIT_PROJECTION_EMA_IRM.md`).
 
-## Licences et crédits
+## Tests
 
-- **SPARC** : MIT © Berkeley Speech Group (Cheol Jun Cho) —
+```bash
+pytest -m "not slow"      # fast suite (no torch): readers, alignment on
+                          # committed fixtures, analysis, warp, polar — ~1 min
+pytest -m slow            # SPARC end-to-end: inversion, composite render,
+                          # full in-memory chain (torch CPU, models required)
+make test                 # same as the first line (Makefile)
+```
+
+CI (`.github/workflows/ci.yml`): `fast-tests` on every push (no torch) and
+`slow-tests` on demand / weekly (torch CPU + checkpoints).
+
+## License and credits
+
+- **SPARC**: MIT © Berkeley Speech Group (Cheol Jun Cho) —
   <https://github.com/Berkeley-Speech-Group/Speech-Articulatory-Coding>,
-  article « Coding Speech through Vocal Tract Kinematics »
-  ([arXiv:2406.12998](https://arxiv.org/abs/2406.12998)). Le package est
-  vendorisé tel quel dans `sparc/`.
-- **USC-TIMIT** : corpus de Dani Byrd & Shrikanth Narayanan (USC). Citer
-  *Byrd & Narayanan (2014)* — « USC-TIMIT : an MRI-based articulatory speech
-  corpus », ICASSP. La base **n'est pas distribuée** avec ce dépôt et doit
-  être obtenue auprès de ses auteurs ; ce code ne fournit que des lecteurs
-  et des traitements.
-- Scripts originaux (realign/, view3d/, ema2polar/, synth/, common/) : MIT,
-  voir `LICENSE`.
+  "Coding Speech through Vocal Tract Kinematics"
+  ([arXiv:2406.12998](https://arxiv.org/abs/2406.12998)). Vendored as-is
+  in `sparc/`.
+- **USC-TIMIT**: corpus by Dani Byrd & Shrikanth Narayanan (USC). Cite
+  *Byrd & Narayanan (2014)*, "USC-TIMIT: an MRI-based articulatory speech
+  corpus", ICASSP. The corpus is **not distributed** with this repository
+  and must be obtained from its authors; this code only provides readers
+  and processing.
+- Original scripts (`usc_tools/`, `common/`, `demos/`): MIT, see
+  `LICENSE`.
 
-## Historique / migration
+## History / migration
 
-Ce dépôt consolide deux zones de développement historiques. Les renommages
-(fins d'itération supprimées : `apply_dtw_video7.py` → `apply_dtw_video.py`,
-...) et les chemins à reconfigurer sont documentés dans `MIGRATION.md`.
+This repository consolidates two historical development zones; the
+renames, the module restructure and the paths to reconfigure are
+documented in `MIGRATION.md`.

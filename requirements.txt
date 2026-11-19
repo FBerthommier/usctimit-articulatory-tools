@@ -1,7 +1,7 @@
-# usctimit-articulatory-tools — dépendances unifiées (SPARC + realign + view3d + ema2polar + synth)
-# Python >= 3.9 recommandé ; torch >= 2.6 requis pour charger WavLM via SPARC.
+# usctimit-articulatory-tools — unified dependencies (SPARC + usc_tools)
+# Python >= 3.9 recommended; torch >= 2.6 required to load WavLM via SPARC.
 
-# --- SPARC (extraction articulatoire + inversion) — cf. sparc/requirements-minimal.txt ---
+# --- SPARC (articulatory extraction + inversion) — cf. sparc/requirements-minimal.txt ---
 torch>=2.6
 torchaudio
 transformers>=4.30
@@ -14,25 +14,26 @@ einops
 numpy
 scipy
 
-# --- Réalignement (realign/) ---
+# --- Realignment (usc_tools/align) ---
 tslearn>=4.3          # CTW (ctw_path)
 dtw-python>=1.3       # DTW (module `dtw`)
-dtaidistance>=2.3     # DTW rapide (run_inversion_dtw.py)
 opencv-python
 scikit-learn
 pandas
 matplotlib
-moviepy>=1.0.3,<2.0   # API moviepy.editor (2.x l'a supprimée) ; montage audio/vidéo
+moviepy>=1.0.3,<2.0   # moviepy.editor API (removed in 2.x); audio reading only —
+                      # video muxes go through ffmpeg directly (write_videofile
+                      # is broken under Python 3.14 / decorator 5.x)
 imageio
 imageio-ffmpeg
 
-# --- Vue 3D / analyses (view3d/) ---
-# (scipy, scikit-learn, matplotlib déjà listés)
+# --- Analyses (usc_tools/analysis) ---
+# (scipy, scikit-learn, matplotlib already listed)
 
-# --- ema2polar / synthèse ---
-sympy                 # projectR2C (calcul formel des projections)
-sounddevice           # synthSYL / VLAM (lecture audio)
+# --- Polar / confined synthesis tools ---
+sympy                 # projectR2C (symbolic projections, experimental/)
+sounddevice           # synthSYL / VLAM audio playback (experimental/synth/)
 
-# Optionnel
-# penn==0.0.14        # traceur de pitch alternatif pour SPARC (use_penn=True)
-# ffmpeg (binaire système) : requis pour les étapes vidéo — voir README.md
+# Optional
+# penn==0.0.14        # alternative pitch tracker for SPARC (use_penn=True)
+# ffmpeg (system binary): required for the video steps — see README.md
