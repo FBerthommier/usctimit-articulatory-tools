@@ -50,7 +50,7 @@ from usc_tools.inversion.api import sparc_inversion
 from usc_tools.align.ctw import ctw_ref_to_tar, test_alignment
 from usc_tools.io.ema import (extract_phoneme_labels_per_frame,
                               load_usctimit_channels)
-from usc_tools.render.recipe import (COLORS_BGR, SENSOR_NAMES as NOMS,
+from usc_tools.render.recipe import (SENSOR_NAMES as NOMS,
                                      build_ema_to_frame_maps,
                                      draw_ema_on_frame, estimate_head_shift,
                                      load_pca_objects, transform_with_pca)

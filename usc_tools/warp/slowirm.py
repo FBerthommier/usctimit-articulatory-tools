@@ -140,6 +140,6 @@ print(f"✅ Reference audio loaded - Duration: {len(y)/sr:.2f}s - Sample rate: {
 
 # Slow down with pitch preservation
 y_slow = librosa.effects.time_stretch(y, rate=1/slowdown_factor)
-slow_audio_path = f"slow_audio.wav"
+slow_audio_path = "slow_audio.wav"
 sf.write(slow_audio_path, y_slow, sr)
 print(f"✅ Slowed audio saved: {slow_audio_path}")

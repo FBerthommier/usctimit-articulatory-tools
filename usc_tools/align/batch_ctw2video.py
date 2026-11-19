@@ -2,16 +2,12 @@ import sys
 import subprocess
 import torch
 import numpy as np
-import pandas as pd
 from pathlib import Path
-from dtw import dtw
 import warnings
 from scipy.interpolate import interp1d
 import cv2
 # modification from run_inversion_dtw11.py
 from tslearn.metrics import ctw_path
-from scipy.signal import resample
-from scipy.stats import pearsonr, zscore
 import matplotlib.pyplot as plt
 
 # -------------------------------
@@ -298,63 +294,14 @@ def apply_ctw_alignment(ref_signal, tar_signal, ref_data=None,
         
         all_src = np.arange(len(ref_signal))
         mapped_indices = interp_func(all_src)
-        
+
         return np.round(mapped_indices).astype(int)
-    
-    elif direction == 'target_to_source' and ref_data is not None:
-        # Mapping: each target point → source data
-        n_target = len(tar_signal)
-        n_features = ref_data.shape[1]
-        
-        # Create direct mapping
-        aligned_data = np.zeros((n_target, n_features))
-        
-        # Group by target
-        for t in range(n_target):
-            src_matches = source_idx[target_idx == t]
-            if len(src_matches) > 0:
-                aligned_data[t] = np.mean(ref_data[src_matches.astype(int)], axis=0)
-        
-        # Interpolate the gaps
-        if interpolate:
-            aligned_data = interpolate_nan_values(aligned_data)
-        
-        return aligned_data
-    
+
     else:
+        # 'target_to_source' projection was never validated in this script
+        # (it referenced an undefined helper); use usc_tools.align.ctw instead
         raise ValueError("Unsupported direction or missing ref_data")
 
-def synthesize_aligned_video(mri_video, tar_ema, dtw_path_decimated, save_path, fps=25):
-    """
-    Creates a video where each MRI frame is matched with the aligned EMA frame
-    via the decimated DTW path.
-    Assumption: tar_ema, dtw_path_decimated and the video have EXACTLY
-    the same temporal length.
-    """
-
-    n_frames = len(dtw_path_decimated)
-    assert len(tar_ema) == n_frames, "tar_ema must be decimated to have the same duration as the video"
-    assert mri_video.count_frames() == n_frames, "The MRI video must be decimated to the same number of frames"
-
-    # MRI video dimensions
-    h, w = mri_video[0].shape[:2]
-
-    # Video writer creation
-    fourcc = cv2.VideoWriter_fourcc(*"XVID")
-    out = cv2.VideoWriter(str(save_path), fourcc, fps, (w, h))
-
-    for i in range(n_frames):
-        # MRI frame
-        frame_mri = mri_video[i]
-
-        # Retrieve the aligned EMA frame via the decimated DTW
-        idx = dtw_path_decimated[i]
-        frame_ema = tar_ema[idx]
-
-        out.write(frame_overlay)
-
-    out.release()
-    print(f"Aligned video saved to: {save_path}")
 
 # Resampling the DTW path
 def resample_dtw_path(dtw_path, n_samples):
@@ -554,19 +501,7 @@ for (ref_wav_file, tar_wav_file), vid_file in zip(pairs, vid_files):
     # Clamp
     frame_indices = np.clip(frame_indices, 0, n_frames-1)
 
-    if 0: # diagnostics
-        print("n_frames video:", n_frames)
-        print("n_frames ref:", len(ref_dec))
-        print("n_frames tar:", len(tar_dec))
-        print("n_frames aligned:", len(tar_aligned))
-        print("len(dtw_path):", len(path))
-        # print("min/max tar_idx:", tar_idx.min(), tar_idx.max())
-        # print("min/max ref_idx:", ref_idx.min(), ref_idx.max())
-        print("frame_indices unique count:", np.unique(frame_indices).size)
-        print("first indices:", frame_indices[:10])
-        print("last indices:", frame_indices[-10:])
- 
-    if 1:    
+    if 1:
         # Reading all frames of the input video
         # cap = cv2.VideoCapture(str(video_path))
         frames = []

@@ -1,13 +1,10 @@
 import sys
-import subprocess
 import torch
 import numpy as np
-import pandas as pd
 from pathlib import Path
 from dtw import dtw
 import warnings
 from scipy.interpolate import interp1d
-import cv2
 import scipy.io
 import matplotlib.pyplot as plt
 
@@ -85,14 +82,12 @@ def best_dtw_iterative(ref_ema, target_ema, return_path=False):
     n_ref, n_dims = ref_ema.shape
     best_corr = -np.inf
     best_path = None
-    best_dim = None
     corr_per_dim = []
 
     for d in range(n_dims):
         ref = ref_ema[:, d]
         tar = target_ema[:, d]
 
-        dist_fun = lambda x, y: abs(x - y)
         alignment = dtw(ref.reshape(-1, 1), tar.reshape(-1, 1), dist_method="euclidean")
         idx_ref, idx_tar = np.asarray(alignment.index1), np.asarray(alignment.index2)
 
@@ -123,7 +118,6 @@ def best_dtw_iterative(ref_ema, target_ema, return_path=False):
         if mean_corr > best_corr:
             best_corr = mean_corr
             best_path = (idx_ref, idx_tar)
-            best_dim = d
 
     # print("📊 Mean correlations per candidate dimension:")
     # for d, c in corr_per_dim:

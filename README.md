@@ -6,7 +6,7 @@ inversion (**SPARC**), inter-session EMA/MRI realignment by DTW/CTW,
 composite EMA/MRI video rendering, polar/ellipse transforms and
 dimensionality analyses.
 
-[![CI fast](https://github.com/<owner>/usctimit-articulatory-tools/actions/workflows/ci.yml/badge.svg)](https://github.com/<owner>/usctimit-articulatory-tools/actions/workflows/ci.yml)
+[![CI](https://github.com/FBerthommier/usctimit-articulatory-tools/actions/workflows/ci.yml/badge.svg)](https://github.com/FBerthommier/usctimit-articulatory-tools/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 

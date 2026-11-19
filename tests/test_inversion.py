@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from conftest import REPO, TESTS
+from conftest import TESTS
 
 pytestmark = [pytest.mark.slow]
 

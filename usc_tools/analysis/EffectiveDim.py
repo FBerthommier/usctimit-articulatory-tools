@@ -1,11 +1,9 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy import signal, stats
-from scipy.fft import fft, fftfreq
 from sklearn.decomposition import PCA
 from dataclasses import dataclass
-from typing import Dict, List, Tuple, Optional
-import warnings
+from typing import Dict, List
 import warnings
 import scipy.io
 from pathlib import Path
@@ -192,7 +190,7 @@ def _compute_sliding_measure(data, window_size, step_size, fs, measure_function)
             measure = measure_function(window)
             measures.append(measure)
             times.append((start + end) / 2)
-        except Exception as e:
+        except Exception:
             measures.append(np.nan)
             times.append((start + end) / 2)
     

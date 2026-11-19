@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 import pytest
 
-from conftest import REPO, TESTS
+from conftest import TESTS
 
 pytestmark = [pytest.mark.slow]
 

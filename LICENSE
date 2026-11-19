@@ -1,7 +1,7 @@
 MIT License
 
 Copyright (c) 2024–2026 Cheol Jun Cho / Berkeley Speech Group (package SPARC, vendored in sparc/)
-Copyright (c) 2025–2026 the usctimit-articulatory-tools authors (realign/, view3d/, ema2polar/, synth/, common/)
+Copyright (c) 2025–2026 the usctimit-articulatory-tools authors (usc_tools/, common/, demos/, experimental/)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

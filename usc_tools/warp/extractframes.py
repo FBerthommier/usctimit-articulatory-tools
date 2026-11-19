@@ -1,7 +1,6 @@
 import numpy as np
 import scipy.io
 import soundfile as sf
-import os
 
 def extract_reference_frames(mat_file, time_ms, nb_frames=15, output_prefix='ref_example'):
     # Load the .mat file

@@ -5,7 +5,7 @@ The .mat/.trans readers are covered by tests/test_readers.py.
 Requires ffmpeg (skipped if absent)."""
 import soundfile as sf
 
-from conftest import REPO, TESTS, ffprobe_json, ffmpeg, mini_corpus, run_py
+from conftest import REPO, TESTS, ffprobe_json, ffmpeg, run_py
 
 
 def test_extractavi2wav(mini_corpus, tmp_path):

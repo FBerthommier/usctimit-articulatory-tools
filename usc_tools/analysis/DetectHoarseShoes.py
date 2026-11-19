@@ -1,13 +1,10 @@
 import numpy as np
-import matplotlib.pyplot as plt
-from scipy import signal, stats
-from scipy.fft import fft, fftfreq
+from scipy import signal
+from scipy.fft import fft
 from dataclasses import dataclass
-from typing import Dict, List, Tuple, Any
+from typing import Dict, List, Any
 import warnings
 from sklearn.decomposition import PCA
-from sklearn.preprocessing import StandardScaler
-import warnings
 import scipy.io
 from pathlib import Path
 
@@ -78,7 +75,7 @@ class ValidationReport:
     
     def __str__(self):
         report = f"\n{'='*80}\n"
-        report += f"COMPREHENSIVE OSCILLATION VALIDATION REPORT\n"
+        report += "COMPREHENSIVE OSCILLATION VALIDATION REPORT\n"
         report += f"Window: {self.window_size} samples ({self.window_size*10}ms), Step: {self.step_size} samples\n"
         report += f"{'='*80}\n\n"
         
@@ -95,7 +92,7 @@ class ValidationReport:
                 report += f"  {result}\n"
         
         if self.recommendations:
-            report += f"\nRECOMMENDATIONS:\n"
+            report += "\nRECOMMENDATIONS:\n"
             for rec in self.recommendations:
                 report += f"  → {rec}\n"
         
@@ -1236,7 +1233,7 @@ def compute_d_eff_sliding(data, window_size, step_size, fs):
                 
             times.append((start + end) / 2)
             
-        except Exception as e:
+        except Exception:
             d_effs.append(np.nan)
             times.append((start + end) / 2)
     

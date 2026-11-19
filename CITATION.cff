@@ -1,0 +1,58 @@
+cff-version: 1.2.0
+title: "usctimit-articulatory-tools: validated tools for the USC-TIMIT articulatory speech corpus"
+message: >-
+  If you use this software, please cite it as below, together with the
+  USC-TIMIT corpus paper and the SPARC paper.
+type: software
+authors:
+  - family-names: Berthommier
+    given-names: Frédéric
+repository-code: "https://github.com/FBerthommier/usctimit-articulatory-tools"
+version: 0.1.0
+date-released: "2026-11-19"
+license: MIT
+keywords:
+  - speech
+  - articulatory
+  - EMA
+  - rtMRI
+  - USC-TIMIT
+  - SPARC
+  - DTW
+references:
+  - type: article
+    title: "USC-TIMIT: an MRI-based articulatory speech corpus"
+    authors:
+      - family-names: Byrd
+        given-names: Dani
+      - family-names: Narayanan
+        given-names: Shrikanth
+    journal: "IEEE ICASSP"
+    year: 2014
+  - type: article
+    title: "Coding Speech through Vocal Tract Kinematics"
+    authors:
+      - family-names: Cho
+        given-names: Cheol Jun
+      - family-names: Yang
+        given-names: Bowen
+      - family-names: Li
+        given-names: Yen-Ting
+      - family-names: Narayanan
+        given-names: Shrikanth
+    journal: "arXiv:2406.12998 (InterSpeech 2024)"
+    year: 2024
+  - type: article
+    title: "Co-registration of speech production datasets from electromagnetic articulography and real-time magnetic resonance imaging"
+    authors:
+      - family-names: Kim
+        given-names: Jonghye
+      - family-names: Lammert
+        given-names: Adam
+      - family-names: Ghosh
+        given-names: Suman
+      - family-names: Narayanan
+        given-names: Shrikanth
+    journal: "JASA Express Letters 135(2), EL115-EL121"
+    year: 2014
+    doi: "10.1121/1.4862880"

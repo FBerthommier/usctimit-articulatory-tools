@@ -1,15 +1,10 @@
 import sys
-import subprocess
 import torch
 import numpy as np
-import pandas as pd
 from pathlib import Path
 import warnings
-from scipy.interpolate import interp1d
 from scipy.signal import decimate
-import cv2
 import scipy.io
-from scipy.stats import pearsonr, zscore
 
 # -------------------------------
 # PyTorch version check

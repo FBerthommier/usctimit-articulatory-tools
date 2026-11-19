@@ -1,11 +1,9 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import json
-from scipy.io import loadmat
 from scipy.linalg import svd, pinv
 import scipy.io
 import csv
-import sys
 import argparse
 from pathlib import Path
 
@@ -311,14 +309,10 @@ def make_transformed_signals(channel_dict, clicked_triplets, transform_fn):
     # List of data to plot according to noms_out
     datas = [datas_dict[n] for n in noms_out]
 
-    labels_to_plot = list(clicked_triplets.keys())
-    n = len(labels_to_plot)
-
     signals = []
 
     for i, label in enumerate(noms_out):
         data = datas[i]
-        time = np.arange(len(data))
 
         if label not in clicked_triplets:
             print(f"⚠️ Missing triplet for {label}")
@@ -455,7 +449,7 @@ def update(frame):
         if coin:
             # Phoneme text
             phon = phoneme_labels[frame % N]
-            ext_annotations[i].set_text(f"{phon}")
+            text_annotations[i].set_text(f"{phon}")
         else:
             # Update the text just above the red point
             phon = phoneme_labels[frame % N]

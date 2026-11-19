@@ -2,11 +2,10 @@ import cv2
 import numpy as np
 from moviepy.editor import AudioFileClip
 import os, sys, tempfile, traceback
-import numpy as np
 import librosa
 from scipy.spatial.distance import cdist
 from scipy.interpolate import interp1d
-from moviepy.editor import VideoFileClip, AudioFileClip
+from moviepy.editor import VideoFileClip
 from scipy.ndimage import gaussian_filter1d
 import shutil
 import matplotlib.pyplot as plt
@@ -99,27 +98,6 @@ def compute_chroma(path):
     chroma = librosa.feature.chroma_stft(y=y, sr=SR, hop_length=CHROMA_HOP)
     chroma /= (chroma.max(axis=0, keepdims=True) + 1e-8)
     return chroma.T
-
-def dtw_path(x, y):
-    dist = cdist(x, y, metric="cosine")
-    N, M = dist.shape
-    acc = np.zeros((N+1, M+1))
-    acc[0, 1:] = np.inf
-    acc[1:, 0] = np.inf
-    acc[1:, 1:] = dist
-    for i in range(1, N+1):
-        for j in range(1, M+1):
-            acc[i, j] += min(acc[i-1, j], acc[i, j-1], acc[i-1, j-1])
-    path = []
-    i, j = N, M
-    while i > 0 and j > 0:
-        path.append((i-1, j-1))
-        dirs = np.argmin([acc[i-1, j-1], acc[i-1, j], acc[i, j-1]])
-        if dirs == 0: i -= 1; j -= 1
-        elif dirs == 1: i -= 1
-        else: j -= 1
-    path.reverse()
-    return np.array(path)
 
 def smooth_dtw2(path, sigma):
     x = gaussian_filter1d(path[:, 0].astype(float), sigma=sigma)
@@ -226,7 +204,6 @@ def warp_video_opencv2(input_video, time_map, output_path, ref_audio=None, targe
     out = cv2.VideoWriter(output_path, fourcc, target_fps, (w, h))
 
     src_times = np.linspace(0, duration, n_frames)
-    n_out = len(time_map)
     time_map = np.clip(time_map, 0, duration)
 
     for idx, t in enumerate(time_map):
@@ -722,28 +699,6 @@ def warp_video_opencv(input_video, time_map, output_path, ref_audio=None, target
                "-r", "%.2f" % target_fps, "-shortest", final_output]
         subprocess.run(cmd, check=True)
         return final_output
-
-    # Verify by displaying the silence alignment
-    if ref_audio:
-        # Compute the synchronized audio energy
-        audio_clip = AudioFileClip(ref_audio)
-        audio_energy = []
-        for t in out_times:
-            start = max(0, t - 0.1)
-            end = min(audio_clip.duration, t + 0.1)
-            segment = audio_clip.subclip(start, end)
-            energy = np.sqrt(np.mean(segment.to_soundarray()**2))
-            audio_energy.append(energy)
-
-        # Visualize the alignment
-        plt.figure(figsize=(12, 4))
-        plt.plot(audio_energy, 'b-', label='Audio energy')
-        plt.plot(time_map, 'r-', label='Time mapping')
-        plt.title('Silence alignment verification')
-        plt.legend()
-        plt.savefig('alignment_validation.png')
-        plt.close()
-
 
     return output_path
 

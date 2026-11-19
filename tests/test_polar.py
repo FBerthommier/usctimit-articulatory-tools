@@ -2,7 +2,7 @@
 """End-to-end test of the polar module: ema2polar GIF + cumlangue matrix."""
 import numpy as np
 
-from conftest import REPO, TESTS, mini_corpus, run_py
+from conftest import REPO, TESTS, run_py
 
 
 def test_ema2polar_gif(tmp_path):
