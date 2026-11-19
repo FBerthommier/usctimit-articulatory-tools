@@ -2,8 +2,7 @@ import cv2
 import numpy as np
 import os
 import librosa
-from moviepy.editor import VideoFileClip, AudioFileClip, ImageSequenceClip
-from moviepy.audio.AudioClip import AudioArrayClip
+from moviepy.editor import VideoFileClip
 import tempfile
 
 def combine_videos_side_by_side(video1_path, video2_path):
@@ -79,7 +78,7 @@ def extract_audio(video_path):
     # Extract the audio with moviepy
     video_clip = VideoFileClip(video_path)
     audio_clip = video_clip.audio
-    audio_clip.write_audiofile(temp_audio_path, verbose=False, logger=None)
+    audio_clip.write_audiofile(temp_audio_path, logger=None)
 
     # Load the audio with librosa
     y, sr = librosa.load(temp_audio_path, sr=None, mono=True)
@@ -93,9 +92,13 @@ def extract_audio(video_path):
     return y, sr
 
 def create_video_with_audio(frames, fps, audio_signal, sample_rate, output_path):
-    """Create a video from the frames and add the audio"""
-    # Create a video clip from the frames
-    video_clip = ImageSequenceClip(frames, fps=fps)
+    """Create a video from the frames and add the audio.
+
+    Frames are written with OpenCV and the audio muxed with ffmpeg directly
+    (moviepy write_videofile is broken under Python 3.14 / decorator 5.x,
+    same fix as video_ema_irm)."""
+    import tempfile
+    import soundfile as sf
 
     # Compute durations
     audio_duration = len(audio_signal) / sample_rate
@@ -109,32 +112,29 @@ def create_video_with_audio(frames, fps, audio_signal, sample_rate, output_path)
     elif audio_duration < video_duration:
         print("Adding silence to match the video")
         silence = np.zeros(int((video_duration - audio_duration) * sample_rate))
-        audio_signal = np.concatenate((audio_signal, silence))
+        audio_signal = np.concatenate([audio_signal, silence])
 
-    # Create the audio clip (FIX HERE)
-    # Convert to the expected format: (n_samples, n_channels)
-    audio_array = np.array(audio_signal).reshape((-1, 1))
-    audio_clip = AudioArrayClip(audio_array, fps=sample_rate)
+    with tempfile.TemporaryDirectory() as tmp:
+        silent_avi = os.path.join(tmp, "silent.avi")
+        audio_wav = os.path.join(tmp, "audio.wav")
 
-    # Combine video and audio
-    final_clip = video_clip.set_audio(audio_clip)
+        h, w = frames[0].shape[:2]
+        writer = cv2.VideoWriter(silent_avi, cv2.VideoWriter_fourcc(*"XVID"),
+                                 fps, (w, h))
+        for f in frames:
+            writer.write(f)
+        writer.release()
 
-    # Write the final video
-    print("Encoding the final video...")
-    final_clip.write_videofile(
-        output_path,
-        codec='libx264',
-        audio_codec='aac',
-        fps=fps,
-        verbose=False,
-        logger=None,
-        threads=4  # Speed up encoding
-    )
+        sf.write(audio_wav, audio_signal, sample_rate)
 
-    # Close the clips to release resources
-    video_clip.close()
-    audio_clip.close()
-    final_clip.close()
+        print("Encoding the final video...")
+        import subprocess
+        from common.usc import find_ffmpeg
+        subprocess.run([find_ffmpeg(), "-y", "-v", "error",
+                        "-i", silent_avi, "-i", audio_wav,
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+                        "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2",
+                        "-shortest", output_path], check=True)
 
     print(f"✅ Final video with audio created: {output_path}")
 

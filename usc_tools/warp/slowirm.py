@@ -5,7 +5,7 @@ import os
 import librosa
 import tempfile
 import soundfile as sf
-from moviepy.editor import VideoFileClip, AudioFileClip
+from moviepy.editor import AudioFileClip
 
 def interpolate_frames_linear(frames, factor=4):
     """Slows down a frame sequence by interpolating between the original frames."""
@@ -51,7 +51,7 @@ def extract_audio_as_array(video_path, sr_target=16000):
 
     # Extract the audio with moviepy
     audio_clip = AudioFileClip(video_path)
-    audio_clip.write_audiofile(temp_wav, fps=sr_target, verbose=False)
+    audio_clip.write_audiofile(temp_wav, fps=sr_target, logger=None)
     audio_clip.close()
 
     # Read with librosa
@@ -115,15 +115,19 @@ except Exception as e:
 
 # After creating the interpolated video and the slowed audio
 
-# Load the video without audio
-video = VideoFileClip(output_avi)
-
-# Load the slowed audio
-audio = AudioFileClip("audio_ralenti.wav")
-
-# Combine both
-final_clip = video.set_audio(audio)
-final_clip.write_videofile("final_with_audio.mp4", codec='libx264')
+# Combine both (ffmpeg mux: moviepy write_videofile is broken under
+# Python 3.14 / decorator 5.x, same fix as video_ema_irm)
+if os.path.exists("audio_ralenti.wav"):
+    import subprocess
+    from common.usc import find_ffmpeg
+    subprocess.run([find_ffmpeg(), "-y", "-v", "error",
+                    "-i", output_avi, "-i", "audio_ralenti.wav",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+                    "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2",
+                    "-shortest", "final_with_audio.mp4"], check=True)
+    print("✅ Final video with audio: final_with_audio.mp4")
+else:
+    print("⚠️ audio_ralenti.wav absent: audio dubbing skipped")
 
 ################### Reference audio processing
 if not os.path.exists(ref_audio_path):

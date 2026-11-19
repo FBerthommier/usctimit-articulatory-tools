@@ -1,7 +1,7 @@
 import cv2
 import numpy as np
 from moviepy.editor import AudioFileClip
-import os, sys, tempfile
+import os, sys, tempfile, traceback
 import numpy as np
 import librosa
 from scipy.spatial.distance import cdist
@@ -710,21 +710,17 @@ def warp_video_opencv(input_video, time_map, output_path, ref_audio=None, target
     if ref_audio:
         final_output = output_path.replace('.mp4', '_with_audio.mp4')
         print(f"Adding the audio: {ref_audio}")
-
-        video_clip = VideoFileClip(output_path)
-        audio_clip = AudioFileClip(ref_audio)
-
-        # Adjust the audio duration to the video
-        if audio_clip.duration > video_clip.duration:
-            audio_clip = audio_clip.subclip(0, video_clip.duration)
-
-        video_clip = video_clip.set_audio(audio_clip)
-        video_clip.write_videofile(
-            final_output,
-            codec='libx264',
-            audio_codec='aac',
-            fps=target_fps
-        )
+        # mux via ffmpeg directly: moviepy 1.0.3 write_videofile loses the
+        # fps argument under Python 3.14 / decorator 5.x
+        # ("must be real number, not NoneType"), same fix as video_ema_irm
+        import subprocess
+        from common.usc import find_ffmpeg
+        cmd = [find_ffmpeg(), "-y", "-v", "error",
+               "-i", output_path, "-i", ref_audio,
+               "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+               "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2",
+               "-r", "%.2f" % target_fps, "-shortest", final_output]
+        subprocess.run(cmd, check=True)
         return final_output
 
     # Verify by displaying the silence alignment
@@ -888,8 +884,12 @@ def main():
         sys.exit(1)
 
     try:
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            print(f"Temporary directory: {tmp_dir}")
+        # manual temp dir + tolerant cleanup: on Windows moviepy/ffmpeg may
+        # still hold a handle on the intermediate mp4 when the with-block
+        # exits, which would crash TemporaryDirectory cleanup
+        tmp_dir = tempfile.mkdtemp()
+        print(f"Temporary directory: {tmp_dir}")
+        try:
 
             # Audio extraction
             src_wav = os.path.join(tmp_dir, "src.wav")
@@ -973,10 +973,12 @@ def main():
                 # Open the result for checking (unless --no-open)
                 if sys.platform == 'win32' and not _a.no_open:
                     os.startfile(output_video)
+        finally:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
 
-    except Exception as e:
-        print(f"ERROR: {str(e)}")
+    except Exception:
         traceback.print_exc()
+        sys.exit(1)
 
 if __name__ == "__main__":
     main()

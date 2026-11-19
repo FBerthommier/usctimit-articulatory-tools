@@ -27,6 +27,11 @@ def sparc_inversion(wav_path, cache_path, device="cpu"):
         print(f"[ctw] cache: {cache_path.name}")
         return np.load(cache_path)
 
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from common.usc import add_repo_to_path
+    add_repo_to_path()   # vendored sparc package + repo root
+
     from sparc.src_extractor import SourceExtractor
     from sparc.inversion import Inversion
 

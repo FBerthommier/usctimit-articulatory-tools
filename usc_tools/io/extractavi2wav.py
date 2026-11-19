@@ -17,7 +17,7 @@ _p = argparse.ArgumentParser(
     description="Extract the audio from the MRI AVIs (avi_withaudio) to wav2/ (20 kHz mono).")
 _p.add_argument("--usc-timit-root", default=None)
 _p.add_argument("--speaker", default="F1")
-_a, _p.parse_known_args()
+_a, _ = _p.parse_known_args()
 
 avi_dir = usc_dir("mri_avi_audio", speaker=_a.speaker, cli_root=_a.usc_timit_root)
 wav_dir = usc_dir("mri_wav2", speaker=_a.speaker, cli_root=_a.usc_timit_root)

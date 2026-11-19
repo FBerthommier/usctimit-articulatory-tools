@@ -21,6 +21,7 @@ results/
 *.wav
 !tests/*.wav
 !tests/*.avi
+!tests/fixtures/*.npy
 !sparc/sample_audio/*.wav
 
 # Base USC-TIMIT (8,3 Go) : jamais dans le dépôt
