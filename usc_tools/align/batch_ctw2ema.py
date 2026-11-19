@@ -10,6 +10,7 @@ from scipy.interpolate import interp1d
 import cv2
 import scipy.io
 import matplotlib.pyplot as plt
+from tslearn.metrics import ctw_path
 
 # -------------------------------
 # PyTorch version check
@@ -24,7 +25,7 @@ warnings.filterwarnings("ignore", message="Support for mismatched key_padding_ma
 # -------------------------------
 # SPARC imports (vendored package in <repo>/sparc) + configuration
 # -------------------------------
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from common.usc import (add_repo_to_path, find_ffmpeg, linear_model_path,
                         outputs_dir, usc_dir)
 
@@ -33,7 +34,7 @@ add_repo_to_path()
 import argparse
 
 _parser = argparse.ArgumentParser(
-    description="DTW realignment: estimated EMA (SPARC) to reference EMA (.mat USC-TIMIT).")
+    description="CTW realignment: estimated EMA (SPARC) to reference EMA (.mat USC-TIMIT).")
 _parser.add_argument("--usc-timit-root", default=None,
                      help="USC-TIMIT root (default: $USCTIMIT_ROOT or <repo>/USC-TIMIT/OneDrive_1_16-06-2025)")
 _parser.add_argument("--speaker", default="F1", help="USC-TIMIT speaker (F1, F5, M1...)")
@@ -81,7 +82,39 @@ inversion_model = Inversion(linear_model_path=linear_model_path, device=device)
 # -------------------------------
 # DTW function with reversed path
 # -------------------------------
+
 def best_dtw_iterative(ref_ema, target_ema, return_path=False):
+    """
+    Ultra-simplified version of the CTW alignment.
+    """
+    # Get the alignment path
+    result = ctw_path(ref_ema, target_ema)
+
+    # Extract the path (handle the different return formats)
+    path = result[0] if isinstance(result, tuple) else result
+    path = path.path_ if hasattr(path, 'path_') else path
+    path_list = list(path)
+    
+    # Simple alignment
+    idx_ref, idx_tar = zip(*path_list)
+    aligned = np.zeros_like(ref_ema)
+    
+    for d in range(ref_ema.shape[1]):
+        for i in range(len(ref_ema)):
+            indices = [j for r, j in zip(idx_ref, idx_tar) if r == i]
+            aligned[i, d] = np.mean(target_ema[indices, d]) if indices else np.nan
+        
+        # Interpolation
+        if np.isnan(aligned[:, d]).any():
+            valid = ~np.isnan(aligned[:, d])
+            aligned[:, d] = np.interp(np.arange(len(aligned)), np.where(valid)[0], aligned[valid, d])
+    
+    if return_path:
+        return aligned, np.array([idx_tar, idx_ref]).T
+    else:
+        return aligned, np.array([idx_ref, idx_tar]).T
+ 
+def best_dtw_iterative_true(ref_ema, target_ema, return_path=False):
     n_ref, n_dims = ref_ema.shape
     best_corr = -np.inf
     best_path = None
@@ -437,8 +470,8 @@ for (ref_wav_file, tar_wav_file), tar_file in zip(pairs, tar_files):
         aligned_ema[key] = sig[ema_indices, :]
 
     
-    # Change the extension from .mat to .npy
-    tar_out = tar_save_dir / f"{_args.speaker}" / "EMA" / f"{tar_file.stem}.npy"
+    # Change the extension from .mat to .npy # CAUTION CTW CHANGE
+    tar_out = tar_save_dir / f"{_args.speaker}ctw" / "EMA" / f"{tar_file.stem}.npy"
     tar_out.parent.mkdir(parents=True, exist_ok=True)
 
     # DEBUG: check the content of aligned_ema before saving
@@ -457,8 +490,8 @@ for (ref_wav_file, tar_wav_file), tar_file in zip(pairs, tar_files):
     # break
     # Save in .npy format
     save_ema_npy(str(tar_out), aligned_ema, metadata)
-
-
+    
+    
     if 0:
         # Re-read for verification
         try:

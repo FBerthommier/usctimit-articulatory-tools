@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Demo (e) — ema2polar: EMA → ellipses / polar coordinates + GIF animation.
 
-Runs ema2polar/ema2polar.py (ex-ema2polar3g.py) on the F1 .mat in tests/.
+Runs usc_tools/polar/ema2polar.py on the F1 .mat in tests/.
 The animation shows, for each sensor (TT, TD, TB, JAW, LIP, TNG), the noisy
 point and the point projected onto the reference ellipse, annotated with the
 current phoneme (.trans).
@@ -16,7 +16,7 @@ REPO = Path(__file__).resolve().parents[1]
 MAT = REPO / "tests" / "usctimit_ema_f1_001_005.mat"
 TRANS = REPO / "tests" / "usctimit_ema_f1_001_005.trans"
 OUT_DIR = REPO / "outputs" / "demo_e"
-SCRIPT = REPO / "ema2polar" / "ema2polar.py"
+SCRIPT = REPO / "usc_tools" / "polar" / "ema2polar.py"
 
 
 def main():

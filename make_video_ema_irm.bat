@@ -29,6 +29,6 @@ if "%SPK%"=="" set SPK=F1
 cd /d %~dp0
 set MPLBACKEND=Agg
 echo === EMA/MRI video: %SPK% %FNAME% (corpus: %USCTIMIT_ROOT%) ===
-python realign\video_ema_irm.py --speaker %SPK% --fname %FNAME% --usc-timit-root "%USCTIMIT_ROOT%" %3 %4 %5 %6
+python usc_tools\render\video_ema_irm.py --speaker %SPK% --fname %FNAME% --usc-timit-root "%USCTIMIT_ROOT%" %3 %4 %5 %6
 if errorlevel 1 (echo ERROR & exit /b 1)
 echo === Done: see outputs\video_ema_irm\ (folder of sequence %SPK% %FNAME%) ===

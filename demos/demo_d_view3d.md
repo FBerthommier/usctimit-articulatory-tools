@@ -28,8 +28,8 @@ python experimental/View3DEMAsimplified.py --speaker F1 --fname 006_010
 ## Analyses (non interactives)
 
 ```bash
-python view3d/EffectiveDim.py      --speaker F1   # dimensionnalité effective
-python view3d/DetectHoarseShoes.py --speaker F1   # oscillations parasites
+python usc_tools/analysis/EffectiveDim.py      --speaker F1   # dimensionnalité effective
+python usc_tools/analysis/DetectHoarseShoes.py --speaker F1   # oscillations parasites
 # (CausalDim.py et Ref3Dchoice.py : confinés dans experimental/)
 ```
 
@@ -39,6 +39,6 @@ python view3d/DetectHoarseShoes.py --speaker F1   # oscillations parasites
 un unique fichier, par exemple le .mat de test du dépôt :
 
 ```bash
-python view3d/EffectiveDim.py --mat ../tests/usctimit_ema_f1_001_005.mat
-python view3d/DetectHoarseShoes.py --mat ../tests/usctimit_ema_f1_001_005.mat
+python usc_tools/analysis/EffectiveDim.py --mat ../tests/usctimit_ema_f1_001_005.mat
+python usc_tools/analysis/DetectHoarseShoes.py --mat ../tests/usctimit_ema_f1_001_005.mat
 ```

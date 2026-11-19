@@ -19,22 +19,24 @@ Outputs in <outputs>/video_ema_irm/<stem>/: CTW path (.npy), silent AVI,
 slowed audio (.wav), final MP4.
 
 Examples:
-    python realign/video_ema_irm.py                       # tests/, F1 001_005, x4
-    python realign/video_ema_irm.py --speaker F1 --fname 006_010 \
-        --usc-timit-root /path/OneDrive_1_16-06-2025      # full corpus
+    python usc_tools/render/video_ema_irm.py                   # tests/, F1 001_005, x4
+    python -m usc_tools.render.video_ema_irm --speaker F1 --fname 006_010 \
+        --usc-timit-root /path/OneDrive_1_16-06-2025           # full corpus
+
+Reusable pieces: usc_tools.inversion.api.sparc_inversion,
+usc_tools.align.ctw (ctw_ref_to_tar, test_alignment),
+usc_tools.io.ema (readers), usc_tools.render.recipe (dots recipe,
+head registration, PCA objects).
 """
 import sys
 import argparse
 from pathlib import Path
 
 import numpy as np
-import scipy.io
 import cv2
-import csv
-import json
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from common.usc import add_repo_to_path, linear_model_path, outputs_dir, usc_dir
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from common.usc import add_repo_to_path, outputs_dir, usc_dir
 
 add_repo_to_path()
 
@@ -43,8 +45,15 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 from matplotlib.backends.backend_agg import FigureCanvasAgg
-from sklearn.decomposition import PCA
-from scipy.signal import butter, filtfilt
+
+from usc_tools.inversion.api import sparc_inversion
+from usc_tools.align.ctw import ctw_ref_to_tar, test_alignment
+from usc_tools.io.ema import (extract_phoneme_labels_per_frame,
+                              load_usctimit_channels)
+from usc_tools.render.recipe import (COLORS_BGR, SENSOR_NAMES as NOMS,
+                                     build_ema_to_frame_maps,
+                                     draw_ema_on_frame, estimate_head_shift,
+                                     load_pca_objects, transform_with_pca)
 
 _parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 _parser.add_argument("--usc-timit-root", default=None)
@@ -77,15 +86,12 @@ SPK = _args.speaker.upper()
 STEM = f"usctimit_ema_{SPK.lower()}_{_args.fname}"
 MRI_STEM = f"usctimit_mri_{SPK.lower()}_{_args.fname}"
 OUT_DIR = outputs_dir(_args.outputs_dir) / "video_ema_irm" / STEM
-NOMS = ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']
-COLORS_BGR = [(0, 0, 255), (0, 255, 0), (255, 0, 0),
-              (0, 255, 255), (255, 0, 255), (255, 255, 0)]  # NOMS order
 
 
 # ------------------------------------------------------------------ inputs
 def resolve_inputs():
     """Looks for each input in tests/ then in the USC-TIMIT corpus."""
-    repo = Path(__file__).resolve().parents[1]
+    repo = Path(__file__).resolve().parents[2]
     tests = repo / "tests"
     cands = {
         "ema_wav": [tests / f"{STEM}.wav", usc_dir("ema_wav", SPK, _args.usc_timit_root) / f"{STEM}.wav"],
@@ -106,151 +112,7 @@ def resolve_inputs():
     return out
 
 
-# ------------------------------------------------------------------ SPARC/CTW
-def sparc_inversion(wav_path, cache_path):
-    """SPARC inversion wav -> EMA (L,12) @ 50 Hz (with .npy cache)."""
-    if cache_path.exists():
-        print(f"[ctw] cache: {cache_path.name}")
-        return np.load(cache_path)
-    import torch
-    from sparc.src_extractor import SourceExtractor
-    from sparc.inversion import Inversion
-    fx = SourceExtractor(device=_args.device)
-    inv = Inversion(linear_model_path=str(linear_model_path()), device=_args.device)
-    feats = fx([str(wav_path)])
-    ema = inv._extract_ema(wavs=feats.get("wav"), outputs=feats).get("ema")
-    ema = ema[0] if ema.ndim == 3 else ema
-    np.save(cache_path, ema)
-    return ema
-
-
-def ctw_ref_to_tar(ref_ema, tar_ema):
-    """CTW path -> for each ref frame (EMA timeline), (float) index in tar (MRI timeline).
-
-    Taken from batch_ctw2video.apply_ctw_alignment('source_to_target'): mean
-    of the target indices per source frame, then monotone interpolation over all
-    the source frames.
-    """
-    from tslearn.metrics import ctw_path
-    result = ctw_path(ref_ema, tar_ema)
-    path = result[0] if isinstance(result, tuple) else result
-    path = path.path_ if hasattr(path, "path_") else path
-    idx_ref, idx_tar = np.asarray(path)[:, 0], np.asarray(path)[:, 1]
-
-    # mean of the j for each i present in the path
-    uniq_ref = np.unique(idx_ref)
-    mean_tar = np.array([idx_tar[idx_ref == i].mean() for i in uniq_ref])
-    # linear interpolation over all the ref frames (extended bounds)
-    all_ref = np.arange(ref_ema.shape[0])
-    mapped = np.interp(all_ref, uniq_ref, mean_tar)
-    return np.clip(mapped, 0, tar_ema.shape[0] - 1)
-
-
-def test_alignment(ref_ema, tar_ema, ref2tar):
-    """Test of the inter-session EMA/MRI offset handling (cf. batch_estimEMA).
-
-    Measures the temporal offset absorbed by the CTW (deviation from the
-    identity mapping, shifts at sentence start/end) and the per-channel
-    correlations between the EMA reference and the warped MRI target - with
-    sign inversion if r < 0 (SPARC/USC-TIMIT axes opposed), as in the
-    original programs.
-    """
-    # MRI trajectory warped onto the EMA timeline
-    idx = np.clip(np.rint(ref2tar).astype(int), 0, tar_ema.shape[0] - 1)
-    tar_warped = tar_ema[idx]
-    L = min(len(ref_ema), len(tar_warped))
-    r, t = ref_ema[:L], tar_warped[:L]
-
-    corrs = []
-    for c in range(r.shape[1]):
-        rc = np.corrcoef(r[:, c], t[:, c])[0, 1]
-        corrs.append(rc)
-    corrs = np.nan_to_num(np.asarray(corrs), nan=0.0)
-    # possible inversion of the negatively correlated channels (axis test)
-    n_flipped = int((corrs < 0).sum())
-    corrs_abs = np.abs(corrs)
-
-    # absorbed offset: identity = mapping without realignment
-    ident = np.arange(len(ref2tar))
-    lag_start = ref2tar[0]                      # shift at sentence start
-    lag_end = ref2tar[-1] - (len(ref2tar) - 1)  # shift at sentence end
-    print(f"[test] inter-session shift absorbed by the CTW: "
-          f"start {lag_start:+.0f} fr. ({lag_start/50:+.2f} s), "
-          f"end {lag_end:+.0f} fr. ({lag_end/50:+.2f} s), "
-          f"mean deviation from no-realignment {np.mean(np.abs(ref2tar - ident)):.1f} fr.")
-    print(f"[test] correlations ref EMA vs warped MRI (12 channels, |r|): "
-          f"mean {corrs_abs.mean():.3f}, max {corrs_abs.max():.3f}, "
-          f"min {corrs_abs.min():.3f} ; inverted channels: {n_flipped}/12")
-    return corrs_abs.mean()
-
-
-# ------------------------------------------------------------------ measured EMA
-def load_usctimit_channels(mat_path, cutoff=8.0):
-    mat = scipy.io.loadmat(mat_path, squeeze_me=True, struct_as_record=False)
-    ema_key = [k for k in mat.keys() if not k.startswith("__")][0]
-    st = mat[ema_key]
-    channel_dict, srate = {}, None
-    for i in range(len(st)):
-        name = str(st[i].NAME)
-        if name != 'AUDIO':
-            srate = float(st[i].SRATE)
-            sig = np.array(st[i].SIGNAL)[:, :2].astype(float)
-            # Sentence-edge NaNs: per-column interpolation (cf.
-            # interpolate_nans from the original pipeline) then filtering
-            for c in range(sig.shape[1]):
-                col = sig[:, c]
-                nan = np.isnan(col)
-                if nan.any() and (~nan).sum() > 1:
-                    col[nan] = np.interp(np.flatnonzero(nan),
-                                         np.flatnonzero(~nan), col[~nan])
-                elif nan.all():
-                    col[:] = 0.0
-                sig[:, c] = col
-            b, a = butter(2, cutoff / (srate / 2), btype='low')
-            sig = filtfilt(b, a, sig, axis=0)
-            channel_dict[name] = sig
-    return channel_dict, srate
-
-
-def load_pca_objects(filename):
-    with open(filename, 'r') as f:
-        pca_dict = json.load(f)
-    pca_objects = {}
-    for param, data in pca_dict.items():
-        pca = PCA(n_components=2)
-        pca.mean_ = np.array(data['mean'])
-        pca.components_ = np.array(data['components'])
-        pca.explained_variance_ = np.array(data['explained_variance'])
-        pca_objects[param] = pca
-    return pca_objects
-
-
-def transform_with_pca(pca_obj, point, k=2):
-    point = np.asarray(point)
-    centered = point - pca_obj.mean_
-    proj = pca_obj.components_ @ centered
-    phase = np.arctan2(proj[1], proj[0])
-    u = np.array([np.cos(phase), np.sin(phase)])
-    scaled_u = u * np.sqrt(pca_obj.explained_variance_) * k
-    return pca_obj.components_.T @ scaled_u + pca_obj.mean_
-
-
-def extract_phoneme_labels_per_frame(trans_path, n_frames, srate):
-    labels = [''] * n_frames
-    with open(trans_path, 'r') as f:
-        for row in csv.reader(f):
-            if len(row) < 3:
-                continue
-            try:
-                s, e = int(float(row[0]) * srate), min(int(float(row[1]) * srate), n_frames)
-                for i in range(s, e):
-                    labels[i] = row[2].strip()
-            except ValueError:
-                continue
-    return labels
-
-
-# ------------------------------------------------------------------ left panel (matplotlib)
+# ------------------------------------------------------------------ measured EMA (left panel)
 def build_left_figure(channel_dict, pca_objects):
     """EMA figure: trajectories, PCA ellipses, moving points, phoneme (cf. animelaudio.py)."""
     fig, ax = plt.subplots(figsize=(8, 6), dpi=100)
@@ -290,89 +152,9 @@ def build_left_figure(channel_dict, pca_objects):
 
 
 # ------------------------------------------------------------------ right panel (opencv)
-# Original recipe for mapping the EMA pellets onto the MRI (found in
-# plot2irm4/5.py, calibrated for the 1400x600 composites: 800x600 figure +
-# 600x600 MRI horizontally mirrored in x∈[800,1400], cf. associerIRM.py mirror_x).
-# x_px = x_e*sx + ox ; y_px = y_e*sy + oy (absolute offsets of the 1400x600 composite;
-# here we draw in the MRI panel only -> ox - 800).
-RECIPE_TONGUE = {"sx": 3.5, "sy": -2.70, "ox": 1220, "oy": 103}   # TT, TD, TB
-RECIPE_JAWLIP = {"sx": 2.5, "sy": -2.5, "ox": 1200, "oy": 100}    # JAW, UL, LL
-LEFT_PANEL_W = 800   # width of the matplotlib figure (left panel)
-
-
-def estimate_head_shift(frames, ref_frames):
-    """Head translation in the frame (sequence vs reference), in panel px.
-
-    Phase correlation between mean frames (mirrored, as displayed).
-    The head does not occupy exactly the same place in the frame across
-    sequences (speaker repositioning): the estimated translation corrects
-    the recipe offsets. Returns (dx, dy, confidence).
-    """
-    def mean_gray(fs):
-        acc = None
-        for f in fs:
-            g = cv2.flip(cv2.cvtColor(f, cv2.COLOR_BGR2GRAY), 1)
-            acc = g.astype(np.float32) if acc is None else acc + g
-        return ((acc / len(fs)) - np.mean(acc / len(fs))).astype(np.float32)
-
-    a, b = mean_gray(ref_frames), mean_gray(frames)
-    h, w = a.shape
-    win = cv2.createHanningWindow((w, h), cv2.CV_32F)
-    (dx, dy), resp = cv2.phaseCorrelate(a, b, win)
-    scale = 600.0 / h    # native -> 600 panel
-    return dx * scale, dy * scale, float(resp)
-
-
-def build_ema_to_frame_maps(shift=(0.0, 0.0)):
-    """EMA(mm) -> MRI panel pixel maps: plot2irm recipe + head translation.
-
-    shift: (dx, dy) in panel px (automatic registration); the manual
-    fine-tunings per group (--dx-tongue etc.) are added afterwards.
-    """
-    dx, dy = shift
-    recs = {
-        'tongue': dict(RECIPE_TONGUE, dx=dx + _args.dx_tongue, dy=dy + _args.dy_tongue),
-        'jawlip': dict(RECIPE_JAWLIP, dx=dx + _args.dx_jawlip, dy=dy + _args.dy_jawlip),
-    }
-
-    def make(rec):
-        ox = rec["ox"] - LEFT_PANEL_W + rec["dx"]
-        oy = rec["oy"] + rec["dy"]
-        return lambda x, y: (int(round(x * rec["sx"] + ox)),
-                             int(round(y * rec["sy"] + oy)))
-
-    f_tongue = make(recs['tongue'])
-    f_jawlip = make(recs['jawlip'])
-    return {n: (f_tongue if n in ('TT', 'TD', 'TB') else f_jawlip) for n in NOMS}
-
-
-def draw_ema_on_frame(frame, channel_dict, maps, idx, phoneme):
-    """Draws the 6 sensors (index idx) + phoneme on the MRI frame (already resized).
-
-    During silences (sil/sp labels from the .trans), the color of the pellets
-    and their labels is strongly attenuated - pellets never erased
-    (cf. plot2irm: sil_brightness/normal_brightness).
-    """
-    h, w = frame.shape[:2]
-    label = (phoneme or "").strip().lower()
-    is_silence = any(s in label for s in ('sil', 'sp'))
-    brightness = _args.sil_brightness if is_silence else _args.normal_brightness
-    for i, n in enumerate(NOMS):
-        x_e, y_e = channel_dict[n][idx]
-        px, py = maps[n](x_e, y_e)
-        px = min(max(px, 2), w - 3)   # safety: pellet always inside the panel
-        py = min(max(py, 2), h - 3)
-        color = tuple(int(c * brightness) for c in COLORS_BGR[i])
-        cv2.circle(frame, (px, py), 6, color, -1)
-        # label to the right of the point, bounded within the image (shifted left if near the edge)
-        lx = min(max(px + 8, 1), w - 30)
-        ly = min(max(py - 6, 12), h - 4)
-        cv2.putText(frame, n, (lx, ly), cv2.FONT_HERSHEY_SIMPLEX,
-                    0.45, color, 1, cv2.LINE_AA)
-    if phoneme:
-        cv2.putText(frame, f"/{phoneme}/", (10, 26), cv2.FONT_HERSHEY_SIMPLEX,
-                    0.7, (255, 255, 255), 2, cv2.LINE_AA)
-    return frame
+# The EMA(mm) -> MRI panel px recipe, the head registration and the pellet
+# drawing live in usc_tools/render/recipe.py (RECIPE_TONGUE / RECIPE_JAWLIP,
+# estimate_head_shift, build_ema_to_frame_maps, draw_ema_on_frame).
 
 
 # ------------------------------------------------------------------ assembly
@@ -386,8 +168,10 @@ def main():
     print(f"[in ] mat     {inputs['mat']}")
 
     # 1. SPARC + CTW (MRI -> EMA)
-    ref_ema = sparc_inversion(inputs["ema_wav"], OUT_DIR / "sparc_ref_ema.npy")
-    tar_ema = sparc_inversion(inputs["mri_wav"], OUT_DIR / "sparc_tar_ema.npy")
+    ref_ema = sparc_inversion(inputs["ema_wav"], OUT_DIR / "sparc_ref_ema.npy",
+                              device=args.device)
+    tar_ema = sparc_inversion(inputs["mri_wav"], OUT_DIR / "sparc_tar_ema.npy",
+                              device=args.device)
     print(f"[ctw] SPARC ref {ref_ema.shape} / target {tar_ema.shape} @ 50 Hz")
     ref2tar = ctw_ref_to_tar(ref_ema, tar_ema)
     np.save(OUT_DIR / "ctw_ref2tar.npy", ref2tar)
@@ -428,7 +212,7 @@ def main():
     shift = (0.0, 0.0)
     if not args.no_autoshift:
         ref_avi = (Path(args.ref_avi) if args.ref_avi
-                   else Path(__file__).resolve().parents[1] / "tests" / "usctimit_mri_f1_001_005.avi")
+                   else Path(__file__).resolve().parents[2] / "tests" / "usctimit_mri_f1_001_005.avi")
         if ref_avi.exists() and ref_avi != inputs["mri_avi"]:
             cap_r = cv2.VideoCapture(str(ref_avi))
             ref_frames = []
@@ -446,7 +230,9 @@ def main():
                 shift = (shift[0], shift[1])
         else:
             print("[rec] reference video unavailable or identical: no registration")
-    side = build_ema_to_frame_maps(shift)
+    side = build_ema_to_frame_maps(shift,
+                                   dx_tongue=args.dx_tongue, dy_tongue=args.dy_tongue,
+                                   dx_jawlip=args.dx_jawlip, dy_jawlip=args.dy_jawlip)
 
     # common timeline: n_mat frames @ srate rendered at fps_out => slowdown = srate/fps_out
     effective_slowdown = srate / args.fps_out
@@ -491,7 +277,9 @@ def main():
         frm = cv2.resize(video_frame_at(f), (frame_h, frame_h),
                          interpolation=cv2.INTER_CUBIC)
         frm = cv2.flip(frm, 1)
-        draw_ema_on_frame(frm, channel_dict, side, idx, phonemes[idx])
+        draw_ema_on_frame(frm, channel_dict, side, idx, phonemes[idx],
+                          sil_brightness=args.sil_brightness,
+                          normal_brightness=args.normal_brightness)
 
         if writer is None:
             h_img = img.shape[0]

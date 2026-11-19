@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Demo (a) — SPARC extraction + wav→EMA inversion on usctimit_ema_f1_001_005.wav.
 
-Single-file equivalent of the inversion step of realign/batch_dtw2ema.py.
+Single-file equivalent of the inversion step of usc_tools/align/batch_dtw2ema.py
+(now also available as usc_tools.inversion.api.sparc_inversion).
 Outputs in outputs/demo_a/:
   - usctimit_ema_f1_001_005_inversion.npy  (12-channel EMA @ 50 Hz)
   - figure_inversion.png

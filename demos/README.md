@@ -10,7 +10,7 @@ Cinq démonstrations indépendantes, exécutables **sans la base USC-TIMIT**
 | (c) | `python demo_c_video_realign.py` | warping temporel d'une vidéo IRM sur l'audio EMA | `outputs/demo_c/` : vidéo `.mp4` réalignée |
 | (d) | `demo_d_view3d.md` (à lire) | vues 3D interactives EMA/IRM/VLAM | fenêtre matplotlib (nécessite données amont ou base) |
 | (e) | `python demo_e_ema2polar.py` | EMA → ellipses → coordonnées polaires (ema2polar) | `outputs/demo_e/` : GIF animé par capteur |
-| (f) | `python ../realign/video_ema_irm.py` | vidéo composite EMA/IRM : CTW IRM→EMA (SPARC), PCA/ellipse + projection IRM, ralenti 4×, MP4 avec bande son | `outputs/video_ema_irm/<stem>/` : MP4 + AVI + chemin CTW |
+| (f) | `python ../usc_tools/render/video_ema_irm.py` | vidéo composite EMA/IRM : CTW IRM→EMA (SPARC), PCA/ellipse + projection IRM, ralenti 4×, MP4 avec bande son | `outputs/video_ema_irm/<stem>/` : MP4 + AVI + chemin CTW |
 
 ## Prérequis
 
@@ -28,10 +28,10 @@ Chaque démo est la version mono-phrase des scripts de production :
 
 | Démo | Scripts complets |
 |---|---|
-| (a) | `realign/batch_dtw2ema.py`, `realign/batch_ctw2ema.py` (inversion incluse) |
-| (b) | `realign/batch_dtw2ema.py`, `realign/batch_ctw2ema.py`, `realign/batch_estimEMA.py` |
-| (c) | `realign/batch_ctw2video.py`, `realign/apply_dtw_video.py`, `realign/batch_2mask.py`, `realign/ref/*` |
-| (d) | `view3d/*` |
-| (e) | `ema2polar/*` (plotmat, plotphase, compact, cumlangue, icalangue...) |
+| (a) | `usc_tools/align/batch_dtw2ema.py`, `usc_tools/align/batch_ctw2ema.py` (inversion incluse) |
+| (b) | `usc_tools/align/batch_dtw2ema.py`, `usc_tools/align/batch_ctw2ema.py`, `usc_tools/align/batch_estimEMA.py` |
+| (c) | `usc_tools/warp/wrapvideo.py` ; pipeline IRM complet : `usc_tools/align/batch_ctw2video.py` |
+| (d) | analyses : `usc_tools/analysis/*` ; vues interactives confinées : `experimental/*` |
+| (e) | `usc_tools/polar/ema2polar.py`, `usc_tools/polar/cumlangue.py` |
 
 Ces scripts traitent la base entière : `--usc-timit-root /chemin/OneDrive_1_16-06-2025 --speaker F1`.

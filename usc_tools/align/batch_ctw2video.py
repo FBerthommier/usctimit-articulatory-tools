@@ -27,7 +27,7 @@ warnings.filterwarnings("ignore", message="Support for mismatched key_padding_ma
 # -------------------------------
 # SPARC imports (vendored package in <repo>/sparc) + configuration
 # -------------------------------
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from common.usc import (add_repo_to_path, find_ffmpeg, linear_model_path,
                         outputs_dir, usc_dir)
 

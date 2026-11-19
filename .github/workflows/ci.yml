@@ -19,9 +19,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install numpy scipy matplotlib scikit-learn pytest ruff
-      - name: Compilation de tous les scripts
-        run: python -m compileall -q common ema2polar realign view3d synth
-      - name: Tests lecteurs USC-TIMIT (.mat/.trans commités)
+      - name: Compile all scripts
+        run: python -m compileall -q common usc_tools
+      - name: USC-TIMIT reader tests (.mat/.trans committed)
         run: pytest tests/test_readers.py -q
-      - name: Lint (erreurs bloquantes uniquement)
-        run: ruff check --select E9,F common ema2polar tests
+      - name: Lint (blocking errors only)
+        run: ruff check --select E9,F common usc_tools tests

@@ -3,24 +3,21 @@
 
 import subprocess
 from pathlib import Path
-import re
-import shutil
 import sys
 import os
-from scipy.io.wavfile import write as wavwrite
 
 
 # --- Directories (configurable) ---
 import argparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from common.usc import usc_dir
+from common.usc import find_ffmpeg, usc_dir
 
 _p = argparse.ArgumentParser(
     description="Extract the audio from the MRI AVIs (avi_withaudio) to wav2/ (20 kHz mono).")
 _p.add_argument("--usc-timit-root", default=None)
 _p.add_argument("--speaker", default="F1")
-_a, _ = _p.parse_known_args()
+_a, _p.parse_known_args()
 
 avi_dir = usc_dir("mri_avi_audio", speaker=_a.speaker, cli_root=_a.usc_timit_root)
 wav_dir = usc_dir("mri_wav2", speaker=_a.speaker, cli_root=_a.usc_timit_root)
@@ -29,22 +26,6 @@ wav_dir.mkdir(parents=True, exist_ok=True)
 # --- Parameters ---
 TARGET_FS = 20000  # 20 kHz
 CHANNELS = 1       # mono
-FFMPEG_BIN = "ffmpeg"  # or full path to ffmpeg.exe
-
-# --- Helpers ---
-def find_ffmpeg():
-    """Checks that ffmpeg is available."""
-    if shutil.which(FFMPEG_BIN) is not None:
-        return FFMPEG_BIN
-    # try a few common paths under Windows (optional)
-    common_paths = [
-        r"C:\Program Files\ffmpeg\bin\ffmpeg.exe",
-        r"C:\ffmpeg\bin\ffmpeg.exe",
-    ]
-    for p in common_paths:
-        if Path(p).exists():
-            return p
-    return None
 
 
 def extract_fname_strict(filename):
@@ -102,12 +83,13 @@ def extract_audio_with_ffmpeg(src_avi: Path, dst_wav: Path, fs=TARGET_FS, channe
         return False
 
 # --- Main ---
-ff = find_ffmpeg()
-if ff is None:
-    print("ffmpeg not found. Install ffmpeg and/or add it to the PATH.")
+# ffmpeg resolution: $FFMPEG_PATH / PATH (see common/usc.py)
+try:
+    ff = find_ffmpeg()
+except FileNotFoundError as e:
+    print(e)
     sys.exit(1)
-else:
-    print("Using ffmpeg:", ff)
+print("Using ffmpeg:", ff)
 
 n_done = 0
 n_failed = 0

@@ -19,7 +19,7 @@ def parse_trans_file(filepath, target_phonemes=('iy', 'aa', 'uw')):
 if __name__ == "__main__":
     _p = argparse.ArgumentParser(description="Extract target vowels from a USC-TIMIT .trans file.")
     _p.add_argument("trans", nargs="?",
-                    default=str(Path(__file__).resolve().parents[1] / "tests" / "usctimit_ema_f1_001_005.trans"))
+                    default=str(Path(__file__).resolve().parents[2] / "tests" / "usctimit_ema_f1_001_005.trans"))
     _a, _ = _p.parse_known_args()
 
     target_vowels = ['iy', 'ih', 'aa', 'ah', 'uw', 'uh']  # variants of /i/, /a/, /u/

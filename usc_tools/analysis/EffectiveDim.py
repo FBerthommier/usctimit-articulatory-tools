@@ -548,7 +548,7 @@ def zero_phase_lowpass_filter(data, cutoff_freq=8.0, sample_rate=100.0, order=4)
 if __name__ == "__main__":
     import sys
     import argparse
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from common.usc import usc_dir
 
     _p = argparse.ArgumentParser(description="Effective dimensionality of EMA trajectories.")

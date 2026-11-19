@@ -10,7 +10,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
-sys.path.insert(0, str(REPO / "ema2polar"))
+sys.path.insert(0, str(REPO / "usc_tools" / "io"))
 
 MAT = REPO / "tests" / "usctimit_ema_f1_001_005.mat"
 TRANS = REPO / "tests" / "usctimit_ema_f1_001_005.trans"

@@ -121,3 +121,40 @@ paramétrable via `--speaker`).
 jPCA, versions intermédiaires numérotées, binaires lourds régénérables,
 `MOCHA/`, `PB/`, zip de `D:\USC-TIMIT\`, `F1cut/`, `alvocbase/` (inexistant),
 `F01_B01_S01_R01_F.mov` (fichier corrompu — placeholder OneDrive).
+
+## 6. Restructuration en modules fonctionnels (2e vague, 2026-11-19)
+
+After the triage (see `TECHNIQUES.md`), the kept scripts were regrouped by
+capability into the `usc_tools/` package; confined studies moved to
+`experimental/` (not maintained, excluded from CI):
+
+| Old path | New path |
+|---|---|
+| `ema2polar/readmat.py`, `readtrans.py` | `usc_tools/io/` |
+| `realign/ref/extractavi2wav.py` | `usc_tools/io/` (ffmpeg now resolved via `common.usc.find_ffmpeg`: `--ffmpeg` > `$FFMPEG_PATH` > PATH) |
+| `realign/batch_dtw2ema.py`, `batch_ctw2ema.py`, `batch_ctw2video.py`, `batch_estimEMA.py` | `usc_tools/align/` |
+| `realign/video_ema_irm.py` (+ `pca_objects_f1.json`) | `usc_tools/render/` |
+| `ema2polar/ema2polar.py`, `cumlangue.py` (+ `ellipse_clicks*.json`) | `usc_tools/polar/` |
+| `view3d/EffectiveDim.py`, `DetectHoarseShoes.py` | `usc_tools/analysis/` |
+| `ema2polar/wrapvideo.py`, `slowirm.py`, `sidebyside.py`, `extractframes.py` | `usc_tools/warp/` |
+| confined techniques (see `TECHNIQUES.md`) | `experimental/` |
+
+Reusable logic extracted into importable modules (identical numerics,
+no algorithm change):
+
+- `usc_tools/inversion/api.py` — `sparc_inversion(wav, cache, device)`
+  (from `video_ema_irm.py`);
+- `usc_tools/align/ctw.py` — `ctw_ref_to_tar()`, `test_alignment()`
+  (from `video_ema_irm.py`);
+- `usc_tools/io/ema.py` — `load_usctimit_channels()`,
+  `extract_phoneme_labels_per_frame()` (from `video_ema_irm.py`);
+- `usc_tools/render/recipe.py` — dots recipe (`RECIPE_TONGUE/JAWLIP`,
+  `build_ema_to_frame_maps()`), head registration (`estimate_head_shift()`),
+  PCA objects (`load_pca_objects()`, `transform_with_pca()`),
+  `draw_ema_on_frame()` (from `video_ema_irm.py`).
+
+Batch scripts remain CLI-runnable: `python -m usc_tools.align.batch_ctw2ema
+--speaker F1 --limit 1` (or direct path `python usc_tools/align/batch_ctw2ema.py`).
+All moved scripts had their repo-root `sys.path` anchor bumped one level
+(`parents[1]` -> `parents[2]`); `make_video_ema_irm.bat`, the demos and the
+CI compile/lint paths now point at `usc_tools/`.

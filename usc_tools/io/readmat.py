@@ -67,7 +67,7 @@ if __name__ == "__main__":
     from pathlib import Path
 
     _p = argparse.ArgumentParser(description="Read and plot a USC-TIMIT .mat file (EMA channels + audio).")
-    _p.add_argument("mat", nargs="?", default=str(Path(__file__).resolve().parents[1] / "tests" / "usctimit_ema_f1_001_005.mat"))
+    _p.add_argument("mat", nargs="?", default=str(Path(__file__).resolve().parents[2] / "tests" / "usctimit_ema_f1_001_005.mat"))
     _a, _ = _p.parse_known_args()
     channel_data = read_ema_and_audio(_a.mat)
     plot_ema_and_audio(channel_data)

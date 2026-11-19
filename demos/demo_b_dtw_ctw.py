@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """Demo (b) — DTW/CTW realignment: estimated EMA (SPARC) vs reference EMA (.mat).
 
-Single-file distillation of realign/batch_dtw2ema.py (DTW) and
-realign/batch_ctw2ema.py (CTW), limited to the sentence tests/usctimit_*_f1_001_005
+Single-file distillation of usc_tools/align/batch_dtw2ema.py (DTW) and
+usc_tools/align/batch_ctw2ema.py (CTW), limited to the sentence
+tests/usctimit_*_f1_001_005
 (both the EMA and MRI sessions of the same sentence are provided in tests/).
 
 Steps:

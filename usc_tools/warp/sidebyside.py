@@ -143,7 +143,7 @@ import sys
 import argparse
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 _p = argparse.ArgumentParser(
     description="Put the DTW-warped video and the interpolated MRI video side by side, with audio.")
