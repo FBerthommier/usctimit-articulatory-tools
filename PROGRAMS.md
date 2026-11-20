@@ -54,6 +54,7 @@ Status codes:
 | `batch_estimEMA.py` | Quality of the aligned EMA: per-channel correlations, sign-flip when r<0, resynthesis figures; echoed by `video_ema_irm.py` diagnostics. **Menu mode (v0.2)**: no argument → pick one (wav, .mat) pair through `usc_tools/gui.py` dialogs. | tested (logic reviewed + echoed; menu mode validated 2026-11-20) |
 | `ctw.py` | Importable core: `ctw_ref_to_tar()` (path → per-ref-frame target index), `test_alignment()` (absorbed offset + correlations). | pytest (`test_align_video.py`) |
 | `corr_viewer.py` | **v0.2** — local correlation explorer: reference .mat vs estimated .npy (+ optional aligned .npy); per-channel r, sliding-window \|r\|, local xcorr lag, PNG/CSV export; menu mode + `--no-show` headless export. | pytest (`test_gui.py`) |
+| `console/` | **v0.2** — on-demand realignment console (see `docs/CONSOLE_DESIGN.md`): `pipeline.py` per-sentence inversion (SPARC loaded once, cached) + realignment identical to the batches at the same output paths; `cli.py` stdlib REPL (`load/sentences/invert/align/diag/report/export/cache`), journaled in `outputs/console/log.md`. | pytest (`test_console.py`, incl. [slow] real-SPARC chain); real-corpus session validated 2026-11-20 |
 
 ## usc_tools/render/ — composite video
 

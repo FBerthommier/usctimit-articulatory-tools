@@ -45,7 +45,7 @@ the cut are confined in `experimental/` (not maintained, not tested in CI).
 
 | Folder | Contents |
 |---|---|
-| `usc_tools/` | The validated toolkit, one capability per module (see the module READMEs): `io` (readers, AVI audio extraction), `inversion` (SPARC wrappers), `align` (DTW/CTW pipelines + video re-timing + `corr_viewer` local-correlation explorer), `render` (composite EMA/MRI video), `polar` (ellipses/polar coordinates), `analysis` (effective dimensionality, oscillation battery), `warp` (video warping/slow-motion), `gui.py` (shared tkinter file pickers for the menu modes). |
+| `usc_tools/` | The validated toolkit, one capability per module (see the module READMEs): `io` (readers, AVI audio extraction), `inversion` (SPARC wrappers), `align` (DTW/CTW pipelines + video re-timing + `corr_viewer` local-correlation explorer), `render` (composite EMA/MRI video), `polar` (ellipses/polar coordinates), `analysis` (effective dimensionality, oscillation battery), `warp` (video warping/slow-motion), `console` (on-demand realignment REPL), `gui.py` (shared tkinter file pickers for the menu modes). |
 | `sparc/` | Upstream **SPARC** package, vendored unmodified (MIT, Berkeley Speech Group) — see `sparc/README.md`. |
 | `common/` | Shared constants (EMA channels 12→9, sampling rates 100.08/50/25 Hz) and path resolution (CLI > env variable > default). |
 | `demos/` | Step-by-step demonstrations (a → e), runnable on the committed `tests/` data only. |
@@ -66,6 +66,8 @@ projection (Kim et al. 2014): `AUDIT_PROJECTION_EMA_IRM.md`.
 - **[docs/TECHNICAL_MANUAL.md](docs/TECHNICAL_MANUAL.md)** — reference
   manual: architecture, data formats, algorithms, complete CLI and
   importable-API reference, known pitfalls, measured performance.
+- **[docs/CONSOLE_DESIGN.md](docs/CONSOLE_DESIGN.md)** — design of the
+  on-demand realignment console (`usc_tools/console/`).
 
 ## Requirements
 

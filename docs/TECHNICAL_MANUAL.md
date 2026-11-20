@@ -371,6 +371,18 @@ first (`extractavi2wav`).
   CI gate for US-English output (accents + French stop words); default
   scope = the enforced paths, exit 1 on any hit.
 
+### console (v0.2)
+
+- **`python -m usc_tools.console.cli [--speaker F1]
+  [--usc-timit-root R] [--outputs-dir D]`** — on-demand realignment
+  REPL (`load/sentences/invert/align/diag/report/export/cache`;
+  stdin may be piped). Design record:
+  [CONSOLE_DESIGN.md](CONSOLE_DESIGN.md). Importable per-sentence entry
+  points: `usc_tools.console.pipeline.{Console, invert_sentence,
+  align_sentence}` — SPARC models loaded once per session, inversions
+  cached in `outputs/console/cache/`, alignment outputs at the exact
+  batch paths.
+
 ## 6. Importable API
 
 ```python
