@@ -37,3 +37,6 @@ models/*.pt
 *.tmp
 Thumbs.db
 .DS_Store
+aux 
+*.out 
+*.toc 

@@ -1,9 +1,0 @@
-\contentsline {section}{\numberline {1}About this tutorial}{2}{section.1}%
-\contentsline {section}{\numberline {2}Glossary}{2}{section.2}%
-\contentsline {section}{\numberline {3}Installation}{2}{section.3}%
-\contentsline {section}{\numberline {4}Lesson 1 --- your first inversion (demo a)}{3}{section.4}%
-\contentsline {section}{\numberline {5}Lesson 2 --- reading an inter-session correlation (demo b)}{3}{section.5}%
-\contentsline {section}{\numberline {6}Lesson 3 --- your first composite video (demo f)}{4}{section.6}%
-\contentsline {section}{\numberline {7}Lesson 4 --- analyses on a single .mat}{5}{section.7}%
-\contentsline {section}{\numberline {8}Lesson 5 --- going further (corpus required)}{5}{section.8}%
-\contentsline {section}{\numberline {9}FAQ / troubleshooting}{6}{section.9}%
