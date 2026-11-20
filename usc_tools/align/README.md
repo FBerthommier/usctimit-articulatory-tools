@@ -41,3 +41,7 @@ frames at the end of sentence F1 001_005.
 Tests: `tests/test_align_dtw.py` (DTW/CTW paths on the committed fixtures),
 `tests/test_align_video.py` (mapping bounds, +34 ±10 fr offset, 25 fps
 re-timed video); corpus pipelines re-exercised by the demos.
+
+Reference: [docs/TECHNICAL_MANUAL.md](../../docs/TECHNICAL_MANUAL.md)
+(§3.2 algorithms, §5 CLI), [docs/TUTORIAL.md](../../docs/TUTORIAL.md)
+lesson 2.

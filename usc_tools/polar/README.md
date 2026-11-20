@@ -26,3 +26,6 @@ a single sentence and (7, ~2300) on the full corpus.
 
 Tests: `tests/test_polar.py` — GIF produced < 5 MB, tongue matrix shape
 (7, N ≥ 5), finite values.
+
+Reference: [docs/TECHNICAL_MANUAL.md](../../docs/TECHNICAL_MANUAL.md)
+(§3.5–3.6, §5 CLI), [docs/TUTORIAL.md](../../docs/TUTORIAL.md) lesson 5.

@@ -36,3 +36,7 @@ deliberately NOT wired here (see `AUDIT_PROJECTION_EMA_IRM.md` §5).
 Tests: `tests/test_render_composite.py` [slow] — MP4 contract (h264, AAC
 44100 stereo, 1400×600, duration vs audio ±0.5 s, peak > −10 dBFS); the
 recipe is also exercised in-memory by `tests/test_full_pipeline.py` [slow].
+
+Reference: [docs/TECHNICAL_MANUAL.md](../../docs/TECHNICAL_MANUAL.md)
+(§3.4 recipe, §5 CLI), [docs/TUTORIAL.md](../../docs/TUTORIAL.md)
+lesson 3.

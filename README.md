@@ -58,6 +58,15 @@ Status of every technique (kept / confined / dropped, with the evidence):
 **[PROGRAMS.md](PROGRAMS.md)**. Methodological audit of the EMA→MRI
 projection (Kim et al. 2014): `AUDIT_PROJECTION_EMA_IRM.md`.
 
+## Documentation
+
+- **[docs/TUTORIAL.md](docs/TUTORIAL.md)** — hands-on tutorial, from a
+  first SPARC inversion to the composite EMA/MRI video (runs on the
+  committed `tests/` data, real output values included).
+- **[docs/TECHNICAL_MANUAL.md](docs/TECHNICAL_MANUAL.md)** — reference
+  manual: architecture, data formats, algorithms, complete CLI and
+  importable-API reference, known pitfalls, measured performance.
+
 ## Requirements
 
 - **Python ≥ 3.9** (tested 3.11 / 3.14), **PyTorch ≥ 2.6** to load WavLM

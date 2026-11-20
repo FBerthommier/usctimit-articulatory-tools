@@ -29,3 +29,7 @@ the working directory; `sidebyside` needs inputs that carry an audio track.
 
 Tests: `tests/test_warp_video.py` — output file with audio stream,
 duration within 1 s of the reference audio.
+
+Reference: [docs/TECHNICAL_MANUAL.md](../../docs/TECHNICAL_MANUAL.md)
+(§3.3 MFCC warping, §5 CLI), [docs/TUTORIAL.md](../../docs/TUTORIAL.md)
+lesson 5.

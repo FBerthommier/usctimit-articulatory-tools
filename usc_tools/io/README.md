@@ -26,3 +26,6 @@ the file-name pattern `usctimit_mri_<spk>_<fname>_withaudio.avi` is required.
 
 Tests: `tests/test_readers.py` (readers), `tests/test_io.py` (AVI audio
 extraction, duration checked against the source stream).
+
+Reference: [docs/TECHNICAL_MANUAL.md](../../docs/TECHNICAL_MANUAL.md)
+(§2 data formats, §5 CLI), [docs/TUTORIAL.md](../../docs/TUTORIAL.md).

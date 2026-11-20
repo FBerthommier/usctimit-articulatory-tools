@@ -32,3 +32,6 @@ deliberately severe (real data often get a low-confidence verdict).
 Tests: `tests/test_analysis.py` — the 5 estimator reports with quality
 scores in [0, 1] and the English report keys (`global_score`,
 `confidence_score`) are asserted (regression guard on the renamed keys).
+
+Reference: [docs/TECHNICAL_MANUAL.md](../../docs/TECHNICAL_MANUAL.md)
+(§3.7–3.8), [docs/TUTORIAL.md](../../docs/TUTORIAL.md) lesson 4.

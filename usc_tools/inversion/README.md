@@ -26,3 +26,6 @@ and remain the reference for whole-corpus processing.
 Tests: `tests/test_inversion.py` [slow] — shape (L, 12), effective rate in
 (49, 51) Hz, cache reuse < 1 s; also exercised end-to-end by
 `tests/test_full_pipeline.py` [slow].
+
+Reference: [docs/TECHNICAL_MANUAL.md](../../docs/TECHNICAL_MANUAL.md)
+(§3.1, §6 API), [docs/TUTORIAL.md](../../docs/TUTORIAL.md) lesson 1.
