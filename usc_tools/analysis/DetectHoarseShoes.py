@@ -1382,6 +1382,13 @@ if __name__ == "__main__":
                     help="Path to a USC-TIMIT .mat (default: usctimit_ema_<spk>_011_015.mat in the database)")
     _a, _ = _p.parse_known_args()
 
+    # Menu mode (v0.2): no CLI argument -> pick the .mat through a file
+    # dialog; any argument keeps the behaviour above unchanged.
+    if len(sys.argv) == 1:
+        from usc_tools import gui
+        _a.mat = str(gui.pick_file_or_exit(
+            "USC-TIMIT .mat to analyse", kind="mat"))
+
     # 100Hz configuration
     fs = 100.0
     WSIZE = 15

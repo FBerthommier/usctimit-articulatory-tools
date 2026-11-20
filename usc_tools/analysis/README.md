@@ -29,6 +29,10 @@ Known limits: `--mat` analyses a single sentence; without it the script
 defaults to a corpus sentence via `--usc-timit-root`; the IAAFT battery is
 deliberately severe (real data often get a low-confidence verdict).
 
+Menu mode (v0.2): launched **without any argument**, both scripts open a
+file picker (`usc_tools/gui.py`) to choose the .mat to analyse; any CLI
+argument keeps the scripted behaviour unchanged.
+
 Tests: `tests/test_analysis.py` — the 5 estimator reports with quality
 scores in [0, 1] and the English report keys (`global_score`,
 `confidence_score`) are asserted (regression guard on the renamed keys).

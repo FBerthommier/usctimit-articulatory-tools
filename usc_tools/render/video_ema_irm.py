@@ -80,7 +80,16 @@ _parser.add_argument("--sil-brightness", type=float, default=0.25,
                           "(default 0.25; 0.0 = invisible; 1.0 = disable)")
 _parser.add_argument("--normal-brightness", type=float, default=1.0,
                      help="Brightness of dots outside silence (default 1.0)")
-_args, _parser = _parser.parse_known_args()
+_parser.add_argument("--diagnostic", action="store_true",
+                     help="Offset/correlation diagnostic only (no render): "
+                          "CTW between two SPARC .npy trajectories + "
+                          "test_alignment; files via --ref-npy/--tar-npy "
+                          "or file pickers when omitted")
+_parser.add_argument("--ref-npy", default=None,
+                     help="Diagnostic: reference EMA .npy (L, 12) @ 50 Hz")
+_parser.add_argument("--tar-npy", default=None,
+                     help="Diagnostic: target (MRI) EMA .npy (L, 12) @ 50 Hz")
+_args, _ = _parser.parse_known_args()
 
 SPK = _args.speaker.upper()
 STEM = f"usctimit_ema_{SPK.lower()}_{_args.fname}"
@@ -158,6 +167,47 @@ def build_left_figure(channel_dict, pca_objects):
 
 
 # ------------------------------------------------------------------ assembly
+def diagnostic_main(args):
+    """Offset + correlation diagnostic (ctw.test_alignment) on two .npy.
+
+    Same computation as steps 1-2 of the render (ctw_ref_to_tar +
+    test_alignment), without any video: --ref-npy/--tar-npy or, when
+    omitted, file pickers (usc_tools.gui menu mode).
+    """
+    ref_path, tar_path = args.ref_npy, args.tar_npy
+    if ref_path is None or tar_path is None:
+        from usc_tools import gui
+        if ref_path is None:
+            ref_path = gui.pick_file_or_exit(
+                "Reference EMA trajectory (.npy, SPARC output)", kind="npy")
+        if tar_path is None:
+            tar_path = gui.pick_file_or_exit(
+                "Target (MRI session) EMA trajectory (.npy)", kind="npy")
+    ref_ema = np.load(ref_path)
+    tar_ema = np.load(tar_path)
+    print(f"[diag] ref {ref_ema.shape} / tar {tar_ema.shape} @ 50 Hz")
+    ref2tar = ctw_ref_to_tar(ref_ema, tar_ema)
+    mean_abs_r = test_alignment(ref_ema, tar_ema, ref2tar)
+
+    out_dir = outputs_dir(args.outputs_dir) / "video_ema_irm" / "diagnostic"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    np.save(out_dir / f"{Path(ref_path).stem}_ref2tar.npy", ref2tar)
+    ident = np.arange(len(ref2tar))
+    fig, ax = plt.subplots(figsize=(6, 6))
+    ax.plot(ident, ref2tar, lw=1.5, label="CTW mapping")
+    ax.plot(ident, ident, "k--", alpha=0.5, label="no realignment")
+    ax.set_xlabel("reference frame (EMA session, 50 Hz)")
+    ax.set_ylabel("target frame (MRI session, 50 Hz)")
+    ax.set_title(f"{Path(ref_path).stem} vs {Path(tar_path).stem} — "
+                 f"mean |r| {mean_abs_r:.3f}")
+    ax.legend()
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(out_dir / f"{Path(ref_path).stem}_mapping.png", dpi=110)
+    print(f"[diag] mapping figure + .npy saved in {out_dir}")
+    return 0
+
+
 def main():
     args = _args
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -325,4 +375,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if _args.diagnostic:
+        sys.exit(diagnostic_main(_args))
     main()

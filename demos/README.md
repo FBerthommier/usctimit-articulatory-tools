@@ -6,7 +6,7 @@ Five independent demonstrations, runnable **without the USC-TIMIT corpus**
 | Demo | Command | Illustrated step | Outputs |
 |---|---|---|---|
 | (a) | `python demo_a_sparc_inversion.py` | SPARC extraction (WavLM) + wav→EMA inversion | `outputs/demo_a/`: 12-channel `.npy` @ 50 Hz + figure |
-| (b) | `python demo_b_dtw_ctw.py` | DTW (dtw-python) / CTW (tslearn) between the EMA and MRI sessions, applied to the reference `.mat` | `outputs/demo_b/`: realigned EMA, DTW path, correlations + figure |
+| (b) | `python demo_b_dtw_ctw.py --tests` | DTW (dtw-python) / CTW (tslearn) between the EMA and MRI sessions, applied to the reference `.mat` | `outputs/demo_b/`: realigned EMA, DTW path, correlations + figure |
 | (c) | `python demo_c_video_realign.py` | time warping of an MRI video onto the EMA audio | `outputs/demo_c/`: realigned `.avi` video |
 | (d) | `demo_d_view3d.md` (to read) | interactive 3D views EMA/MRI/VLAM (confined tools) | matplotlib window (needs upstream data or the corpus) |
 | (e) | `python demo_e_ema2polar.py` | EMA → ellipses → polar coordinates (ema2polar) | `outputs/demo_e/`: animated GIF per sensor |
@@ -21,6 +21,15 @@ Five independent demonstrations, runnable **without the USC-TIMIT corpus**
 - (e): `matplotlib` (PillowWriter).
 - All: run from this `demos/` folder or from the repository root (paths
   are resolved relative to the repository).
+
+## Menu mode (file pickers)
+
+Demo (b) launched **without any argument** opens file pickers
+(`usc_tools/gui.py`, tkinter) instead of running the committed test
+sentence: pick the EMA-session wav, the MRI-session wav, the measured
+`.mat`, and an output folder (Cancel = `outputs/demo_b`). `--tests`
+(or explicit `--ref-wav/--tar-wav/--mat/--out-dir`) keeps the scripted
+behaviour for automation.
 
 ## Full-pipeline equivalents
 

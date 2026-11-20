@@ -19,6 +19,15 @@ Reusable core: `ctw.ctw_ref_to_tar()` (path → per-ref-frame float index in
 the target timeline) and `ctw.test_alignment()` (absorbed inter-session
 offset + per-channel correlations, cf. `batch_estimEMA`).
 
+Interactive loading (v0.2): `batch_estimEMA.py` launched without any
+argument scores one (reference wav, measured .mat) pair picked through
+file dialogs (`usc_tools/gui.py`); `corr_viewer.py` — the local
+correlation explorer (per-channel |r|, sliding window, local xcorr lag,
+PNG/CSV export, optional aligned trace) — opens the same pickers, and
+`video_ema_irm.py --diagnostic` picks the two SPARC .npy trajectories
+to score when `--ref-npy/--tar-npy` are omitted. Any CLI argument keeps
+the scripted behaviour unchanged.
+
 Reproducible example (committed fixtures, no torch):
 
 ```python

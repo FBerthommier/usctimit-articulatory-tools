@@ -33,6 +33,12 @@ Known limits: the MRI video must come from `avi_25Hz` (25 fps), never the
 the 600-px panel (audit A2); the receptive-field contour study is
 deliberately NOT wired here (see `AUDIT_PROJECTION_EMA_IRM.md` §5).
 
+Diagnostic only (no render, no video): `--diagnostic [--ref-npy R
+--tar-npy T]` runs the CTW + `test_alignment` offset/correlation check on
+two SPARC .npy trajectories; when the paths are omitted they are chosen
+through file pickers (`usc_tools/gui.py`). Outputs in
+`outputs/video_ema_irm/diagnostic/`.
+
 Tests: `tests/test_render_composite.py` [slow] — MP4 contract (h264, AAC
 44100 stereo, 1400×600, duration vs audio ±0.5 s, peak > −10 dBFS); the
 recipe is also exercised in-memory by `tests/test_full_pipeline.py` [slow].

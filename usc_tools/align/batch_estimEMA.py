@@ -36,6 +36,18 @@ _parser.add_argument("--outputs-dir", default=None, help="Output directory (defa
 _parser.add_argument("--device", default="cpu", help="cpu or cuda:0")
 _args, _ = _parser.parse_known_args()
 
+# Menu mode (v0.2): launched with NO CLI argument, score a single
+# (reference wav, measured .mat) pair picked through file dialogs; any
+# argument keeps the whole-corpus behaviour below unchanged.
+_MENU_PAIR = None
+if len(sys.argv) == 1:
+    from usc_tools import gui
+    _wav = gui.pick_file_or_exit("EMA-session wav (reference)", kind="wav")
+    _mat = gui.pick_file_or_exit("Measured EMA .mat to score", kind="mat")
+    _out = gui.pick_directory(
+        "Output folder (Cancel = <outputs>/video/<spk>ctw/ESTIM)")
+    _MENU_PAIR = (_wav, _mat, _out)
+
 from sparc.src_extractor import SourceExtractor
 from sparc.spk_encoder import SpeakerEncoder
 from sparc.inversion import Inversion
@@ -120,13 +132,11 @@ def upsample_ema_to_100Hz(tar_ema, fs_in=50, fs_out=100):
 # -------------------------------
 # Main loop
 # -------------------------------
-ema_files = sorted(ema_wav_dir.glob("*.wav"))
-tar_files = sorted(tar_dir.glob("*.mat"))
-N = None
-pairs = list(zip(ema_files[:N], tar_files[:N]))
-
-for ref_wav_file, tar_file in pairs:
-    print(f"\n🎵 Processing pair: ref={ref_wav_file.name}  |  tar={tar_file.name}")
+def process_pair(ref_wav_file, tar_file, estim_dir=None):
+    """SPARC estimation + per-channel correlation + renormalized .npy."""
+    estim_dir = Path(estim_dir) if estim_dir else ESTIM_DIR
+    estim_dir.mkdir(parents=True, exist_ok=True)
+    print(f"\n🎵 Processing pair: ref={ref_wav_file.name}  |  tar={Path(tar_file).name}")
 
     # 1️⃣ SPARC estimation (≈50 Hz)
     features_ref = feature_extractor([ref_wav_file])
@@ -180,8 +190,22 @@ for ref_wav_file, tar_file in pairs:
     for i, name in enumerate(labels):
         estim_dict[name] = ref_100Hz[:, 2*i:2*i+2]
 
-    out_file = ESTIM_DIR / (ref_wav_file.stem + ".npy")
+    out_file = estim_dir / (Path(ref_wav_file).stem + ".npy")
     np.save(out_file, estim_dict)
     print(f"✅ Saved: {out_file}")
+
+
+if _MENU_PAIR is not None:
+    _wav, _mat, _out = _MENU_PAIR
+    process_pair(_wav, _mat, _out)
+    print("\n🎯 Processing completed successfully.")
+    sys.exit(0)
+
+ema_files = sorted(ema_wav_dir.glob("*.wav"))
+tar_files = sorted(tar_dir.glob("*.mat"))
+pairs = list(zip(ema_files, tar_files))
+
+for ref_wav_file, tar_file in pairs:
+    process_pair(ref_wav_file, tar_file)
 
 print("\n🎯 Processing completed successfully.")
