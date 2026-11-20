@@ -1,0 +1,103 @@
+% usc_manuals.sty — shared style for the usctimit-articulatory-tools manuals
+% Compile with XeLaTeX (MiKTeX). Cover pages are generated separately
+% (ReportLab cover_render.py) and merged as page 1 — no titlepage here.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{usc_manuals}[2026/11/20 USC-TIMIT tools manual style]
+
+\usepackage{geometry}
+\geometry{a4paper, top=2.4cm, bottom=2.2cm, left=2.4cm, right=2.4cm}
+
+\usepackage{fontspec}
+\setmainfont{Cambria}
+\setsansfont{Calibri}
+\setmonofont{Consolas}[Scale=0.92]
+
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+% Own section marks: plain \leftmark is fragile with \nouppercase.
+\renewcommand{\sectionmark}[1]{\markboth{\thesection\quad #1}{}}
+\renewcommand{\subsectionmark}[1]{}
+\fancyhead[L]{\small\textcolor{gray}{\leftmark}}
+\fancyhead[R]{\small\textcolor{gray}{\thepage}}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Section typography: sans, restrained accent color
+\definecolor{accent}{HTML}{1F4E79}
+\definecolor{lightgray}{HTML}{666666}
+\titleformat{\section}{\Large\bfseries\sffamily\color{accent}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\sffamily}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\sffamily}{\thesubsubsection}{0.6em}{}
+
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{adjustbox}
+\usepackage{graphicx}
+\usepackage{caption}
+\captionsetup{font=small, labelfont={bf,color=accent}}
+
+\usepackage{enumitem}
+\setlist{itemsep=2pt, topsep=3pt}
+
+\usepackage{listings}
+\definecolor{codebg}{HTML}{F5F5F5}
+\definecolor{codekey}{HTML}{0B5394}
+\definecolor{codestr}{HTML}{38761D}
+\definecolor{codecmt}{HTML}{888888}
+% Listings content must be pure ASCII (sanitized at authoring time).
+\lstdefinestyle{usc}{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{codekey}\bfseries,
+  stringstyle=\color{codestr},
+  commentstyle=\color{codecmt}\itshape,
+  breaklines=true,
+  breakatwhitespace=false,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  frame=single,
+  framerule=0.3pt,
+  rulecolor=\color{lightgray},
+  xleftmargin=6pt, xrightmargin=6pt,
+  aboveskip=8pt, belowskip=8pt,
+  literate={->}{{->}}1 {>=}{{>=}}1 {<=}{{<=}}1
+}
+\lstset{style=usc}
+
+% Prompt-free console block (verbatim-like, lighter than listings)
+\newenvironment{consoleout}
+  {\par\medskip\noindent\begin{ttfamily}\footnotesize\begin{quote}
+   \color{black}\setstretch{1.05}}
+  {\end{quote}\end{ttfamily}\par\medskip}
+
+\usepackage{setspace}
+\setstretch{1.08}
+
+% Breakable inline paths: \fpath{a/b_c.d} allows line breaks at separators
+% (url package machinery); raw characters, no escaping of _ or /.
+\usepackage{url}
+\urlstyle{tt}
+\newcommand{\fpath}[1]{\path{#1}}
+
+% Absorb marginal overfull lines instead of protruding into the margin.
+\tolerance=2000
+\emergencystretch=3em
+\hyphenpenalty=200
+
+\usepackage{needspace}
+
+\usepackage[
+  colorlinks=true, linkcolor=accent, urlcolor=accent, citecolor=accent
+]{hyperref}
+\hypersetup{pdfencoding=auto}
+\urlstyle{same}
+
+% Convenience: reference figure/table fonts
+\usepackage{xcolor}

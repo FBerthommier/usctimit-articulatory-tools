@@ -1,0 +1,628 @@
+% TECHNICAL_MANUAL.tex — reference manual, usctimit-articulatory-tools v0.2.0
+% XeLaTeX; cover generated separately and merged as page 1.
+\documentclass[11pt,a4paper]{article}
+\usepackage{usc_manuals}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning}
+
+\title{Technical Manual}
+\author{usctimit-articulatory-tools v0.2.0}
+\date{November 20, 2026}
+
+\hypersetup{
+  pdftitle={usctimit-articulatory-tools — Technical Manual (v0.2.0)},
+  pdfauthor={F. Berthommier},
+  pdfsubject={USC-TIMIT articulatory speech processing toolkit: architecture, data formats, algorithms, CLI/API reference, reliability},
+  pdfkeywords={EMA, rtMRI, USC-TIMIT, SPARC, DTW, CTW, articulatory inversion}
+}
+
+\begin{document}
+
+\tableofcontents
+\newpage
+
+\section{Scope and conventions}
+
+Reference documentation for the validated toolkit: architecture, data
+formats, algorithms, complete CLI and importable-API reference, known
+pitfalls, measured performance and compatibility. Every command quoted
+below was executed on the committed \texttt{tests/} data (Python 3.14,
+Windows, torch 2.14 CPU) unless stated otherwise; the numbers shown are
+the real outputs of those runs.
+
+Companion documents: the \emph{Tutorial} (step-by-step learning path,
+same \texttt{docs/} folder), \texttt{TECHNIALS.md}%
+\footnote{\texttt{TECHNIQUES.md} at the repository root: the decision
+record (kept / confined / dropped with evidence).} and
+\texttt{PROGRAMS.md} (program catalog).
+
+\section{Architecture}
+
+Seven modules under \texttt{usc\_tools/}, one capability each, plus
+shared constants in \texttt{common/usc.py}. Data flow:
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  node distance=7mm and 11mm,
+  box/.style={draw=black!60, rounded corners=2pt, fill=blue!4,
+              font=\small\sffamily, align=center, inner sep=5pt,
+              minimum height=9mm},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, black!70}
+]
+\node[box] (in) {audio (.wav)};
+\node[box, right=of in] (inv) {\textbf{usc\_tools/inversion/}\\ SPARC (WavLM)\\ estimated EMA 12 ch @ 50 Hz};
+\node[box, right=of inv] (align) {\textbf{usc\_tools/align/}\\ inter-session realignment\\ DTW / CTW};
+\node[box, below=of align, xshift=-34mm] (render) {\textbf{usc\_tools/render/}\\ composite EMA/MRI video};
+\node[box, right=of render] (warp) {\textbf{usc\_tools/warp/}\\ MFCC warping, slow-motion};
+\node[box, below=of render, xshift=-30mm] (polar) {\textbf{usc\_tools/polar/}\\ ellipses / polar};
+\node[box, right=of polar] (ana) {\textbf{usc\_tools/analysis/}\\ dimensionality, oscillation tests};
+\node[box, right=of ana] (io) {\textbf{usc\_tools/io/}\\ readers .mat/.trans};
+\draw[arr] (in) -- (inv);
+\draw[arr] (inv) -- (align);
+\draw[arr] (align) -- (render);
+\draw[arr] (align) -- (warp);
+\draw[arr] (render) -- (polar);
+\draw[arr] (render) -- (ana);
+\draw[arr] (io) -- (ana);
+\end{tikzpicture}
+\caption{Module architecture and data flow (the \texttt{console} and
+\texttt{gui} v0.2 layers drive \texttt{inversion} + \texttt{align} on
+demand).}
+\label{fig:arch}
+\end{figure}
+
+Design rules (from the v0.1 consolidation):
+\begin{itemize}
+\item every kept technique is covered by an automated test in
+  \texttt{tests/} (17 tests in v0.1, 34 in v0.2; SPARC-dependent ones
+  carry the \texttt{slow} marker);
+\item \texttt{sparc/} is vendored \textbf{unmodified} (upstream MIT);
+\item outputs always go under \texttt{outputs/} (gitignored), never
+  into the corpus;
+\item paths resolve CLI argument $>$ environment variable $>$ default
+  (\texttt{common/usc.py}).
+\end{itemize}
+
+\section{Data formats}
+
+\subsection{USC-TIMIT EMA .mat}
+
+MATLAB v5 file with one struct array per file (key = the first
+non-\texttt{\_\_} variable, typically \texttt{EMA}), one element per
+channel (Table~\ref{tab:matfields}).
+
+\begin{table}[htbp]
+\centering
+\caption{Fields of each channel entry in a USC-TIMIT .mat.}
+\label{tab:matfields}
+\begin{tabularx}{0.9\textwidth}{lX}
+\toprule
+\textbf{Field} & \textbf{Content} \\
+\midrule
+\texttt{NAME} & channel name: \texttt{TT, TD, TB, JAW, UL, LL}
+(sensors, each $(N,2)$ in mm) + \texttt{AUDIO} \\
+\texttt{SRATE} & sampling rate $\approx$ \textbf{100.08\,Hz} (read from
+each file; constant per corpus) \\
+\texttt{SIGNAL} & $(N,2)$ sensor track (x, y); \texttt{AUDIO} carries
+the soundtrack \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Sentence file = \textbf{5 sentences}: a stem such as \texttt{001\_005}
+covers sentences 001--005 ($\approx$920 SPARC frames, $\approx$1831
+native frames). The unit of every pipeline is the file.
+
+\subsection{Phonetic .trans}
+
+CSV, one row per phone: \texttt{start\_seconds, end\_seconds,
+ARPABET\_phone} (e.g. \texttt{1.240,1.340,IY}). Silence labels:
+\texttt{sil}, \texttt{sp}.
+
+\subsection{Audio and video}
+
+\begin{table}[htbp]
+\centering
+\caption{Audio/video resources under the corpus root.}
+\label{tab:media}
+\small
+\begin{tabularx}{0.98\textwidth}{llX}
+\toprule
+\textbf{Kind} & \textbf{Path} & \textbf{Notes} \\
+\midrule
+EMA-session wav & \texttt{EMA/Data/<spk>/wav/} & 20\,kHz, reference audio \\
+measured EMA & \texttt{EMA/Data/<spk>/mat/} & $\approx$100.08\,Hz (.mat) \\
+MRI-session wav & \texttt{MRI/Data/<spk>/wav/} & 20\,kHz \\
+MRI audio (extracted) & \texttt{MRI/Data/<spk>/wav2/} & 20\,kHz mono, produced by \texttt{io/extractavi2wav.py}, required by \texttt{batch\_ctw2video} \\
+MRI video & \texttt{MRI/Data/<spk>/avi\_25Hz/} & \textbf{25\,fps}, the only video usable by the pipelines \\
+MRI video (with audio) & \texttt{MRI/Data/<spk>/avi\_withaudio/} & \textbf{23.18\,fps} --- never render from these \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{SPARC and aligned-EMA .npy}
+
+\begin{itemize}
+\item \textbf{SPARC inversion cache} (\texttt{outputs/features/*.npy}):
+  plain $(L,12)$ float array at 50\,Hz, channel order
+  \texttt{TDX,TDY,TBX,TBY,TTX,TTY,LIX,LIY,ULX,ULY,LLX,LLY}
+  (\texttt{SPARC\_EMA\_CHANNELS\_12}).
+\item \textbf{Aligned measured EMA}
+  (\fpath{outputs/video/<spk>[ctw]/EMA/*.npy}): pickled dict from
+  \texttt{batch\_dtw2ema}/\texttt{batch\_ctw2ema}:
+  \begin{lstlisting}
+{'ema_blocks': {sensor: (N, 2)}, 'metadata': {...},
+ 'sensor_order': [...], 'format_version': '1.0', 'timestamp': ...}
+# load with np.load(path, allow_pickle=True).item()
+  \end{lstlisting}
+\item \textbf{ESTIM quality tree}
+  (\texttt{outputs/video/<spk>ctw/ESTIM/*.npy}): dict
+  \texttt{\{sensor: (N,2)\}} at 100\,Hz from \texttt{batch\_estimEMA}.
+\item \textbf{Committed fixtures}
+  (\texttt{tests/fixtures/sparc\_\{ref,tar\}\_ema.npy}): SPARC outputs of
+  the EMA $(919,12)$ and MRI $(953,12)$ sessions of sentence F1
+  \texttt{001\_005} --- let the alignment core be tested without torch.
+  The render test seeds its SPARC caches from these (Section~\ref{sec:pit}).
+\end{itemize}
+
+\section{Algorithms}
+
+\subsection{SPARC inversion (wav to EMA)}
+
+Upstream \textbf{SPARC} --- \emph{Coding Speech through Vocal Tract
+Kinematics} (arXiv:2406.12998), Berkeley Speech Group, MIT --- vendored
+in \texttt{sparc/}. Two stages: a \textbf{WavLM} speech representation
+(transformer features, $\approx$1.2\,GB downloaded from the Hugging Face
+Hub on first use) followed by the shipped \textbf{linear inversion}
+model (\fpath{models/wavlm_large-9_cut-10_mngu_linear.pkl}, 110\,KB,
+sklearn \texttt{LinearRegression} pickled with sklearn 1.1.2) mapping
+WavLM features to 12 EMA channels at 50\,Hz.
+
+\texttt{usc\_tools/inversion/api.py::sparc\_inversion(wav, cache,
+device)} wraps both stages with \texttt{.npy} caching (second call
+$<$ 1\,s) and lazy torch imports. Measured on the committed sentence
+(CPU): $(919,12)$ @ 50\,Hz for an 18.4\,s wav.
+
+\subsection{Inter-session realignment (DTW / CTW)}
+
+Problem: the EMA and MRI sessions of USC-TIMIT are \textbf{separate
+recordings} of the same 5-sentence block; durations differ (919 vs 953
+SPARC frames here) and the speaker drifts within the block. The
+pipelines estimate both trajectories with SPARC (same 50\,Hz grid),
+compute a warping path between them, and apply that path to the
+\emph{measured} data (.mat or 25\,Hz video).
+
+\begin{itemize}
+\item \textbf{DTW} (\texttt{batch\_dtw2ema}, dtw-python): univariate DTW
+  per channel; the path retained is the one from the channel with the
+  best mean correlation after warping
+  (\texttt{best\_dtw\_iterative}). The dtw-python API returns an object
+  --- use \texttt{alignment.index1/index2}, not a tuple.
+\item \textbf{CTW} (\texttt{batch\_ctw2ema}, \texttt{batch\_ctw2video},
+  tslearn \texttt{ctw\_path}): multichannel alignment; robust to a
+  channel-axis sign flip, best performer on this corpus.
+\item \textbf{Path to EMA} (both \texttt{batch\_*2ema}): arc-length
+  resampling of the path (\texttt{resample\_dtw\_path}) to
+  $n_{\text{mat}} \cdot (\text{ref\_span}/\text{tar\_span})$ points,
+  min--max scaling to the .mat index range, rounding + clipping, then
+  row-gather \texttt{sig[indices, :]} per sensor; saved as aligned
+  \texttt{.npy}.
+\item \textbf{Path to video} (\texttt{batch\_ctw2video}): z-score per
+  channel, decimation $\times2$ (50$\to$25\,Hz grid),
+  (\texttt{apply\_ctw\_alignment}, direction
+  \texttt{source\_to\_target}) --- per source
+  frame the mean target index, linearly interpolated and rounded ---
+  then \texttt{np.clip(indices, 0, n\_frames-1)} and frame gather;
+  writes XVID AVI at the source fps, muxes the EMA-session wav with
+  ffmpeg (H.264 + AAC). Output dirs are created \textbf{before}
+  \texttt{cv2.VideoWriter} opens (it silently writes nothing otherwise).
+\item \textbf{Reusable core} \texttt{usc\_tools/align/ctw.py}:
+  \texttt{ctw\_ref\_to\_tar(ref, tar)} --- per-ref-frame float target
+  index (mean target index per source frame + monotone interpolation +
+  clip); \texttt{test\_alignment(ref, tar, ref2tar)} --- prints the
+  absorbed offset (deviation from identity at start/end) and the
+  12-channel correlations ($|r|$ mean/max/min, count of negatively
+  correlated channels whose axes are opposed), returns mean $|r|$.
+\end{itemize}
+
+Reference diagnostics on sentence F1 \texttt{001\_005} (committed
+fixtures / composite renderer):
+
+\begin{lstlisting}[caption={CTW diagnostic output, sentence F1 001\_005 (real run).}]
+[test] inter-session shift absorbed by the CTW: start +0 fr. (+0.00 s),
+       end +34 fr. (+0.68 s), mean deviation from no-realignment 46.0 fr.
+[test] correlations ref EMA vs warped MRI (12 channels, |r|):
+       mean 0.762, max 0.843, min 0.672 ; inverted channels: 0/12
+\end{lstlisting}
+
+Corpus-level reference: mean $|r|$ = \textbf{0.77}, max \textbf{0.85}
+(measured .mat vs warped MRI session).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{../images/ema_mri_alignement_001_005.png}
+\caption{Reference alignment result: measured EMA vs warped-MRI session,
+sentence F1 001\_005 (historical output, downscaled; original in
+\texttt{tests/ema-mri-alignement001-005.png}).}
+\end{figure}
+
+\subsection{MFCC video warping (warp/wrapvideo.py)}
+
+Audio-driven re-timing independent of SPARC: DTW between
+\textbf{MFCC} sequences (librosa, 60 coefficients) of the source-video
+audio and a reference wav, with \textbf{silence-aware weighting}: RMS
+silence masks (\texttt{top\_db=25}, short silences $<$ 0.1\,s
+filtered), then a penalty matrix --- matched silences weighted
+(\texttt{MATCHED\_WEIGHT}), silence/speech mismatches penalized
+(\texttt{MISMATCH\_PENALTY}, half penalty one-way), long reference
+silences boosted (\texttt{LONG\_SILENCE\_BONUS}) --- before the DP.
+Frame re-timing with OpenCV, final audio mux through \textbf{ffmpeg
+directly} (moviepy \texttt{write\_videofile} is broken on Python 3.14,
+Section~\ref{sec:pit}). Measured on the committed files: source 442
+frames @ 23.18\,fps $\to$ 427 output frames for an 18.40\,s reference.
+
+\subsection{EMA-on-MRI projection recipe (render/recipe.py)}
+
+The historical \texttt{plot2irm} calibration, embedded and unit-tested:
+\begin{itemize}
+\item \texttt{RECIPE\_TONGUE = \{sx: 3.5, sy: -2.70, ox: 1220, oy: 103\}}
+  (TT/TD/TB), \texttt{RECIPE\_JAWLIP = \{sx: 2.5, sy: -2.5, ox: 1200,
+  oy: 100\}} (JAW/UL/LL): $p_x = x_{\text{mm}}\,s_x + (o_x - 800)$,
+  $p_y = y_{\text{mm}}\,s_y + o_y$ in the $1400\times600$ composite
+  (800-px figure + 600-px \textbf{x-mirrored} MRI panel). Physical
+scale: 2.9\,mm/px $\to$ 3.04\,px/mm on the 600-px panel (audit A2 in
+\fpath{AUDIT_PROJECTION_EMA_IRM.md}).
+\item \texttt{estimate\_head\_shift(frames, ref\_frames)}:
+  \textbf{phase correlation} (\texttt{cv2.phaseCorrelate}, Hanning
+  window) between mean mirrored gray frames; returns the panel-pixel
+  translation + confidence. Measured confidences 0.93--0.99 across the
+  three validated sequences.
+\item \texttt{draw\_ema\_on\_frame()}: pellets attenuated --- never
+  erased --- during silences (\texttt{--sil-brightness 0.25}), labels
+  clamped inside the panel.
+\end{itemize}
+
+\subsection{Ellipses / polar coordinates (polar/ema2polar.py)}
+
+Per sensor, three manually clicked anchor points (committed JSONs
+\texttt{ellipse\_clicks*.json}) define a reference ellipse via an
+\textbf{exact SVD construction} (\texttt{build\_transform\_trunc}):
+barycenter, consistent triangle orientation, whitening by
+$\sqrt{2/3}\cdot\text{SVD}$, rotation by $\pi/3 - \arg(\text{first
+column})$ to the canonical axis. Any tracked point is mapped to
+$\text{phase} = \mathrm{atan2}$ in that frame and projected back onto
+the unit ellipse --- the animated GIF shows raw vs projected points
+with the current phoneme. \texttt{LIP} = midpoint(UL, LL) and
+\texttt{TNG} = normalized(TD $-$ TT) are derived virtual sensors.
+
+\subsection{Tongue matrix at vowel mid-points (polar/cumlangue.py)}
+
+For each sentence file: parse the \texttt{.trans}, keep the mid-frame
+of each \texttt{IY/AA/UW} vowel, gather the 6 tongue coordinates
+(TT/TB/TD x/y) and a class row (i=1, a=2, u=3) $\to$
+\texttt{langue\_matrix.npy} of shape $(7, N)$ ($(7,5)$ on a single
+5-sentence file; $(7,\approx$2300$)$ on the full corpus).
+
+\subsection{Effective dimensionality (analysis/EffectiveDim.py)}
+
+Five estimators computed on sliding windows (default 25 samples =
+250\,ms at 100\,Hz) with per-method quality and robustness scores, plus
+a structured-data and a white-noise control. Measured ranking on the
+committed .mat:
+
+\begin{lstlisting}[caption={EffectiveDim method ranking, committed .mat (real run).}]
+1. Ratio SVD                 | Quality: 0.614 | Robustness: 0.922 | CV: 0.159
+2. Correlation dimension     | Quality: 0.503 | Robustness: 1.000 | CV: 2.036
+3. Shannon entropy           | Quality: 0.632 | Robustness: 0.198 | CV: 0.252
+4. Maximum Likelihood Estimation | Quality: 0.662 | Robustness: 0.000 | CV: 0.014
+5. Participation Ratio       | Quality: 0.588 | Robustness: 0.000 | CV: 0.235
+\end{lstlisting}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{../images/compare_ctw.png}
+\caption{DTW vs CTW comparison on sentence F1 046\_050 (downscaled copy;
+original \texttt{tests/usctimit\_mri\_f1\_046\_050\_compare\_ctw.png}).}
+\end{figure}
+
+\subsection{Oscillation-artefact battery (analysis/DetectHoarseShoes.py)}
+
+Ten named tests scored as \textbf{13 weighted criteria} (window 15
+samples = 150\,ms): white-noise control, constant-signal control,
+window robustness (frequency + amplitude variability), spectral
+coherence, frequency plausibility (0.2--10\,Hz physiological range),
+phase randomization, horseshoe effect, IAAFT surrogates, stationarity,
+spectral SNR. Verdict logic: weighted score + 3 critical tests +
+\textbf{veto} (\texttt{white\_noise > 0.8},
+\texttt{phase\_randomization > 0.8}, \texttt{critical\_tests < 2/3}).
+The battery is deliberately strict --- on real EMA data expect low
+confidence (committed .mat: \texttt{global\_score 0.100}, 4.0/13
+weighted, verdict INVALID); it is a diagnostic, not a gate.
+
+\section{Constants (common/usc.py)}
+
+\begin{table}[htbp]
+\centering
+\caption{Shared constants.}
+\label{tab:constants}
+\small
+\begin{tabularx}{0.98\textwidth}{lX}
+\toprule
+\textbf{Constant} & \textbf{Meaning} \\
+\midrule
+\texttt{USC\_EMA\_SENSORS} & TT, TD, TB, JAW, UL, LL (.mat sensor order) \\
+\texttt{SPARC\_EMA\_CHANNELS\_12} & TDX\ldots LLY (SPARC output order @ 50\,Hz) \\
+\texttt{EMA\_CHANNELS\_9} + \texttt{ema12\_to\_9()} & TTx,TTy,TDx,TDy,TBx,TBy,JAW,LP,LA --- derived 9-param set (JAW = norm, LP = lip protrusion, LA = lip aperture) \\
+\texttt{FS\_EMA\_USC} & 100.08\,Hz, native .mat rate \\
+\texttt{FS\_EMA\_SPARC} & 50\,Hz, SPARC rate \\
+\texttt{FS\_VIDEO\_MRI} & 25\,Hz, \texttt{avi\_25Hz} \\
+\texttt{usc\_dir(kind, speaker)} & corpus subfolder resolution (8 kinds) \\
+\texttt{find\_ffmpeg()} / \texttt{outputs\_dir()} / \texttt{linear\_model\_path()} & CLI $>$ env $>$ default \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{CLI reference}
+
+All scripts run from the repository root; \texttt{--usc-timit-root}
+defaults to \texttt{\$USCTIMIT\_ROOT} then
+\fpath{<repo>/USC-TIMIT/OneDrive_1_16-06-2025}; outputs go to
+\texttt{\$OUTPUTS\_DIR} or \fpath{<repo>/outputs}.
+
+\subsection{io}
+
+\begin{itemize}
+\item \texttt{usc\_tools/io/readmat.py [mat]} --- read a .mat, print
+  channels, plot all tracks (matplotlib). Default: the committed test
+  .mat.
+\item \texttt{usc\_tools/io/readtrans.py [trans]} --- print the phone
+  timeline.
+\item \texttt{usc\_tools/io/extractavi2wav.py --usc-timit-root R
+  --speaker F1} --- ffmpeg extraction of every
+  \texttt{avi\_withaudio/*.avi} into \texttt{wav2/*.wav} (20\,kHz mono).
+\end{itemize}
+
+\subsection{inversion}
+
+\texttt{usc\_tools/inversion/api.py} --- importable only
+(Section~\ref{sec:api}).
+
+\subsection{align}
+
+Shared options: \texttt{--usc-timit-root}, \texttt{--speaker} (F1),
+\texttt{--outputs-dir}, \texttt{--device} (cpu), \texttt{--limit N}
+(single $N$-th pair, 1-based; all by default). All require torch +
+models; MRI audio must exist in \texttt{wav2/} first
+(\texttt{extractavi2wav}).
+
+\begin{itemize}
+\item \texttt{batch\_dtw2ema.py} --- DTW pipeline; outputs
+  \texttt{outputs/video/<spk>/EMA/<stem>.npy}.
+\item \texttt{batch\_ctw2ema.py} --- CTW pipeline; outputs
+  \texttt{outputs/video/<spk>ctw/EMA/<stem>.npy}; reference mean $|r|$
+  0.77.
+\item \texttt{batch\_ctw2video.py} --- CTW re-timing of the 25\,Hz
+  videos; outputs \texttt{outputs/video/<spk>ctw/\{AVI,MP4\}/<stem>}.
+\item \texttt{batch\_estimEMA.py} --- per-channel correlation quality
+  (sign-flip when $r<0$), renormalized 100\,Hz estimates in
+  \texttt{outputs/video/<spk>ctw/ESTIM/<stem>.npy}.
+  \textbf{Menu mode (v0.2):} launched with no argument, scores one
+  (reference wav, measured .mat) pair picked through file dialogs
+  (\texttt{usc\_tools/gui.py}).
+\item \texttt{corr\_viewer.py} --- \textbf{v0.2} local correlation
+  explorer: reference .mat vs estimated .npy (+ optional aligned .npy);
+  per-channel $r$, sliding-window $|r|$, local xcorr lag, PNG/CSV
+  export; menu mode + \texttt{--no-show} headless export.
+\end{itemize}
+
+\subsection{render}
+
+\texttt{usc\_tools/render/video\_ema\_irm.py} --- flagship composite
+(tests/ data by default): SPARC $\times2$ $\to$ CTW $\to$ left panel
+EMA + PCA ellipses + phoneme, right panel pellets on the mirrored MRI,
+slowed normalized audio, MP4 (libx264 + AAC 44100 stereo). Options:
+
+\begin{lstlisting}
+--speaker F1  --fname 001_005   --slowdown 4      --fps-out 25
+--usc-timit-root R             --outputs-dir D   --device cpu
+--ref-avi V  --no-autoshift    --dx-tongue F  --dy-tongue F
+--dx-jawlip F  --dy-jawlip F   --sil-brightness 0.25
+--normal-brightness 1.0        --diagnostic [--ref-npy R --tar-npy T]
+\end{lstlisting}
+
+Fast
+iteration: \texttt{--fps-out 100 --slowdown 1}. Windows one-liner:
+\texttt{make\_video\_ema\_irm.bat [fname] [spk]}.
+\textbf{Diagnostic only} (\texttt{--diagnostic}): CTW +
+\texttt{test\_alignment} offset/correlation check on two SPARC
+\texttt{.npy} trajectories; paths omitted $\to$ file pickers.
+
+\subsection{polar}
+
+\begin{itemize}
+\item \texttt{ema2polar.py [--mat M] [--trans T] [--clicks JSON]
+  [--out-gif G] [--stride 1] [--fps 100]} --- per-sensor ellipse/polar
+  animation (\texttt{--stride 40 --fps 5} keeps GIFs under a few MB).
+\item \texttt{cumlangue.py --usc-timit-root R [--speaker F5] [--n-max
+  460]} --- tongue matrix at vowel mid-points $\to$
+  \texttt{langue\_matrix.npy} $(7,N)$ in the working directory.
+\end{itemize}
+
+\subsection{analysis}
+
+Both scripts accept \texttt{--mat M} (single file) or
+\texttt{--usc-timit-root R --speaker F1}. \textbf{Menu mode (v0.2):} no
+argument $\to$ file picker for the .mat.
+
+\begin{itemize}
+\item \texttt{EffectiveDim.py} --- 5-estimator comparison.
+\item \texttt{DetectHoarseShoes.py} --- 13-criterion oscillation
+  battery.
+\end{itemize}
+
+\subsection{warp}
+
+\begin{itemize}
+\item \texttt{wrapvideo.py --input-video V --ref-audio A
+  --output-video O [--fps-out 23.18] [--no-open]} --- MFCC + silence
+  warping.
+\item \texttt{slowirm.py [--output-avi A] [--slowdown 4]} --- linear
+  $\times N$ slow-motion (video core validated; audio dub expects a
+  pre-existing \texttt{audio\_ralenti.wav}).
+\item \texttt{sidebyside.py --video-dtw A.avi --video-irm B.avi
+  [--output-video side\_by\_side.avi]} --- OpenCV montage + ffmpeg mux.
+\item \texttt{extractframes.py --stem S [--time-ms 1517] [--nb-frames
+  15]} --- short \texttt{.npy} segment + \texttt{.wav} window.
+\end{itemize}
+
+\subsection{console (v0.2)}
+
+\texttt{python -m usc\_tools.console.cli [--speaker F1]
+[--usc-timit-root R] [--outputs-dir D]} --- on-demand realignment REPL
+(\texttt{load}, \texttt{sentences}, \texttt{invert}, \texttt{align},
+\texttt{diag}, \texttt{report}, \texttt{export}, \texttt{cache};
+stdin may be piped). Importable per-sentence entry points:
+\texttt{usc\_tools.console.pipeline.\{Console, invert\_sentence,
+align\_sentence\}} --- SPARC models loaded once per session, inversions
+cached in \texttt{outputs/console/cache/}, alignment outputs at the
+exact batch paths. Design record: \fpath{docs/CONSOLE_DESIGN.md}.
+
+\subsection{tools}
+
+\texttt{tools/check\_english.py [--scope P ...] [--all] [--strict]} ---
+CI gate for US-English output (accents + French stop words); default
+scope = the enforced paths, exit 1 on any hit.
+
+\section{Importable API}
+\label{sec:api}
+
+\begin{lstlisting}[language=Python, caption={Importable API on the committed test data.}]
+from usc_tools.inversion.api import sparc_inversion
+ema = sparc_inversion("tests/usctimit_ema_f1_001_005.wav", "cache.npy")
+# -> (919, 12) @ 50 Hz (torch + models required; cached then < 1 s)
+
+from usc_tools.align.ctw import ctw_ref_to_tar, test_alignment
+import numpy as np
+ref = np.load("tests/fixtures/sparc_ref_ema.npy")   # (919, 12) EMA session
+tar = np.load("tests/fixtures/sparc_tar_ema.npy")   # (953, 12) MRI session
+mapping = ctw_ref_to_tar(ref, tar)   # len 919, floats in [0, 952]
+mean_abs_r = test_alignment(ref, tar, mapping)      # prints diagnostics
+
+from usc_tools.io.ema import (load_usctimit_channels,
+                              extract_phoneme_labels_per_frame)
+channels, srate = load_usctimit_channels("tests/usctimit_ema_f1_001_005.mat")
+# {sensor: (N, 2) mm, NaN-interpolated + Butterworth-2 @ 8 Hz}, srate ~ 100.08
+labels = extract_phoneme_labels_per_frame("tests/..._001_005.trans", N, srate)
+
+from usc_tools.render.recipe import (SENSOR_NAMES, RECIPE_TONGUE,
+    RECIPE_JAWLIP, build_ema_to_frame_maps, draw_ema_on_frame,
+    estimate_head_shift, load_pca_objects, transform_with_pca)
+maps = build_ema_to_frame_maps(shift=(dx, dy))       # mm -> panel px
+frame = draw_ema_on_frame(frame, channels, maps, idx, phoneme)
+\end{lstlisting}
+
+\section{Reliability --- known pitfalls and workarounds}
+\label{sec:pit}
+
+\begin{table}[htbp]
+\centering
+\caption{Known pitfalls and the workarounds in place.}
+\label{tab:pitfalls}
+\footnotesize
+\begin{tabularx}{0.98\textwidth}{p{0.28\textwidth}p{0.24\textwidth}X}
+\toprule
+\textbf{Pitfall} & \textbf{Symptom} & \textbf{Workaround (in place)} \\
+\midrule
+moviepy 1.0.3 + decorator 5.x on Python 3.14 &
+\texttt{write\_videofile} crashes &
+final mux through \textbf{ffmpeg directly} (\texttt{wrapvideo},
+\texttt{slowirm}, \texttt{sidebyside}, \texttt{video\_ema\_irm},
+\texttt{batch\_ctw2video}); moviepy $<$2 kept for audio reading only \\
+\midrule
+SPARC subprocess from a torch-loaded pytest parent &
+segfault \texttt{0xC0000005} &
+the render test \textbf{seeds SPARC caches from the committed fixtures}
+and runs the renderer as a subprocess (keep this motif) \\
+\midrule
+matplotlib interactive backend in tests &
+suite blocks on a Qt/Tk \texttt{plt.show()} window &
+\texttt{tests/conftest.py} forces \texttt{MPLBACKEND=Agg} \textbf{before
+any pyplot import}; batch/pipeline shells should set it too \\
+\midrule
+sklearn version mismatch on the SPARC linear model &
+\texttt{InconsistentVersionWarning} (pickle from sklearn 1.1.2) &
+warning only, results validated; do not re-pickle \\
+\midrule
+first SPARC call &
+$\approx$1.2\,GB WavLM download &
+one-time, cached by the HF hub \\
+\midrule
+ffmpeg not on PATH &
+\texttt{FileNotFoundError} from \texttt{find\_ffmpeg()} &
+set \texttt{FFMPEG\_PATH} or \texttt{--ffmpeg} \\
+\midrule
+\texttt{cv2.VideoWriter} into a missing folder &
+silent no-write &
+output dirs \texttt{mkdir(parents=True)} \textbf{before} opening the
+writer (\texttt{batch\_ctw2video} fix) \\
+\midrule
+\texttt{avi\_withaudio} 23.18 fps &
+wrong re-timing &
+pipelines read \texttt{avi\_25Hz} only \\
+\midrule
+cmd \texttt{set VAR=value \&\& ...} &
+value gets a trailing space (broke \texttt{MPLBACKEND='Agg '}) &
+quote: \texttt{set "VAR=value" \&\& ...}; avoid multi-line
+\texttt{python -c} under cmd --- write a script file \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Performance (measured)}
+
+Python 3.14, CPU only. Measured during the v0.2 campaign
+(2026-11-20).
+
+\begin{table}[htbp]
+\centering
+\caption{Measured durations.}
+\label{tab:perf}
+\begin{tabularx}{0.9\textwidth}{Xl}
+\toprule
+\textbf{Operation} & \textbf{Measured} \\
+\midrule
+fast test suite (\texttt{pytest -m "not slow"}, 30 tests) & $\approx$160\,s \\
+slow test suite (4 tests, torch CPU + WavLM) & $\approx$196\,s \\
+demo a --- SPARC inversion of one sentence (first call / cached) & $\approx$1\,min / $<$1\,s \\
+demo b --- DTW + CTW + .mat application & $\approx$1--2\,min \\
+demo c --- MFCC warping, 442 $\to$ 427 frames & $\approx$40\,s \\
+composite render, fast mode (1831 frames @ 100\,fps) & $\approx$3\,min \\
+composite render, default $\times$4 @ 25\,fps (v0.1 measurements) & $\approx$6--8\,min \\
+console session, real corpus (load, invert, align, diag) & $\approx$1\,min once models loaded \\
+\texttt{cumlangue} on one 5-sentence file & $<$5\,s \\
+\texttt{EffectiveDim} / \texttt{DetectHoarseShoes} on one .mat & $\approx$5--20\,s \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Compatibility}
+
+\begin{itemize}
+\item \textbf{Python} $\ge$ 3.9 (CI: 3.11; local validation: 3.14.7).
+\item \textbf{torch} $\ge$ 2.6 (WavLM loading), CPU or CUDA
+  (\texttt{--device cuda:0}); the fast suite and the align core run
+  \textbf{without torch}.
+\item \textbf{tslearn} $\ge$ 4.3 (\texttt{ctw\_path}), \textbf{dtw-python}
+  $\ge$ 1.3 (object return: \texttt{index1/index2}), \textbf{moviepy}
+  $\ge$ 1.0.3 $<$ 2.0 (audio reading only), OpenCV
+  (\texttt{opencv-python[-headless]}), librosa, scikit-learn (linear
+  model unpickles from $\ge$ 1.9 with a warning).
+\item \textbf{ffmpeg} with \texttt{libx264}/\texttt{aac} encoders in the
+  PATH or \texttt{FFMPEG\_PATH}.
+\item \textbf{Windows}: launcher
+  \fpath{make_video_ema_irm.bat}; \texttt{pathlib}-based path handling
+  throughout \fpath{usc_tools/}.
+\end{itemize}
+
+\end{document}

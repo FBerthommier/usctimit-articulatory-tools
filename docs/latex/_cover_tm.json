@@ -1,0 +1,9 @@
+{
+  "label": "USCTIMIT-ARTICULATORY-TOOLS  V0.2.0",
+  "title": "Technical Manual",
+  "subtitle": "Architecture - data formats - algorithms - CLI and API reference - reliability - measured performance",
+  "authors": "F. Berthommier - November 20, 2026",
+  "institution": "SPARC inversion - DTW/CTW realignment - EMA/rtMRI rendering",
+  "footer_left": "USCTIMIT-ARTICULATORY-TOOLS",
+  "footer_right": "TECHNICAL MANUAL - 2026"
+}
