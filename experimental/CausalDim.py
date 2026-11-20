@@ -261,9 +261,9 @@ def causal_oscillation_validation_mfcc(
     best_lag = lags[best_lag_idx]
     best_cross_corr = cross_corr[best_lag_idx]
     
-    correlation_metrics['correlation_croisee_max'] = best_cross_corr
-    correlation_metrics['decalage_optimal_ech'] = best_lag
-    correlation_metrics['decalage_optimal_ms'] = best_lag * step_size * 1000 / fs
+    correlation_metrics['cross_corr_max'] = best_cross_corr
+    correlation_metrics['best_lag_frames'] = best_lag
+    correlation_metrics['best_lag_ms'] = best_lag * step_size * 1000 / fs
     
     # 3. Correlation on the derivatives (changes)
     d_eff_ema_diff = np.diff(d_eff_ema)
@@ -364,8 +364,8 @@ def causal_oscillation_validation_mfcc(
         granger_score_ema_to_mfcc = compute_granger_causality_simple(d_eff_ema, d_eff_mfcc)
         granger_score_mfcc_to_ema = compute_granger_causality_simple(d_eff_mfcc, d_eff_ema)
         
-        granger_causality['score_causalite_ema_vers_mfcc'] = granger_score_ema_to_mfcc
-        granger_causality['score_causalite_mfcc_vers_ema'] = granger_score_mfcc_to_ema
+        granger_causality['granger_score_ema_to_mfcc'] = granger_score_ema_to_mfcc
+        granger_causality['granger_score_mfcc_to_ema'] = granger_score_mfcc_to_ema
         granger_causality['causalite_dominante'] = 'EMA → MFCC' if granger_score_ema_to_mfcc > granger_score_mfcc_to_ema else 'MFCC → EMA'
         granger_causality['difference_causalite'] = abs(granger_score_ema_to_mfcc - granger_score_mfcc_to_ema)
         
@@ -730,7 +730,7 @@ def plot_mfcc_causal_validation_results(ema_data, mfcc_features, d_eff_ema, d_ef
     
     ax2.plot(lag_times, cross_corr, 'g-', linewidth=2)
     ax2.axvline(0, color='k', linestyle='--', alpha=0.5)
-    best_lag_ms = report.correlation_metrics['decalage_optimal_ms']
+    best_lag_ms = report.correlation_metrics['best_lag_ms']
     ax2.axvline(best_lag_ms, color='r', linestyle='--', 
                 label=f'Optimal lag: {best_lag_ms:.0f}ms')
     ax2.set_xlabel('Lag (ms)')
@@ -790,8 +790,8 @@ def plot_mfcc_causal_validation_results(ema_data, mfcc_features, d_eff_ema, d_ef
     
     summary_text = f"{status}\n{conf_str}\n\n"
     summary_text += "KEY METRICS:\n"
-    summary_text += f"• Max correlation: {report.correlation_metrics['correlation_croisee_max']:.3f}\n"
-    summary_text += f"• Optimal lag: {report.correlation_metrics['decalage_optimal_ms']:.0f} ms\n"
+    summary_text += f"• Max correlation: {report.correlation_metrics['cross_corr_max']:.3f}\n"
+    summary_text += f"• Optimal lag: {report.correlation_metrics['best_lag_ms']:.0f} ms\n"
     summary_text += f"• Mean coherence: {report.spectral_coherence['coherence_moyenne']:.3f}\n"
     
     if 'delai_moyen_pics_ms' in report.temporal_alignment:
@@ -799,9 +799,9 @@ def plot_mfcc_causal_validation_results(ema_data, mfcc_features, d_eff_ema, d_ef
     
     summary_text += f"• Phase synchronization: {report.temporal_alignment['synchronisation_phase']:.3f}\n"
     
-    if 'score_causalite_ema_vers_mfcc' in report.granger_causality:
-        granger_ema_mfcc = report.granger_causality['score_causalite_ema_vers_mfcc']
-        granger_mfcc_ema = report.granger_causality['score_causalite_mfcc_vers_ema']
+    if 'granger_score_ema_to_mfcc' in report.granger_causality:
+        granger_ema_mfcc = report.granger_causality['granger_score_ema_to_mfcc']
+        granger_mfcc_ema = report.granger_causality['granger_score_mfcc_to_ema']
         summary_text += f"• Causality EMA→MFCC: {granger_ema_mfcc:.3f}\n"
         summary_text += f"• Causality MFCC→EMA: {granger_mfcc_ema:.3f}\n"
         summary_text += f"• Direction: {report.granger_causality['causalite_dominante']}\n"
@@ -880,13 +880,13 @@ if __name__ == "__main__":
     # Display the results
     print(f"Result: {'✅ CAUSAL' if report.is_causal else '❌ NON CAUSAL'}")
     print(f"Confidence: {report.confidence:.1%}")
-    print(f"Max correlation: {report.correlation_metrics['correlation_croisee_max']:.3f}")
-    print(f"Optimal lag: {report.correlation_metrics['decalage_optimal_ms']:.0f} ms")
+    print(f"Max correlation: {report.correlation_metrics['cross_corr_max']:.3f}")
+    print(f"Optimal lag: {report.correlation_metrics['best_lag_ms']:.0f} ms")
     print(f"Spectral coherence: {report.spectral_coherence['coherence_moyenne']:.3f}")
     
-    if 'score_causalite_ema_vers_mfcc' in report.granger_causality:
-        print(f"Causality EMA→MFCC: {report.granger_causality['score_causalite_ema_vers_mfcc']:.3f}")
-        print(f"Causality MFCC→EMA: {report.granger_causality['score_causalite_mfcc_vers_ema']:.3f}")
+    if 'granger_score_ema_to_mfcc' in report.granger_causality:
+        print(f"Causality EMA→MFCC: {report.granger_causality['granger_score_ema_to_mfcc']:.3f}")
+        print(f"Causality MFCC→EMA: {report.granger_causality['granger_score_mfcc_to_ema']:.3f}")
         print(f"Dominant direction: {report.granger_causality['causalite_dominante']}")
     
     print("\nRecommendations:")

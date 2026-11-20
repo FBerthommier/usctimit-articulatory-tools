@@ -39,7 +39,7 @@ n_max = _a.n_max
 TT_all, TB_all, TD_all, JAW_all, LIP_all, TNG_all = [], [], [], [], [], []
 mask_i_all, mask_a_all, mask_u_all = [], [], []
 
-voyelles_cibles = {
+target_vowels = {
     'i': ['iy'],
     'a': ['ae'],
     'u': ['ow']
@@ -103,11 +103,11 @@ for start in range(1, n_max, 5):
                     print(f"⚠️ Frame out of bounds {mid_idx} in {name}")
                     continue
 
-                if phn in voyelles_cibles['i']:
+                if phn in target_vowels['i']:
                     mask_i[mid_idx] = True
-                elif phn in voyelles_cibles['a']:
+                elif phn in target_vowels['a']:
                     mask_a[mid_idx] = True
-                elif phn in voyelles_cibles['u']:
+                elif phn in target_vowels['u']:
                     mask_u[mid_idx] = True
 
         TT_all.append(TT)
@@ -142,20 +142,20 @@ print("Concatenation done")
 # global_labels contains all the global indices corresponding to the vowels
 print(np.size(mask_u))
 
-def afficher_voyelles_6param(TT, TD, TB, JAW, LIP, TNG, labels, couleurs, nom_fichier=""):
+def show_vowels_6param(TT, TD, TB, JAW, LIP, TNG, labels, colors, filename=""):
     """
     Display the six articulatory parameters with the colored vowel points.
 
     Args:
         TT, TD, TB, JAW, LIP, TNG: ndarray(n_frames, 2)
         labels: dict {'i': [indices], 'a': [...], 'u': [...]}
-        couleurs: dict {'i': 'blue', 'a': 'green', 'u': 'orange'}
-        nom_fichier (str): Title of the figure
+        colors: dict {'i': 'blue', 'a': 'green', 'u': 'orange'}
+        filename (str): Title of the figure
 
     Returns:
         fig, axes: matplotlib objects
     """
-    noms = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
+    names = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     datas = [TT, TD, TB, JAW, LIP, TNG]
 
     fig, axs = plt.subplots(2, 3, figsize=(15, 10))
@@ -170,7 +170,7 @@ def afficher_voyelles_6param(TT, TD, TB, JAW, LIP, TNG, labels, couleurs, nom_fi
     }
 
 
-    for i, (label, data) in enumerate(zip(noms, datas)):
+    for i, (label, data) in enumerate(zip(names, datas)):
         ax = axes[i]
         x = data[:, 0]
         y = data[:, 1]
@@ -179,7 +179,7 @@ def afficher_voyelles_6param(TT, TD, TB, JAW, LIP, TNG, labels, couleurs, nom_fi
         for voy, indices in labels.items():
             if len(indices) == 0:
                 continue
-            ax.plot(x[indices], y[indices], 'o', markersize=3, label=voy, color=couleurs[voy])
+            ax.plot(x[indices], y[indices], 'o', markersize=3, label=voy, color=colors[voy])
 
         ax.set_title(label)
         ax.axis('equal')
@@ -189,7 +189,7 @@ def afficher_voyelles_6param(TT, TD, TB, JAW, LIP, TNG, labels, couleurs, nom_fi
     for i in range(len(datas), len(axes)):
         axes[i].axis('off')
 
-    fig.suptitle(f"File: {nom_fichier}", fontsize=14)
+    fig.suptitle(f"File: {filename}", fontsize=14)
     fig.tight_layout()
     fig.subplots_adjust(top=0.90)
 
@@ -202,11 +202,11 @@ labels = {
     'u': np.where(mask_u)[0]
 }
 
-couleurs = {'i': 'blue', 'a': 'green', 'u': 'orange'}
+colors = {'i': 'blue', 'a': 'green', 'u': 'orange'}
 
 global axes_dict
 
-fig, axes_dict = afficher_voyelles_6param(TT, TD, TB, JAW, LIP, TNG, labels, couleurs, nom_fichier="Concatenated data")
+fig, axes_dict = show_vowels_6param(TT, TD, TB, JAW, LIP, TNG, labels, colors, filename="Concatenated data")
 
 # Choice of the variable for the ellipse selection
 VARIABLE_SELECTION = 'JAW'  # options: 'TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG'
@@ -257,28 +257,28 @@ def onclick(event):
         # Get the array according to the chosen variable
         coords = coords_dict[VARIABLE_SELECTION]  # numpy array (n, 2)
 
-        for pt_click, voyelle in zip(clicked_points, triplet_classes):
-            if voyelle not in labels or len(labels[voyelle]) == 0:
-                print(f"⚠️ No frame for {voyelle}")
+        for pt_click, vowel in zip(clicked_points, triplet_classes):
+            if vowel not in labels or len(labels[vowel]) == 0:
+                print(f"⚠️ No frame for {vowel}")
                 continue
 
-            mask = labels[voyelle]
+            mask = labels[vowel]
             subspace = coords[mask]
 
         # TT_coords = TT  # numpy array (n, 2)
 
-        # for pt_click, voyelle in zip(clicked_points, triplet_classes):
-            # if voyelle not in labels or len(labels[voyelle]) == 0:
-                # print(f"⚠️ No frame for {voyelle}")
+        # for pt_click, vowel in zip(clicked_points, triplet_classes):
+            # if vowel not in labels or len(labels[vowel]) == 0:
+                # print(f"⚠️ No frame for {vowel}")
                 # continue
 
-            # mask = labels[voyelle]
+            # mask = labels[vowel]
             # subspace = TT_coords[mask]
 
             # Strict NaN and infinite filtering
             valid_mask = np.isfinite(subspace).all(axis=1)
             if not np.any(valid_mask):
-                print(f"❌ All TT points for /{voyelle}/ contain NaN or Inf!")
+                print(f"❌ All TT points for /{vowel}/ contain NaN or Inf!")
                 continue
 
             subspace_valid = subspace[valid_mask]
@@ -289,7 +289,7 @@ def onclick(event):
                 print(f"❌ Clicked point contains NaN/Inf: {pt_click_np}")
                 continue
 
-            print(f"--- DEBUG /{voyelle}/ ---")
+            print(f"--- DEBUG /{vowel}/ ---")
             print(f"mask length: {len(mask)}")
             print(f"subspace shape: {subspace.shape}")
             print(f"valid_mask sum: {np.sum(valid_mask)}")
@@ -303,9 +303,9 @@ def onclick(event):
             best_local = np.argmin(distances)
             best_global = mask_valid[best_local]
 
-            matched_indices[voyelle] = best_global
+            matched_indices[vowel] = best_global
 
-            print(f"✔️ /{voyelle}/ : clicked point {pt_click_np}, best global index {best_global}, distance {distances[best_local]:.3f}")
+            print(f"✔️ /{vowel}/ : clicked point {pt_click_np}, best global index {best_global}, distance {distances[best_local]:.3f}")
 
             # Store coordinates for each sensor
             for label, ch_data in [('TT', TT), ('TD', TD), ('TB', TB), ('JAW', JAW), ('LIP', LIP), ('TNG', TNG)]:

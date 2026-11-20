@@ -288,11 +288,11 @@ def compute_tng(TT, TD):
 
 # --- 📊 PHASE COMPUTATION ---
 def make_transformed_signals(channel_dict, clicked_triplets, transform_fn):
-    noms_in = ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']
-    noms_out = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
+    names_in = ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']
+    names_out = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     datas_dict = {}
 
-    for name in noms_in:
+    for name in names_in:
         signal = np.asarray(channel_dict[name])
 
         if signal.dtype == 'object':
@@ -306,12 +306,12 @@ def make_transformed_signals(channel_dict, clicked_triplets, transform_fn):
     # Compute TNG from TT and TB
     datas_dict['TNG'] = compute_tng(datas_dict['TT'], datas_dict['TD'])
 
-    # List of data to plot according to noms_out
-    datas = [datas_dict[n] for n in noms_out]
+    # List of data to plot according to names_out
+    datas = [datas_dict[n] for n in names_out]
 
     signals = []
 
-    for i, label in enumerate(noms_out):
+    for i, label in enumerate(names_out):
         data = datas[i]
 
         if label not in clicked_triplets:
@@ -340,11 +340,11 @@ def draw_ellipse_from_three_points_direct(p1, p2, p3, theta):
     return SD4
 
 def plot_raw_signals_with_ellipses(channel_dict, clicked_triplets):
-    noms_in = ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']
-    noms_out = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
+    names_in = ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']
+    names_out = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     datas_dict = {}
 
-    for name in noms_in:
+    for name in names_in:
         signal = np.asarray(channel_dict[name])
         if signal.dtype == 'object':
             signal = np.vstack(signal)
@@ -353,7 +353,7 @@ def plot_raw_signals_with_ellipses(channel_dict, clicked_triplets):
     fig, axs = plt.subplots(2, 3, figsize=(15, 10))
     axes = axs.flatten()
 
-    for i, label in enumerate(noms_out):
+    for i, label in enumerate(names_out):
         if label == 'LIP':
             data = compute_lip(datas_dict['UL'], datas_dict['LL'])
         elif label == 'TNG':

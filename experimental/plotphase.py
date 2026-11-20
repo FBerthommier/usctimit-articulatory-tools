@@ -33,20 +33,20 @@ n_max = _a.n_max
 TT_all, TB_all, TD_all, JAW_all, LIP_all, TNG_all = [], [], [], [], [], []
 mask_i_all, mask_a_all, mask_u_all = [], [], []
 
-voyelles_cibles = {
+target_vowels = {
     'i': ['iy'],
     'a': ['ae'],
     'u': ['ow']
 }
 
 # Replace the vowels with consonants
-# voyelles_cibles = {
+# target_vowels = {
     # 'i': ['f'],
     # 'a': ['s'],
     # 'u': ['sh']
 # }
 
-# voyelles_cibles = {
+# target_vowels = {
     # 'i': ['p','b', 'm'],
     # 'a': ['t','d','n'],
     # 'u': ['k','g']
@@ -134,11 +134,11 @@ for start in range(1, n_max, 5):
                     print(f"⚠️ Frame out of bounds {mid_idx} in {name}")
                     continue
 
-                if phn in voyelles_cibles['i']:
+                if phn in target_vowels['i']:
                     mask_i[mid_idx] = True
-                elif phn in voyelles_cibles['a']:
+                elif phn in target_vowels['a']:
                     mask_a[mid_idx] = True
-                elif phn in voyelles_cibles['u']:
+                elif phn in target_vowels['u']:
                     mask_u[mid_idx] = True
 
         TT_all.append(TT)
@@ -210,11 +210,11 @@ for start in range(1, n_max, 5):
                     # print(f"⚠️ Frame out of bounds {mid_idx} in {name}")
                     # continue
 
-                # if phn in voyelles_cibles['i']:
+                # if phn in target_vowels['i']:
                     # mask_i[mid_idx] = True
-                # elif phn in voyelles_cibles['a']:
+                # elif phn in target_vowels['a']:
                     # mask_a[mid_idx] = True
-                # elif phn in voyelles_cibles['u']:
+                # elif phn in target_vowels['u']:
                     # mask_u[mid_idx] = True
 
         # TT_all.append(TT)
@@ -258,7 +258,7 @@ mask_a = np.concatenate(mask_a_all)
 mask_u = np.concatenate(mask_u_all)
 
 # Filtered structure for the vowels
-channel_dict_voyelles = {
+channel_dict_vowels = {
     'i': {
         'TT': TT[mask_i],
         'TD': TD[mask_i],
@@ -317,13 +317,13 @@ def build_pca_object(data):
 
 
 # To also display the non-vowels in gray
-def afficher_toutes_donnees_avec_ellipses(all_data_dict, channel_dict_voyelles, 
+def show_all_data_with_ellipses(all_data_dict, channel_dict_vowels, 
                                          clicked_triplets=None, pca_objects=None, 
-                                         couleurs={'i': 'blue', 'a': 'green', 'u': 'orange'},
+                                         colors={'i': 'blue', 'a': 'green', 'u': 'orange'},
                                          title="Articulatory data with reference ellipses"):
     """Extended version showing all the data in a gray background"""
-    noms = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
-    voyelles = list(channel_dict_voyelles.keys())
+    names = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
+    vowels = list(channel_dict_vowels.keys())
     
     fig, axs = plt.subplots(2, 3, figsize=(15, 10))
     axes_dict = {
@@ -342,7 +342,7 @@ def afficher_toutes_donnees_avec_ellipses(all_data_dict, channel_dict_voyelles,
     }
     
     # Loop over all the articulators
-    for param in noms:
+    for param in names:
         ax = axes_dict[param]
         
         # 1. Plot ALL the data in a gray background
@@ -351,10 +351,10 @@ def afficher_toutes_donnees_avec_ellipses(all_data_dict, channel_dict_voyelles,
                 markersize=1, color='lightgray', alpha=0.3, label='All data')
         
         # 2. Plot the vowels on top
-        for voy in voyelles:
-            data = channel_dict_voyelles[voy][param]
+        for voy in vowels:
+            data = channel_dict_vowels[voy][param]
             ax.plot(data[:, 0], data[:, 1], 'o', markersize=3, 
-                    label=f'/{voy}/', color=couleurs[voy])
+                    label=f'/{voy}/', color=colors[voy])
         
         # 3. Draw the 3-point ellipse if available
         if clicked_triplets and param in clicked_triplets:
@@ -418,23 +418,23 @@ def afficher_toutes_donnees_avec_ellipses(all_data_dict, channel_dict_voyelles,
     plt.show()
     return fig, axes_dict
 
-# --- Corrected version of afficher_voyelles_avec_ellipses ---
-def afficher_voyelles_avec_ellipses(channel_dict_voyelles, clicked_triplets=None, pca_objects=None, 
-                                   couleurs={'i': 'blue', 'a': 'green', 'u': 'orange'}, 
+# --- Corrected version of show_vowels_with_ellipses ---
+def show_vowels_with_ellipses(channel_dict_vowels, clicked_triplets=None, pca_objects=None, 
+                                   colors={'i': 'blue', 'a': 'green', 'u': 'orange'}, 
                                    title="Articulatory data with reference ellipses"):
     """
     Display the six articulatory parameters with the colored vowel points
     and the reference ellipses (3 points or PCA)
     
     Args:
-        channel_dict_voyelles: dict of data per vowel {'i': {'TT': data, ...}, ...}
+        channel_dict_vowels: dict of data per vowel {'i': {'TT': data, ...}, ...}
         clicked_triplets: dict of point triplets for the 3-point method
         pca_objects: dict of PCA objects per articulator
-        couleurs: dict of colors for each vowel
+        colors: dict of colors for each vowel
         title: global title of the figure
     """
-    noms = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
-    voyelles = list(channel_dict_voyelles.keys())
+    names = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
+    vowels = list(channel_dict_vowels.keys())
     
     fig, axs = plt.subplots(2, 3, figsize=(15, 10))
     axes_dict = {
@@ -453,16 +453,16 @@ def afficher_voyelles_avec_ellipses(channel_dict_voyelles, clicked_triplets=None
     }
     
     # Loop over all the articulators
-    for param in noms:
+    for param in names:
         ax = axes_dict[param]
         
         # 1. Plot all the data for this articulator
         all_points = []
-        for voy in voyelles:
-            data = channel_dict_voyelles[voy][param]
+        for voy in vowels:
+            data = channel_dict_vowels[voy][param]
             # Plot the points for this vowel
             ax.plot(data[:, 0], data[:, 1], 'o', markersize=3, 
-                    label=f'/{voy}/', color=couleurs[voy])
+                    label=f'/{voy}/', color=colors[voy])
             all_points.append(data)
         
         # Concatenate all the points for the global computations
@@ -574,14 +574,14 @@ def create_pca_objects_full(all_data_dict):
         pca_objects[param] = build_pca_object(data)
     return pca_objects
 
-def create_pca_objects(channel_dict_voyelles):
+def create_pca_objects(channel_dict_vowels):
     """Create the PCA objects for all the articulators"""
     pca_objects = {}
     for param in ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']:
         # Concatenate the data of all the vowels
         all_data = []
         for v in ['i', 'a', 'u']:
-            all_data.append(channel_dict_voyelles[v][param])
+            all_data.append(channel_dict_vowels[v][param])
         data = np.vstack(all_data)
         
         pca_objects[param] = build_pca_object(data)
@@ -660,10 +660,10 @@ def make_transformed_signals(channel_dict, transform_dict, method='pca'):
         transform_dict: dict of precomputed transformations
         method: 'pca' ou '3points'
     """
-    noms_in = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
+    names_in = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     datas_dict = {}
 
-    for name in noms_in:
+    for name in names_in:
         signal = np.asarray(channel_dict[name])
         if signal.dtype == 'object':
             signal = np.vstack(signal)
@@ -671,7 +671,7 @@ def make_transformed_signals(channel_dict, transform_dict, method='pca'):
 
     signals = []
     
-    for label in noms_in:
+    for label in names_in:
         data = datas_dict[label]
         
         if method == 'pca':
@@ -702,13 +702,13 @@ if 0:
 
     # --- 3-point method ---
     results_3p = {}
-    for voyelle in ['i', 'a', 'u']:
+    for vowel in ['i', 'a', 'u']:
         phase = make_transformed_signals(
-            channel_dict_voyelles[voyelle], 
+            channel_dict_vowels[vowel], 
             clicked_triplets,  # Contains the triplets (p1,p2,p3)
             method='3points'
         )
-        results_3p[voyelle] = phase
+        results_3p[vowel] = phase
 
 if 0:
     # --- PCA method ---
@@ -735,20 +735,20 @@ if 0:
         # Concatenate the data of all the vowels
         all_data = []
         for v in ['i', 'a', 'u']:
-            all_data.append(channel_dict_voyelles[v][param])
+            all_data.append(channel_dict_vowels[v][param])
         data = np.vstack(all_data)
         
         pca_transforms[param] = build_transform_pca(data)
 
     # 3. Apply to the data
     results_pca = {}
-    for voyelle in ['i', 'a', 'u']:
+    for vowel in ['i', 'a', 'u']:
         phase = make_transformed_signals(
-            channel_dict_voyelles[voyelle], 
+            channel_dict_vowels[vowel], 
             pca_transforms,  # Contains the transformation functions
             method='pca'
         )
-        results_pca[voyelle] = phase
+        results_pca[vowel] = phase
 
 
 # =================================================================
@@ -786,13 +786,13 @@ def transform_with_pca(pca_obj, point):
 
 # New global computation
 results_pca_global = {}
-for voyelle in ['i', 'a', 'u']:
-    noms_in = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
+for vowel in ['i', 'a', 'u']:
+    names_in = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     signals = []
     
-    for param in noms_in:
+    for param in names_in:
         # Get the data for this vowel and this parameter
-        data = channel_dict_voyelles[voyelle][param]
+        data = channel_dict_vowels[vowel][param]
         
         # Check the shape of the data
         if len(data.shape) == 1:
@@ -809,7 +809,7 @@ for voyelle in ['i', 'a', 'u']:
         
         signals.append(np.array(phase_points))
     
-    results_pca_global[voyelle] = np.array(signals)
+    results_pca_global[vowel] = np.array(signals)
 
 
 # =================================================================
@@ -820,13 +820,13 @@ def plot_phase_histograms(results_dict, method_name, normalize=True):
     """Plot the phase histograms for a given method"""
     # Configuration
     param_names = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
-    voyelles = ['i', 'a', 'u']
+    vowels = ['i', 'a', 'u']
     colors = {'i': 'tab:blue', 'a': 'tab:orange', 'u': 'tab:green'}
     n_bins = 36
     
     # Compute the sample totals
     sample_counts = {}
-    for v in voyelles:
+    for v in vowels:
         # results_dict[v] shape: (6, N_samples)
         sample_counts[v] = results_dict[v].shape[1]
     total_samples = sum(sample_counts.values())
@@ -840,7 +840,7 @@ def plot_phase_histograms(results_dict, method_name, normalize=True):
     for param_idx, param in enumerate(param_names):
         ax = axs[param_idx]
         
-        for voy in voyelles:
+        for voy in vowels:
             phases = results_dict[voy][param_idx]
             
             # Histogram
@@ -849,7 +849,7 @@ def plot_phase_histograms(results_dict, method_name, normalize=True):
             
             # Renormalization
             if normalize:
-                weight = (total_samples / len(voyelles)) / sample_counts[voy]
+                weight = (total_samples / len(vowels)) / sample_counts[voy]
                 hist = hist * weight
                 
             # Plot
@@ -873,7 +873,7 @@ def plot_phase_histograms(results_dict, method_name, normalize=True):
 def plot_phase_histograms_pca_global(results_dict, pca_objects, normalize=True):
     """Plot the phase histograms using the global PCA"""
     param_names = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
-    voyelles = list(results_dict.keys())
+    vowels = list(results_dict.keys())
     colors = {'i': 'tab:blue', 'a': 'tab:orange', 'u': 'tab:green'}
     n_bins = 36
     
@@ -883,7 +883,7 @@ def plot_phase_histograms_pca_global(results_dict, pca_objects, normalize=True):
     
     # Compute the sample totals
     sample_counts = {}
-    for voy in voyelles:
+    for voy in vowels:
         # Count the valid (non-NaN) points
         count = 0
         for param in param_names:
@@ -901,7 +901,7 @@ def plot_phase_histograms_pca_global(results_dict, pca_objects, normalize=True):
         var_exp = pca_objects[param].explained_variance_ratio_.sum() * 100
         ax.set_title(f"{param} ({var_exp:.1f}% var.)")
         
-        for voy in voyelles:
+        for voy in vowels:
             phases = results_dict[voy][param_idx]
             
             # Filter the NaNs
@@ -917,7 +917,7 @@ def plot_phase_histograms_pca_global(results_dict, pca_objects, normalize=True):
             
             # Renormalization
             if normalize:
-                weight = (total_samples / len(voyelles)) / sample_counts[voy]
+                weight = (total_samples / len(vowels)) / sample_counts[voy]
                 hist = hist * weight
                 
             # Plot
@@ -942,18 +942,18 @@ plot_phase_histograms_pca_global(results_pca_global, pca_objects_full, normalize
 
 if 0: # taking the filtered data into account for the PCA
     # 1. Create the PCA objects
-    pca_objects = create_pca_objects(channel_dict_voyelles)
+    pca_objects = create_pca_objects(channel_dict_vowels)
 
     # 3. For the PCA method
-    fig_pca, axes_pca = afficher_voyelles_avec_ellipses(
-        channel_dict_voyelles,
+    fig_pca, axes_pca = show_vowels_with_ellipses(
+        channel_dict_vowels,
         pca_objects=pca_objects,
         title="PCA Method"
     )
 
     # 4. To compare both methods
-    fig_combo, axes_combo = afficher_voyelles_avec_ellipses(
-        channel_dict_voyelles,
+    fig_combo, axes_combo = show_vowels_with_ellipses(
+        channel_dict_vowels,
         clicked_triplets=clicked_triplets,
         pca_objects=pca_objects,
         title="Comparison of the 3-point and PCA methods"
@@ -965,15 +965,15 @@ if 0: # taking the filtered data into account for the PCA
 
 # 2. For the 3-point method
 if 0:
-    fig_3p, axes_3p = afficher_voyelles_avec_ellipses(
-        channel_dict_voyelles,
+    fig_3p, axes_3p = show_vowels_with_ellipses(
+        channel_dict_vowels,
         clicked_triplets=clicked_triplets,
         title="3-point method"
     )
     # Joint display of both systems
     # Display the vowels with the PCA ellipses computed on all the data
-    fig_combo, axes_combo = afficher_voyelles_avec_ellipses(
-        channel_dict_voyelles,
+    fig_combo, axes_combo = show_vowels_with_ellipses(
+        channel_dict_vowels,
         clicked_triplets=clicked_triplets,
         pca_objects=pca_objects_full,
         title="Vowel data with PCA ellipses (all data)"
@@ -981,17 +981,17 @@ if 0:
 
     # Display of all the data
     # Using the extended version
-    fig_full, axes_full = afficher_toutes_donnees_avec_ellipses(
+    fig_full, axes_full = show_all_data_with_ellipses(
         all_data_dict,
-        channel_dict_voyelles,
+        channel_dict_vowels,
         clicked_triplets=clicked_triplets,
         pca_objects=pca_objects_full,
         title="All the data with PCA ellipses"
     )
 
 # 3. For the PCA method FULL PCA ELLIPSES + Data
-# fig_pca, axes_pca = afficher_voyelles_avec_ellipses(
-    # channel_dict_voyelles,
+# fig_pca, axes_pca = show_vowels_with_ellipses(
+    # channel_dict_vowels,
     # pca_objects=pca_objects_full,
     # title="PCA Method"
 # )
@@ -1009,9 +1009,9 @@ from sklearn.decomposition import PCA
 # =================================================================
 
 # Basic function to create the dataset
-def prepare_datasets_old(channel_dict_voyelles, pca_objects=None, use_phase=False):
+def prepare_datasets_old(channel_dict_vowels, pca_objects=None, use_phase=False):
     """Prepare the datasets for discriminant analysis"""
-    voyelles = ['i', 'a', 'u']
+    vowels = ['i', 'a', 'u']
     articulators = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     
     # Initialisation
@@ -1020,8 +1020,8 @@ def prepare_datasets_old(channel_dict_voyelles, pca_objects=None, use_phase=Fals
     y = []          # Labels
     
     # For each vowel
-    for voy in voyelles:
-        data_voy = channel_dict_voyelles[voy]
+    for voy in vowels:
+        data_voy = channel_dict_vowels[voy]
         
         # Number of samples for this vowel
         n_samples = len(data_voy['TT'])
@@ -1065,10 +1065,10 @@ def prepare_datasets_old(channel_dict_voyelles, pca_objects=None, use_phase=Fals
     return X_raw, X_phase, y
 
 # Compatible with unweighted circular SVMs
-def prepare_datasets_old2(channel_dict_voyelles, pca_objects=None, use_phase=False):
+def prepare_datasets_old2(channel_dict_vowels, pca_objects=None, use_phase=False):
     """Prepare the datasets with circular normalization of the phases"""
     """Prepare the datasets for discriminant analysis"""
-    voyelles = ['i', 'a', 'u']
+    vowels = ['i', 'a', 'u']
     articulators = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     
     # Initialisation
@@ -1077,8 +1077,8 @@ def prepare_datasets_old2(channel_dict_voyelles, pca_objects=None, use_phase=Fal
     y = []          # Labels
     
     # For each vowel
-    for voy in voyelles:
-        data_voy = channel_dict_voyelles[voy]
+    for voy in vowels:
+        data_voy = channel_dict_vowels[voy]
         
         # Number of samples for this vowel
         n_samples = len(data_voy['TT'])
@@ -1127,9 +1127,9 @@ def prepare_datasets_old2(channel_dict_voyelles, pca_objects=None, use_phase=Fal
     
     return X_raw, X_phase, y
     
-def prepare_datasets(channel_dict_voyelles, pca_objects=None, use_phase=False, use_weighted_circular=False):
+def prepare_datasets(channel_dict_vowels, pca_objects=None, use_phase=False, use_weighted_circular=False):
     """Prepare the datasets with weighted circular regularization"""
-    voyelles = ['i', 'a', 'u']
+    vowels = ['i', 'a', 'u']
     articulators = ['TT', 'TD', 'TB', 'JAW', 'LIP', 'TNG']
     
     # Initialisation
@@ -1139,8 +1139,8 @@ def prepare_datasets(channel_dict_voyelles, pca_objects=None, use_phase=False, u
     y = []          # Labels
     
     # For each vowel
-    for voy in voyelles:
-        data_voy = channel_dict_voyelles[voy]
+    for voy in vowels:
+        data_voy = channel_dict_vowels[voy]
         n_samples = len(data_voy['TT'])
         
         # For each time sample
@@ -1288,14 +1288,14 @@ def transform_to_cos_sin_pca(X, pca_objects):
     return np.array(X_transformed)   
     
 # Dataset preparation
-X_raw, X_phase, y = prepare_datasets_old2(channel_dict_voyelles, 
+X_raw, X_phase, y = prepare_datasets_old2(channel_dict_vowels, 
                                      pca_objects=pca_objects_full, 
                                      use_phase=True)
 
 # Applying the cos_sin regularization to your data
 X_phase_cos_sin = transform_to_cos_sin(X_phase)
 # Create the PCA objects
-# pca_objects_full = create_pca_objects(channel_dict_voyelles)
+# pca_objects_full = create_pca_objects(channel_dict_vowels)
 # X_phase_cos_sin_pca = transform_to_cos_sin_pca(X_phase, pca_objects=pca_objects_full)
 
 print(np.shape(X_raw))
@@ -1590,7 +1590,7 @@ else: # PCA-weighted circular SVM
 
     # Dataset preparation with weighted representation
     X_raw, X_phase, X_weighted, y = prepare_datasets(
-        channel_dict_voyelles,
+        channel_dict_vowels,
         pca_objects=pca_objects_full,
         use_phase=True,
         use_weighted_circular=True
@@ -1750,7 +1750,7 @@ def plot_svm_decision_boundaries(X, y, feature_names, model, title="SVM Decision
     Z = np.array([{'i': 0, 'a': 1, 'u': 2}[val] for val in Z])
     Z = Z.reshape(xx.shape)
     
-    # Couleurs
+    # Colors
     cmap_light = ListedColormap(['#FFAAAA', '#AAFFAA', '#AAAAFF'])
     cmap_bold = ListedColormap(['#FF0000', '#00FF00', '#0000FF'])
     
@@ -1792,7 +1792,7 @@ def plot_feature_pair_decision_boundaries(X, y, feature_names, model,
     fig, axes = plt.subplots(nrows=2, ncols=3, figsize=(18, 12))
     axes = axes.flatten()
     
-    # Couleurs
+    # Colors
     cmap_light = ListedColormap(['#FFAAAA', '#AAFFAA', '#AAAAFF'])
     cmap_bold = ListedColormap(['#FF0000', '#00FF00', '#0000FF'])
     

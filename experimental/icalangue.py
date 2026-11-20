@@ -24,8 +24,8 @@ ica = FastICA(n_components=3, random_state=0)
 X_ica = ica.fit_transform(X_pca)
 
 # Colors & legends
-couleurs = {1: 'blue', 2: 'red', 3: 'green'}
-noms = {1: '/i/', 2: '/a/', 3: '/u/'}
+colors = {1: 'blue', 2: 'red', 3: 'green'}
+names = {1: '/i/', 2: '/a/', 3: '/u/'}
 
 # Display
 plt.figure(figsize=(10, 4))
@@ -34,7 +34,7 @@ plt.subplot(1, 2, 1)
 for k in [1, 2, 3]:
     mask = labels == k
     plt.scatter(X_ica[mask, 0], X_ica[mask, 1], s=5, alpha=0.6,
-                color=couleurs[k], label=noms[k])
+                color=colors[k], label=names[k])
 plt.title("ICA after PCA: comp. 1 vs 2")
 plt.legend()
 
@@ -42,7 +42,7 @@ plt.subplot(1, 2, 2)
 for k in [1, 2, 3]:
     mask = labels == k
     plt.scatter(X_ica[mask, 1], X_ica[mask, 2], s=5, alpha=0.6,
-                color=couleurs[k], label=noms[k])
+                color=colors[k], label=names[k])
 plt.title("ICA after PCA: comp. 2 vs 3")
 plt.legend()
 

@@ -149,7 +149,7 @@ _p = argparse.ArgumentParser(
     description="Put the DTW-warped video and the interpolated MRI video side by side, with audio.")
 _p.add_argument("--video-dtw", default="testvideowarp.avi", help="Video produced by the DTW")
 _p.add_argument("--video-irm", default="interpolated_slowmotion.avi", help="Interpolated MRI video")
-_p.add_argument("--output-video", default="comparaison_cote_a_cote.avi")
+_p.add_argument("--output-video", default="side_by_side.avi")
 _a, _ = _p.parse_known_args()
 
 video_dtw = _a.video_dtw  # Video produced by the DTW
@@ -186,7 +186,7 @@ except Exception as e:
 
 # Before
 # fourcc = cv2.VideoWriter_fourcc(*'XVID')
-# output_video = "comparaison.mp4"
+# output_video = "comparison.mp4"
 # After
 # fourcc = cv2.VideoWriter_fourcc(*'mp4v')  # or 'avc1' for H.264
-# output_video = "comparaison.mp4"
+# output_video = "comparison.mp4"

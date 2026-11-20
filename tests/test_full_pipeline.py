@@ -12,7 +12,7 @@ from conftest import TESTS
 
 pytestmark = [pytest.mark.slow]
 
-NOMS = ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']
+NAMES = ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']
 
 
 def test_chain_inversion_ctw_frames(sparc_models, tmp_path):

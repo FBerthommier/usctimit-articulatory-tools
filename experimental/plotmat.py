@@ -39,7 +39,7 @@ n_max = _a.n_max
 TT_all, TB_all, TD_all, JAW_all, UL_all, LL_all = [], [], [], [], [], []
 mask_i_all, mask_a_all, mask_u_all = [], [], []
 
-voyelles_cibles = {
+target_vowels = {
     'i': ['iy'],
     'a': ['ae'],
     'u': ['ow']
@@ -97,11 +97,11 @@ for start in range(1, n_max, 5):
                     print(f"⚠️ Frame out of bounds {mid_idx} in {name}")
                     continue
 
-                if phn in voyelles_cibles['i']:
+                if phn in target_vowels['i']:
                     mask_i[mid_idx] = True
-                elif phn in voyelles_cibles['a']:
+                elif phn in target_vowels['a']:
                     mask_a[mid_idx] = True
-                elif phn in voyelles_cibles['u']:
+                elif phn in target_vowels['u']:
                     mask_u[mid_idx] = True
 
         TT_all.append(TT)
@@ -134,20 +134,20 @@ print("Concatenation done")
 # global_labels contains all the global indices corresponding to the vowels
 print(np.size(mask_u))
 
-def afficher_voyelles_6param(TT, TD, TB, JAW, UL, LL, labels, couleurs, nom_fichier=""):
+def show_vowels_6param(TT, TD, TB, JAW, UL, LL, labels, colors, filename=""):
     """
     Display the six articulatory parameters with the colored vowel points.
 
     Args:
         TT, TD, TB, JAW, UL, LL: ndarray(n_frames, 2)
         labels: dict {'i': [indices], 'a': [...], 'u': [...]}
-        couleurs: dict {'i': 'blue', 'a': 'green', 'u': 'orange'}
-        nom_fichier (str): Title of the figure
+        colors: dict {'i': 'blue', 'a': 'green', 'u': 'orange'}
+        filename (str): Title of the figure
 
     Returns:
         fig, axes: matplotlib objects
     """
-    noms = ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']
+    names = ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']
     datas = [TT, TD, TB, JAW, UL, LL]
 
     fig, axs = plt.subplots(2, 3, figsize=(15, 10))
@@ -162,7 +162,7 @@ def afficher_voyelles_6param(TT, TD, TB, JAW, UL, LL, labels, couleurs, nom_fich
     }
 
 
-    for i, (label, data) in enumerate(zip(noms, datas)):
+    for i, (label, data) in enumerate(zip(names, datas)):
         ax = axes[i]
         x = data[:, 0]
         y = data[:, 1]
@@ -171,7 +171,7 @@ def afficher_voyelles_6param(TT, TD, TB, JAW, UL, LL, labels, couleurs, nom_fich
         for voy, indices in labels.items():
             if len(indices) == 0:
                 continue
-            ax.plot(x[indices], y[indices], 'o', markersize=3, label=voy, color=couleurs[voy])
+            ax.plot(x[indices], y[indices], 'o', markersize=3, label=voy, color=colors[voy])
 
         ax.set_title(label)
         ax.axis('equal')
@@ -181,7 +181,7 @@ def afficher_voyelles_6param(TT, TD, TB, JAW, UL, LL, labels, couleurs, nom_fich
     for i in range(len(datas), len(axes)):
         axes[i].axis('off')
 
-    fig.suptitle(f"File: {nom_fichier}", fontsize=14)
+    fig.suptitle(f"File: {filename}", fontsize=14)
     fig.tight_layout()
     fig.subplots_adjust(top=0.90)
 
@@ -194,9 +194,9 @@ labels = {
     'u': np.where(mask_u)[0]
 }
 
-couleurs = {'i': 'blue', 'a': 'green', 'u': 'orange'}
+colors = {'i': 'blue', 'a': 'green', 'u': 'orange'}
 
-fig, axes_dict = afficher_voyelles_6param(TT, TD, TB, JAW, UL, LL, labels, couleurs, nom_fichier="Concatenated data")
+fig, axes_dict = show_vowels_6param(TT, TD, TB, JAW, UL, LL, labels, colors, filename="Concatenated data")
 
 # Choice of the variable for the ellipse selection
 from sklearn.decomposition import PCA
@@ -213,7 +213,7 @@ def find_triplet_extrema_balanced(all_data, mask_i, mask_a, mask_u, random_state
 
     Returns:
       best_triplet : tuple of global indices (within the concatenation of all sensors)
-      points_per_capteur : dict {sensor: np.array of the 3 points (located in each sensor)}
+      points_per_sensor : dict {sensor: np.array of the 3 points (located in each sensor)}
     """
 
     # 1) Concatenate the data of all sensors
@@ -260,8 +260,8 @@ def find_triplet_extrema_balanced(all_data, mask_i, mask_a, mask_u, random_state
     best_triplet = tuple(global_indices)
 
     # 7) Function to map global indices to local indices within each sensor
-    capteur_names = list(all_data.keys())
-    lengths = [len(all_data[name]) for name in capteur_names]
+    sensor_names = list(all_data.keys())
+    lengths = [len(all_data[name]) for name in sensor_names]
     starts = np.cumsum([0] + lengths[:-1])
 
     def find_local_index(global_idx):
@@ -271,17 +271,17 @@ def find_triplet_extrema_balanced(all_data, mask_i, mask_a, mask_u, random_state
         return None, None
 
     # 8) Extract the local points for each sensor
-    points_per_capteur = {name: [] for name in capteur_names}
+    points_per_sensor = {name: [] for name in sensor_names}
     for gi in best_triplet:
         ci, li = find_local_index(gi)
         if ci is None:
             continue
-        capteur = capteur_names[ci]
-        points_per_capteur[capteur].append(all_data[capteur][li])
-    for name in points_per_capteur:
-        points_per_capteur[name] = np.array(points_per_capteur[name])
+        sensor = sensor_names[ci]
+        points_per_sensor[sensor].append(all_data[sensor][li])
+    for name in points_per_sensor:
+        points_per_sensor[name] = np.array(points_per_sensor[name])
 
-    return best_triplet, points_per_capteur
+    return best_triplet, points_per_sensor
 
 
 def find_triplet_extrema_balanced(all_data, mask, n_candidates=5, random_state=42):
@@ -355,7 +355,7 @@ def find_global_triplet_extrema(all_data, masks, random_state=42):
     """
 
     # Concatenate all data horizontally (N, 2*number_of_sensors)
-    X_all = np.hstack([all_data[capteur] for capteur in all_data])
+    X_all = np.hstack([all_data[sensor] for sensor in all_data])
 
     # Validity mask over all columns (no NaN or inf)
     valid_mask = np.isfinite(X_all).all(axis=1)
@@ -400,8 +400,8 @@ def find_global_triplet_extrema(all_data, masks, random_state=42):
 
     # Build the result: one triplet per sensor, points converted to lists
     clicked_triplets = {}
-    for capteur, data in all_data.items():
-        clicked_triplets[capteur] = [data[idx].tolist() for idx in extrema_indices]
+    for sensor, data in all_data.items():
+        clicked_triplets[sensor] = [data[idx].tolist() for idx in extrema_indices]
 
     return clicked_triplets
 
@@ -480,11 +480,11 @@ def find_triplet_extrema_fast(X, mask, random_state=42):
 all_data = {'TT': TT, 'TB': TB, 'TD': TD, 'JAW': JAW, 'UL': UL, 'LL': LL}
 # mask_i, mask_a, mask_u : boolean arrays of the same size as the total concatenation (or to be adapted to your code)
 
-best_triplet, points_per_capteur = find_triplet_extrema_balanced(all_data, mask_i, mask_a, mask_u)
+best_triplet, points_per_sensor = find_triplet_extrema_balanced(all_data, mask_i, mask_a, mask_u)
 
 print("Global triplet (indices in the concatenation):", best_triplet)
-for capteur, pts in points_per_capteur.items():
-    print(f"{capteur}: local points associated with the global triplet =\n{pts}")
+for sensor, pts in points_per_sensor.items():
+    print(f"{sensor}: local points associated with the global triplet =\n{pts}")
 # rom tqdm import tqdm
 
 # f
@@ -511,8 +511,8 @@ for capteur, pts in points_per_capteur.items():
 # clicked_triplets = find_triplet_extrema_balanced(all_data, masks)
 
 # if clicked_triplets is not None:
-    # for capteur, triplet in clicked_triplets.items():
-        # print(f"✔️ Global triplet found for {capteur}: {triplet}")
+    # for sensor, triplet in clicked_triplets.items():
+        # print(f"✔️ Global triplet found for {sensor}: {triplet}")
 # else:
     # print("⚠️ No global triplet found")
 

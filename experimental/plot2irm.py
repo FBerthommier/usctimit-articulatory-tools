@@ -92,8 +92,8 @@ def overlay_ema_on_irm(irm_path, ema_data, out_path, dtwbool, trans_path,
     else:
         channel_dict = load_npy_channels(ema_data, cutoff=8.0, fs=100.0)
 
-    noms = ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']
-    datas = [np.asarray(channel_dict[n]) if n in channel_dict else None for n in noms]
+    names = ['TT', 'TD', 'TB', 'JAW', 'UL', 'LL']
+    datas = [np.asarray(channel_dict[n]) if n in channel_dict else None for n in names]
 
     # Read phonetic labels
     labels = extract_phoneme_labels_per_frame(trans_path, n_frames, srate=100.0)
@@ -195,13 +195,13 @@ def overlay_ema_with_moving_points(irm_path, ema_data, out_path, pca_objects,
     else:
         channel_dict = load_npy_channels(ema_data, cutoff=8.0, fs=100.0)
 
-    noms = ['TT','TD','TB','JAW','UL','LL']
+    names = ['TT','TD','TB','JAW','UL','LL']
     datas = []
     proj_pts_all = []
     ellipses = []
 
     # Prepare fixed ellipses and projected points
-    for i, n in enumerate(noms):
+    for i, n in enumerate(names):
         if n in channel_dict:
             data = np.asarray(channel_dict[n])
             if len(data) == 0:

@@ -29,6 +29,8 @@ jobs:
                       pytest ruff
       - name: Compile all kept scripts
         run: python -m compileall -q common usc_tools demos tests
+      - name: English check (docs, comments, CLI help, messages)
+        run: python tools/check_english.py
       - name: Fast test suite (pytest -m "not slow")
         run: pytest -m "not slow" -q
       - name: Lint (blocking errors only)

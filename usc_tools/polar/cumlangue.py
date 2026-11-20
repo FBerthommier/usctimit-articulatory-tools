@@ -19,15 +19,15 @@ _a, _ = _p.parse_known_args()
 # Initialization
 base_path = usc_dir("mat", speaker=_a.speaker, cli_root=_a.usc_timit_root).parent
 n_max = _a.n_max  # adjust depending on the corpus
-voyelles_cibles = {
+target_vowels = {
     'i': ['iy'], # 'ih'],
     'a': ['aa'], # 'ae'],
     'u': ['uw']  # , 'uh']
 }
-classe_map = {'i': 1, 'a': 2, 'u': 3}
+class_map = {'i': 1, 'a': 2, 'u': 3}
 
 # Accumulators
-langue_data = []  # list of [TTx, TTy, TBx, TBy, TDx, TDy]
+tongue_data = []  # list of [TTx, TTy, TBx, TBy, TDx, TDy]
 classes = []      # list of class: 1, 2, 3
 
 # Loop over files
@@ -71,7 +71,7 @@ for start in range(1, n_max, 5):
     # Select mid frames
     labels = {'i': [], 'a': [], 'u': []}
     for start_time, end_time, phn in phonemes:
-        for target, arpabet_list in voyelles_cibles.items():
+        for target, arpabet_list in target_vowels.items():
             if phn in arpabet_list:
                 start_idx = int(start_time * ema_srate)
                 end_idx = int(end_time * ema_srate)
@@ -80,8 +80,8 @@ for start in range(1, n_max, 5):
                     labels[target].append(mid_idx)
 
     # Extract and accumulate
-    for voyelle, indices in labels.items():
-        class_id = classe_map[voyelle]
+    for vowel, indices in labels.items():
+        class_id = class_map[vowel]
         for idx in indices:
             try:
                 TTx = channel_dict['TT']['signal'][idx, 0]
@@ -90,7 +90,7 @@ for start in range(1, n_max, 5):
                 TBy = channel_dict['TB']['signal'][idx, 1]
                 TDx = channel_dict['TD']['signal'][idx, 0]
                 TDy = channel_dict['TD']['signal'][idx, 1]
-                langue_data.append([TTx, TTy, TBx, TBy, TDx, TDy])
+                tongue_data.append([TTx, TTy, TBx, TBy, TDx, TDy])
                 classes.append(class_id)
             except KeyError as e:
                 print(f"❌ Missing sensor ({e}) in {name}, frame {idx}")
@@ -98,12 +98,12 @@ for start in range(1, n_max, 5):
                 print(f"❌ Frame out of bounds ({idx}) in {name}")
 
 # Final matrix construction
-if langue_data:
-    langue_array = np.array(langue_data).T          # (6, N)
+if tongue_data:
+    tongue_array = np.array(tongue_data).T          # (6, N)
     class_array = np.array(classes).reshape(1, -1)  # (1, N)
-    langue_matrix = np.vstack([langue_array, class_array])  # (7, N)
+    tongue_matrix = np.vstack([tongue_array, class_array])  # (7, N)
 
-    np.save("langue_matrix.npy", langue_matrix)
-    print(f"✅ Tongue matrix saved with shape {langue_matrix.shape}")
+    np.save("langue_matrix.npy", tongue_matrix)  # output name kept for compatibility
+    print(f"✅ Tongue matrix saved with shape {tongue_matrix.shape}")
 else:
     print("⚠️ No tongue data extracted.")

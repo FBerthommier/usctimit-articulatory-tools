@@ -249,7 +249,7 @@ def read_ema_npy_or_mat_full(file_path):
                 arr_list.append(arr)
             data = np.hstack(arr_list)
             n_frames = data.shape[0] # Watch out for the transposition
-            print(f"→ {file_path.name}: {len(channels)} capteurs, shape = {data.shape}")
+            print(f"→ {file_path.name}: {len(channels)} sensors, shape = {data.shape}")
             return data.T, n_frames
 
     elif file_path.suffix == '.mat':

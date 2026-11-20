@@ -50,7 +50,7 @@ from usc_tools.inversion.api import sparc_inversion
 from usc_tools.align.ctw import ctw_ref_to_tar, test_alignment
 from usc_tools.io.ema import (extract_phoneme_labels_per_frame,
                               load_usctimit_channels)
-from usc_tools.render.recipe import (SENSOR_NAMES as NOMS,
+from usc_tools.render.recipe import (SENSOR_NAMES,
                                      build_ema_to_frame_maps,
                                      draw_ema_on_frame, estimate_head_shift,
                                      load_pca_objects, transform_with_pca)
@@ -117,7 +117,7 @@ def build_left_figure(channel_dict, pca_objects):
     """EMA figure: trajectories, PCA ellipses, moving points, phoneme (cf. animelaudio.py)."""
     fig, ax = plt.subplots(figsize=(8, 6), dpi=100)
     cmap = plt.get_cmap('tab10')
-    for i, param in enumerate(NOMS):
+    for i, param in enumerate(SENSOR_NAMES):
         data = channel_dict[param]
         ax.plot(data[:, 0], data[:, 1], lw=0.5, color=cmap(i), alpha=0.8, label=param)
         pca = pca_objects[param]
@@ -130,7 +130,7 @@ def build_left_figure(channel_dict, pca_objects):
         ax.add_patch(ellipse)
 
     lines_proj, lines_raw, texts = [], [], []
-    for i in range(len(NOMS)):
+    for i in range(len(SENSOR_NAMES)):
         (lp,) = ax.plot([], [], 'o', color='red', markersize=9,
                         label='proj. PCA' if i == 0 else "")
         (lr,) = ax.plot([], [], 'o', color=cmap(i), markersize=4,
@@ -203,7 +203,7 @@ def main():
 
     # pre-computed projected PCA points (ellipse)
     pts_proj = {n: np.array([transform_with_pca(pca_objects[n], pt, 2)
-                             for pt in channel_dict[n]]) for n in NOMS}
+                             for pt in channel_dict[n]]) for n in SENSOR_NAMES}
 
     # 4. left figure + right panel maps (plot2irm recipe + head registration)
     fig, lines_proj, lines_raw, texts = build_left_figure(channel_dict, pca_objects)
@@ -261,7 +261,7 @@ def main():
         # left panel slowed down: index = f (each ~100 Hz frame shown
         # srate/fps_out times -> x4 slowdown at 25 fps)
         idx = f % n_mat
-        for i, n in enumerate(NOMS):
+        for i, n in enumerate(SENSOR_NAMES):
             xp, yp = pts_proj[n][idx]
             lines_proj[i].set_data([xp], [yp])
             lines_raw[i].set_data([channel_dict[n][idx, 0]], [channel_dict[n][idx, 1]])

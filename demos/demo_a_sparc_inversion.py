@@ -8,7 +8,7 @@ Outputs in outputs/demo_a/:
   - figure_inversion.png
 
 Prerequisites: torch>=2.6, transformers (WavLM downloaded on first call),
-models/wavlm_large-9_cut-10_mngu_linear.pkl (voir models/README.md).
+models/wavlm_large-9_cut-10_mngu_linear.pkl (see models/README.md).
 """
 import sys
 from pathlib import Path

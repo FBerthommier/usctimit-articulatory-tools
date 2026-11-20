@@ -8,6 +8,12 @@ from pathlib import Path
 
 import pytest
 
+# Force the headless backend before any test imports pyplot: in-process
+# analyses (EffectiveDim/DetectHoarseShoes) end with plt.show(), which would
+# otherwise open an interactive window (Qt/Tk) and block the suite on
+# desktop machines.
+os.environ.setdefault("MPLBACKEND", "Agg")
+
 REPO = Path(__file__).resolve().parents[1]
 TESTS = REPO / "tests"
 sys.path.insert(0, str(REPO))
