@@ -8,8 +8,8 @@ authors:
   - family-names: Berthommier
     given-names: Frédéric
 repository-code: "https://github.com/FBerthommier/usctimit-articulatory-tools"
-version: 0.1.0
-date-released: "2026-11-19"
+version: 0.2.1
+date-released: "2026-12-01"
 license: MIT
 keywords:
   - speech
@@ -21,14 +21,33 @@ keywords:
   - DTW
 references:
   - type: article
-    title: "USC-TIMIT: an MRI-based articulatory speech corpus"
+    title: "Real-time magnetic resonance imaging and electromagnetic articulography database for speech production research (TC)"
     authors:
-      - family-names: Byrd
-        given-names: Dani
       - family-names: Narayanan
         given-names: Shrikanth
-    journal: "IEEE ICASSP"
+      - family-names: Toutios
+        given-names: Asterios
+      - family-names: Ramanarayanan
+        given-names: Vikram
+      - family-names: Lammert
+        given-names: Adam
+      - family-names: Kim
+        given-names: Yoon-Chul
+      - family-names: Lee
+        given-names: Sangho
+      - family-names: Nayak
+        given-names: Krishna
+      - family-names: Kim
+        given-names: Youngjune
+      - family-names: Zhu
+        given-names: Ying
+      - family-names: Goldstein
+        given-names: Louis
+      - family-names: Byrd
+        given-names: Dani
+    journal: "The Journal of the Acoustical Society of America 136(4), 1787-1801"
     year: 2014
+    doi: "10.1121/1.4894181"
   - type: article
     title: "Coding Speech through Vocal Tract Kinematics"
     authors:

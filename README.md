@@ -1,7 +1,8 @@
 # usctimit-articulatory-tools
 
-Tools around the **USC-TIMIT** articulatory speech corpus (Byrd &
-Narayanan, USC; speakers F1/F5 among others): speech-to-articulation
+Tools around the **USC-TIMIT** articulatory speech corpus
+(Narayanan et al. 2014, USC SAIL lab; speakers F1/F5 among others):
+speech-to-articulation
 inversion (**SPARC**), inter-session EMA/MRI realignment by DTW/CTW,
 composite EMA/MRI video rendering, polar/ellipse transforms and
 dimensionality analyses.
@@ -49,7 +50,7 @@ the cut are confined in `experimental/` (not maintained, not tested in CI).
 | `sparc/` | Upstream **SPARC** package, vendored unmodified (MIT, Berkeley Speech Group) — see `sparc/README.md`. |
 | `common/` | Shared constants (EMA channels 12→9, sampling rates 100.08/50/25 Hz) and path resolution (CLI > env variable > default). |
 | `demos/` | Step-by-step demonstrations (a → e), runnable on the committed `tests/` data only. |
-| `tests/` | pytest end-to-end suite (17 tests, `slow` marker for SPARC-dependent ones) + committed USC-TIMIT excerpts (F1/F5, ~9.4 MB) and SPARC fixtures. |
+| `tests/` | pytest end-to-end suite (36 tests, `slow` marker for SPARC-dependent ones) + committed USC-TIMIT excerpts (F1/F5, 13.5 MB) and SPARC fixtures. |
 | `experimental/` | Confined studies — kept for reference, **not maintained, not tested in CI** (see `experimental/README.md`). |
 | `models/` | SPARC checkpoints (to download, see `models/README.md`). |
 
@@ -173,11 +174,13 @@ CI (`.github/workflows/ci.yml`): `fast-tests` on every push (no torch) and
   "Coding Speech through Vocal Tract Kinematics"
   ([arXiv:2406.12998](https://arxiv.org/abs/2406.12998)). Vendored as-is
   in `sparc/`.
-- **USC-TIMIT**: corpus by Dani Byrd & Shrikanth Narayanan (USC). Cite
-  *Byrd & Narayanan (2014)*, "USC-TIMIT: an MRI-based articulatory speech
-  corpus", ICASSP. The corpus is **not distributed** with this repository
-  and must be obtained from its authors; this code only provides readers
-  and processing.
+- **USC-TIMIT**: rtMRI + EMA speech production corpus (USC, SAIL lab).
+  Cite *Narayanan et al. (2014)*, "Real-time magnetic resonance imaging
+  and electromagnetic articulography database for speech production
+  research (TC)", *J. Acoust. Soc. Am.* 136(4), 1787–1801,
+  [DOI 10.1121/1.4894181](https://doi.org/10.1121/1.4894181). The corpus
+  is **not distributed** with this repository and must be obtained from
+  its authors; this code only provides readers and processing.
 - Original scripts (`usc_tools/`, `common/`, `demos/`): MIT, see
   `LICENSE`.
 

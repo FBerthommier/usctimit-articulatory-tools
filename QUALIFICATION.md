@@ -31,9 +31,14 @@ Manual-only items left to the user (not automatable in this campaign):
 1. visual confirmation of pellet placement on the composite frames
    (`outputs/qualification/t4/frames/`) — **confirmed clean by the user
    on 2026-12-01**;
-2. regeneration of `docs/TUTORIAL.pdf` / `docs/TECHNICAL_MANUAL.pdf` if
-   the sanitized .md changes are to be reflected in the PDFs
-   (TUTORIAL.md was edited; the LaTeX source was edited too);
+2. regeneration of `docs/TUTORIAL.pdf` / `docs/TECHNICAL_MANUAL.pdf` —
+   **done on 2026-12-01** (TUTORIAL rebuilt with XeLaTeX from the
+   sanitized source; the manual's source was unchanged, so its PDF
+   stands); during this pass three remaining `P:\ffmpeg` occurrences
+   were sanitized (TUTORIAL.tex/.md, TECHNICAL_MANUAL.md), the PDFs
+   verified free of personal paths, and the USC-TIMIT citation was
+   corrected to the canonical JASA 136(4) reference (see "Credits
+   audit" below);
 3. the push decision itself (T6) and the GitHub-side checks.
 
 The corr_viewer sliders, initially left as a manual item, were later
@@ -44,6 +49,26 @@ on_changed -> refresh -> draw_state path. The sweep caught a real crash
 the xcorr search range and broke the redraw — fixed with a lag clamp +
 regression test (`test_local_lag_short_window`); the full sweep now
 passes (66/66, evidence PNGs in outputs/qualification/t3/slider_states/).
+
+## Credits audit (2026-12-01)
+
+- CITATION.cff was stale at version 0.1.0 (2026-11-19); updated to
+  **0.2.1 / 2026-12-01**.
+- The USC-TIMIT reference cited a phantom paper (Byrd & Narayanan,
+  "USC-TIMIT: an MRI-based articulatory speech corpus", ICASSP 2014 —
+  no such publication). Replaced by the canonical database paper:
+  Narayanan, Toutios, Ramanarayanan, Lammert, Kim, Lee, Nayak, Kim,
+  Zhu, Goldstein, Byrd et al., "Real-time magnetic resonance imaging
+  and electromagnetic articulography database for speech production
+  research (TC)", JASA 136(4), 1787-1801, 2014,
+  DOI 10.1121/1.4894181 — in CITATION.cff and README (intro + credits).
+  The other references (SPARC InterSpeech 2024 arXiv:2406.12998;
+  Kim/Lammert/Ghosh/Narayanan JASA-EL co-registration, DOI
+  10.1121/1.4862880) were verified against public records and kept.
+- No USC-TIMIT corpus data beyond the documented committed test
+  excerpts is tracked: 12 files, 13.5 MB, all under tests/ and listed
+  as demo/pytest inputs (README/PROGRAMS sizes corrected from the
+  stale ~9.4 MB claim).
 
 ## T1 — full-corpus F1 load test (92 pairs, no `--limit`)
 

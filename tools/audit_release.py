@@ -30,6 +30,8 @@ PERSONAL_PATTERNS = [
     r"C:\\Users\\[A-Za-z]+",
     r"C:/Users/[A-Za-z]+",
     r"P:/Pythoncode",
+    r"P:\\ffmpeg",
+    r"P:/ffmpeg",
 ]
 ALLOWED_FALLBACK = re.compile(
     r"(TO ADAPT|to adapt|set USCTIMIT_ROOT=|set FFMPEG_PATH=)")
@@ -49,6 +51,8 @@ def main():
     # 1. personal paths in tracked text files
     for f in files:
         rel = f.relative_to(REPO).as_posix()
+        if rel == "tools/audit_release.py":
+            continue  # this scanner: its pattern literals are the needles
         confined = rel.startswith("experimental/")
         if f.suffix.lower() not in (".py", ".md", ".txt", ".bat", ".cff",
                                     ".yml", ".yaml", ".json", ".cfg", ".in",

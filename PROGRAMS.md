@@ -103,8 +103,8 @@ Status codes:
 
 | Item | What it is |
 |---|---|
-| `conftest.py` + `test_*.py` (9 files, 17 tests) | pytest end-to-end suite; `slow` marker for SPARC-dependent tests. |
-| wavs/avi/mat/trans F1-F5 samples (~9.4 MB) | Demo inputs for a–e; the only committed corpus excerpts. |
+| `conftest.py` + `test_*.py` (12 files, 36 tests) | pytest end-to-end suite; `slow` marker for SPARC-dependent tests. |
+| wavs/avi/mat/trans F1-F5 samples (13.5 MB) | Demo inputs for a–e; the only committed corpus excerpts. |
 | `fixtures/sparc_{ref,tar}_ema.npy` | SPARC outputs of sentence F1 001_005 (EMA/MRI sessions) — align fixtures. |
 | figures (`ema-mri-alignement*.png`, `emasynt*.png`, `compare_ctw.png`) | Historical result figures kept as reference outputs. |
 
@@ -123,6 +123,7 @@ campaign (see `docs/qualification/` reports) and the release audit.
 | `tools/t4_rendering.py` | Composite/warp driver: `make_video_ema_irm.bat` on 3 sentences + ffprobe contract, wrapvideo→slowirm→sidebyside chain, ema2polar GIFs, extractframes, cumlangue. |
 | `tools/check_docs.py` | Docs consistency: cited scripts exist, entry points documented, cited `--options` exist in the scripts' `--help`. |
 | `tools/audit_release.py` | Pre-publication hygiene: personal paths, excluded data in the index, size < 40 MB, LICENSE/CITATION/credits. |
+| `tools/corr_viewer_slider_test.py` | Automated sweep of the corr_viewer sliders (66 channel/window/position states through the widget callbacks) — caught and regression-guards the short-window crash. |
 
 ## experimental/ — confined techniques
 

@@ -419,7 +419,7 @@ frame = draw_ema_on_frame(frame, channels, maps, idx, phoneme)
 | matplotlib interactive backend in tests | suite blocks on a Qt/Tk `plt.show()` window | `tests/conftest.py` forces `MPLBACKEND=Agg` **before any pyplot import**; batch/pipeline shells should set it too (the `.bat` does) |
 | sklearn version mismatch on the SPARC linear model | `InconsistentVersionWarning` (pickle from sklearn 1.1.2) | warning only, results validated; do not "fix" by re-pickling |
 | first SPARC call | ~1.2 GB WavLM download | one-time, cached by the HF hub |
-| ffmpeg not on PATH | `FileNotFoundError` from `find_ffmpeg()` | set `FFMPEG_PATH` (e.g. `P:\ffmpeg\ffmpeg.exe`) or `--ffmpeg` |
+| ffmpeg not on PATH | `FileNotFoundError` from `find_ffmpeg()` | set `FFMPEG_PATH` (e.g. `C:\tools\ffmpeg\bin\ffmpeg.exe`) or `--ffmpeg` |
 | `cv2.VideoWriter` into a missing folder | silent no-write | output dirs `mkdir(parents=True)` **before** opening the writer (`batch_ctw2video` fix) |
 | `avi_withaudio` 23.18 fps | wrong re-timing | pipelines read `avi_25Hz` only |
 | cmd `set VAR=value && ...` | value gets a trailing space (broke `MPLBACKEND='Agg '`) | quote: `set "VAR=value" && ...`; avoid multi-line `python -c` under cmd — write a script file |

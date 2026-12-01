@@ -255,7 +255,7 @@ python -m usc_tools.align.batch_estimEMA --speaker F1
 ## 7. FAQ / troubleshooting
 
 - **`ffmpeg not found`** — set `FFMPEG_PATH` (quoted!):
-  `set "FFMPEG_PATH=P:\ffmpeg\ffmpeg.exe"`. Unquoted
+  `set "FFMPEG_PATH=C:\tools\ffmpeg\bin\ffmpeg.exe"`. Unquoted
   `set FFMPEG_PATH=x && ...` adds a trailing space to the value.
 - **First SPARC call is slow / downloads something** — WavLM (~1.2 GB)
   is fetched once from the Hugging Face Hub, then cached. Subsequent
