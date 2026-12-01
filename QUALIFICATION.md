@@ -13,7 +13,8 @@ repository — see Finding F10). One commit per operation:
 | `1c87178` | T2 — F5 sampling + determinism results |
 | `7ec960e` | T3 — interactive surfaces (scripted GUI, corr_viewer, console) |
 | `96a600a` | T4 — composite/warp rendering (+2 product fixes) |
-| (this commit) | T5 — pre-publication audit + this report |
+| `4ea39c1` | clean-checkout proof fix (piped console session caches) |
+| `6d017f8` | T5 — pre-publication audit + this report |
 
 ## Verdict: **GO**
 
@@ -154,6 +155,15 @@ the GIF now covers the matched sensors and warns for `LIP`/`TNG`.
   english-check + `pytest -m "not slow"` (31 passed) + ruff E9,F — all
   green from the bare checkout (local note: the warp test needs ffmpeg
   via PATH or `$FFMPEG_PATH`; CI installs ffmpeg).
+  **The proof caught a CI-breaking latent bug**: `test_cli_piped_session`
+  never seeded the subprocess caches, so on a bare checkout (no
+  `models/` checkpoints — exactly the CI fast-job situation) the piped
+  `invert` attempted a real torch inversion and printed no shapes. In
+  the main working copy the test silently passed BY PERFORMING a real
+  SPARC inversion (the "torch-free" fast suite was secretly
+  torch-dependent there, +80 s). Fixed in `4ea39c1` (fixtures seeded for
+  the subprocess, same motif as the other console tests); from the clean
+  checkout the fast suite now passes twice in ~88 s.
 - Full slow suite in the main checkout: **4 passed** (5:05, torch CPU).
 - Fast suite after every code change: **31 passed** (incl. the new F7
   regression test).
