@@ -96,7 +96,7 @@ TEST 1: EMA DATA
   - console printed 'report written': True
 - session report exported: True
 - inversion cache files for 206_210: 2 (expect 2)
-- console CTW .npy arrays bit-identical with the batch output (same output path, parité): **True**
+- console CTW .npy arrays bit-identical with the batch output (same output path, parity): **True**
   (snapshot kept: batch_snapshot_206_210.npy)
 
 - console output present at the batch path (consumable downstream): True

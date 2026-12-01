@@ -108,6 +108,22 @@ Status codes:
 | `fixtures/sparc_{ref,tar}_ema.npy` | SPARC outputs of sentence F1 001_005 (EMA/MRI sessions) — align fixtures. |
 | figures (`ema-mri-alignement*.png`, `emasynt*.png`, `compare_ctw.png`) | Historical result figures kept as reference outputs. |
 
+## tools/ — qualification & release harnesses (v0.2.1 campaign)
+
+Not part of the scientific pipeline; they encode the pre-release test
+campaign (see `docs/qualification/` reports) and the release audit.
+
+| Program | What it does |
+|---|---|
+| `tools/run_logged.py` | Runs a batch script as a torch-free subprocess with a timestamped log (per-line timestamps → per-pair durations). |
+| `tools/qualify_corpus.py` | Systematic post-run verification of the batch outputs on a whole speaker: per-tree integrity (92/92…), frame/NaN/size bounds, quality recoupment (r_brut / r_warp / xcorr lag), performance parsing. |
+| `tools/edge_cases.py` | Directed bad-input battery (console errors, corrupt .mat/.npy, empty wav, oversized `--limit`, 23.18 fps AVI, paths with spaces, external CWD) with CLEAN/RAW verdicts. |
+| `tools/t2_sampling.py` | F5 sampling + determinism driver (bit-exact array re-runs, F5 naming fix, cumlangue matrix). |
+| `tools/t3_interactive.py` | Interactive-surface driver: scripted GUI menus (demo_b, estimEMA, EffectiveDim, DetectHoarseShoes, diagnostic), corr_viewer headless exports, console REPL session + DTW-vs-CTW prototype (CONSOLE_DESIGN §7.3), tkinter smoke. |
+| `tools/t4_rendering.py` | Composite/warp driver: `make_video_ema_irm.bat` on 3 sentences + ffprobe contract, wrapvideo→slowirm→sidebyside chain, ema2polar GIFs, extractframes, cumlangue. |
+| `tools/check_docs.py` | Docs consistency: cited scripts exist, entry points documented, cited `--options` exist in the scripts' `--help`. |
+| `tools/audit_release.py` | Pre-publication hygiene: personal paths, excluded data in the index, size < 40 MB, LICENSE/CITATION/credits. |
+
 ## experimental/ — confined techniques
 
 Not maintained, not tested in CI — see `experimental/README.md` and

@@ -1,4 +1,4 @@
-# MIGRATION — from `P:\Pythoncode\{SPARC,Ema2polar}` to this repository
+# MIGRATION — from the SPARC and Ema2polar working copies to this repository
 
 This document records the renames performed (iteration suffixes removed)
 and the paths to reconfigure after migration, then the second-wave
@@ -8,11 +8,12 @@ restructure into functional modules.
 
 | Historical zone | Contents | Destination |
 |---|---|---|
-| `P:\Pythoncode\SPARC\Speech-Articulatory-Coding-main\` | SPARC pipeline + experimental scripts | `sparc/`, `usc_tools/`, `experimental/` |
-| `P:\Pythoncode\Ema2polar\` | EMA→polar conversion, readers | `usc_tools/polar/`, `usc_tools/io/` |
-| `P:\Pythoncode\Ema2polar\USC-TIMIT\` | scripts running next to the corpus | idem |
+| `<SPARC-working-copy>\Speech-Articulatory-Coding-main\` | SPARC pipeline + experimental scripts | `sparc/`, `usc_tools/`, `experimental/` |
+| `<Ema2polar-working-copy>\` | EMA→polar conversion, readers | `usc_tools/polar/`, `usc_tools/io/` |
+| `<Ema2polar-working-copy>\USC-TIMIT\` | scripts running next to the corpus | idem |
 
-The copy was made by `P:\Pythoncode\SPARC\build_repo.py` (reproducible).
+The copy was made by a reproducible build script (`build_repo.py`,
+kept in the SPARC working copy, not redistributed).
 
 ## 2. Renames (iteration suffixes removed)
 
@@ -80,20 +81,20 @@ added next to the scripts that load them: `mask_680x680.png`,
 
 ## 3. Paths to reconfigure
 
-All absolute paths (`P:\ffmpeg\ffmpeg.exe`, `P:\Pythoncode\...`,
-`P:\Pythoncode\Ema2polar\USC-TIMIT\...`) were replaced by the CLI >
+All machine-specific absolute paths (local ffmpeg location, working-copy
+roots, corpus root) were replaced by the CLI >
 environment variable > default resolution (see `common/usc.py`):
 
 | Old hard-coded value | New |
 |---|---|
-| `P:\ffmpeg\ffmpeg.exe` | `--ffmpeg` / `$FFMPEG_PATH` / `ffmpeg` from the PATH |
+| a local `<ffmpeg-path>` | `--ffmpeg` / `$FFMPEG_PATH` / `ffmpeg` from the PATH |
 | `...\Ema2polar\USC-TIMIT\OneDrive_1_16-06-2025\...` | `--usc-timit-root` / `$USCTIMIT_ROOT` (default `<repo>/USC-TIMIT/OneDrive_1_16-06-2025`) |
-| `P:\Pythoncode\SPARC\outputs\...` | `--outputs-dir` / `$OUTPUTS_DIR` (default `<repo>/outputs`) |
+| `<SPARC-working-copy>\outputs\...` | `--outputs-dir` / `$OUTPUTS_DIR` (default `<repo>/outputs`) |
 | `...models\wavlm_large-9_cut-10_mngu_linear.pkl` | `$SPARC_LINEAR_MODEL` (default `<repo>/models/...`, see `models/README.md`) |
 | `Maeda\vlm_output.avi`, `vlm_output_25fps_dubbed.mp4` | produced by `experimental/synth/Maeda/VLAMvidmaker.py` in the script folder |
 | cwd `Ema2polar\USC-TIMIT` (relative `OneDrive_...` paths) | resolved via `usc_dir()`; working files (warps, GIF) → `<repo>/outputs/` or cwd |
 
-Output mapping: `P:\Pythoncode\SPARC\outputs\video\F1ctw\...` becomes
+Output mapping: `<SPARC-working-copy>\outputs\video\F1ctw\...` becomes
 `<repo>/outputs/video/<speaker>ctw/...` (speaker configurable via
 `--speaker`).
 

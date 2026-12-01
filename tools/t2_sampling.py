@@ -7,7 +7,7 @@ Sections:
   f5_sampling   the F5 corpus must run WITHOUT any code change:
                 extractavi2wav F5 -> batch_ctw2ema F5 --limit 3 ->
                 batch_ctw2video F5 --limit 3 -> batch_estimEMA F5 (full 92)
-                -> cumlangue F5 (langue_matrix (7, ~2300))
+                -> cumlangue F5 (langue_matrix.npy (7, ~2300))
                 + documents the extractavi2wav output naming for F5
                 (known hardcoded "f1" prefix — P1 finding)
   determinism   batch_ctw2ema --limit 1 re-run: ema_blocks arrays bit-exact

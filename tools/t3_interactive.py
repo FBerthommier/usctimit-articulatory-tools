@@ -274,7 +274,7 @@ def sec_console_session(root, stem):
         same = (set(new) == set(old) and
                 all(np.array_equal(new[k], old[k]) for k in old))
         emit(f"- console CTW .npy arrays bit-identical with the batch output "
-             f"(same output path, parité): **{same}**")
+             f"(same output path, parity): **{same}**")
         emit(f"  (snapshot kept: {snapshot.name})")
     emit("")
 

@@ -45,11 +45,12 @@ huggingface-cli download cheoljun95/Speech-Articulatory-Coding \
 ```
 
 ffmpeg must be reachable: in the `PATH` or via `FFMPEG_PATH`
-(Windows example: `set "FFMPEG_PATH=P:\ffmpeg\ffmpeg.exe"`).
+(Windows example: `set "FFMPEG_PATH=C:\tools\ffmpeg\bin\ffmpeg.exe"`
+— adapt to your install).
 If you later process the full corpus:
 
 ```bash
-set "USCTIMIT_ROOT=P:\Pythoncode\Ema2polar\USC-TIMIT\OneDrive_1_16-06-2025"
+set "USCTIMIT_ROOT=C:\path\to\USC-TIMIT\OneDrive_1_16-06-2025"
 ```
 
 **Exercise**: `python -c "import torch; print(torch.__version__)`

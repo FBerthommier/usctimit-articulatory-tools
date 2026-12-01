@@ -2,11 +2,11 @@
 
 Historical record (2026-10-21; paths below are pre-restructure, see
 MIGRATION.md §6 for the current layout). Sources:
-`P:\Pythoncode\SPARC\Speech-Articulatory-Coding-main\` ("SPARC" below) and
-`P:\Pythoncode\Ema2polar\` + `P:\Pythoncode\Ema2polar\USC-TIMIT\`
-("Ema2polar"). Copy made by `P:\Pythoncode\SPARC\build_repo.py` (98
-files), followed by path cleanup and the addition of `common/`, `demos/`,
-docs, tests, CI.
+`<SPARC-working-copy>\Speech-Articulatory-Coding-main\` ("SPARC" below) and
+`<Ema2polar-working-copy>\` + `<Ema2polar-working-copy>\USC-TIMIT\`
+("Ema2polar"). Copy made by a reproducible build script (`build_repo.py`,
+98 files), followed by path cleanup and the addition of `common/`,
+`demos/`, docs, tests, CI.
 
 ## 1. Files retained (49 scripts + assets)
 
