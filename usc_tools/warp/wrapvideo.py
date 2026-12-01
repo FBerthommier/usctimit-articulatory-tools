@@ -655,14 +655,45 @@ def warp_video_opencv(input_video, time_map, output_path, ref_audio=None, target
     print(f"Source video: {n_frames} frames, {fps_in:.2f} FPS, {width}x{height}")
     print(f"Time_map: {len(time_map)} points, estimated duration: {len(time_map)/target_fps:.2f}s")
 
-    # Read all the frames
-    frames = []
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
-        frames.append(frame)
-    cap.release()
+    # The with-audio corpus AVIs (rawvideo + PCM audio) crash OpenCV's
+    # ffmpeg demuxer on Linux inside cap.read() (glibc heap corruption).
+    # Pre-copy the video stream alone into a temp file and read from it
+    # (same doctrine as the corpus: avi_25Hz in, avi_withaudio never fed
+    # to a renderer). Falls back to the direct read when ffmpeg is
+    # unavailable.
+    tmp_vid = None
+    try:
+        import subprocess
+        from common.usc import find_ffmpeg
+        fd, tmp_vid = tempfile.mkstemp(suffix=".avi")
+        os.close(fd)
+        proc = subprocess.run([find_ffmpeg(), "-y", "-v", "error",
+                               "-i", input_video, "-an", "-c:v", "copy",
+                               tmp_vid])
+        if proc.returncode == 0 and os.path.getsize(tmp_vid) > 0:
+            cap.release()
+            cap = cv2.VideoCapture(tmp_vid)
+        else:
+            os.remove(tmp_vid)
+            tmp_vid = None
+    except Exception as exc:
+        print(f"Video-only pre-copy skipped ({exc}); reading directly")
+        if tmp_vid and os.path.exists(tmp_vid):
+            os.remove(tmp_vid)
+            tmp_vid = None
+
+    try:
+        # Read all the frames
+        frames = []
+        while True:
+            ret, frame = cap.read()
+            if not ret:
+                break
+            frames.append(frame)
+        cap.release()
+    finally:
+        if tmp_vid and os.path.exists(tmp_vid):
+            os.remove(tmp_vid)
 
     if not frames:
         raise ValueError("No frame read from the source video")
