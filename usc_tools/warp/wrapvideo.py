@@ -1,6 +1,8 @@
 import cv2
 import numpy as np
 import os, sys, tempfile, traceback
+import faulthandler  # native-crash (SIGABRT) diagnostics on Linux CI
+faulthandler.enable()
 import librosa
 from scipy.spatial.distance import cdist
 from scipy.interpolate import interp1d
