@@ -206,6 +206,30 @@ def export_csv(path, r_all, ref_labels, centers, series):
             writer.writerow([f"{c:.3f}", f"{v:.6f}"])
 
 
+def add_interactive_sliders(fig, n_channels, duration, channel, window_s):
+    """Create the three sliders with their labels ABOVE the bars (the
+    default left-side labels overlap the previous slider's value text);
+    returns (s_channel, s_window, s_position)."""
+    from matplotlib.widgets import Slider
+    fig.subplots_adjust(bottom=0.22)
+    ax_ch = fig.add_axes([0.13, 0.06, 0.24, 0.03])
+    ax_win_s = fig.add_axes([0.40, 0.06, 0.24, 0.03])
+    ax_pos = fig.add_axes([0.69, 0.06, 0.24, 0.03])
+    s_ch = Slider(ax_ch, "channel", 0, n_channels - 1,
+                  valinit=channel, valstep=1)
+    s_win = Slider(ax_win_s, "window s", 0.5, min(10.0, duration),
+                   valinit=window_s)
+    s_pos = Slider(ax_pos, "position s", 0.0,
+                   max(duration - window_s, 0.0), valinit=0.0)
+    for s in (s_ch, s_win, s_pos):
+        s.label.set_position((0.0, 1.4))          # above the bar, left
+        s.label.set_horizontalalignment("left")
+        s.label.set_verticalalignment("bottom")
+        s.label.set_fontsize(8)
+        s.valtext.set_fontsize(8)                 # value at the bar's end
+    return s_ch, s_win, s_pos
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Local correlation explorer: EMA .mat vs estimated .npy.")
@@ -272,18 +296,9 @@ def main(argv=None):
 
     # interactive: sliders for channel / window / position
     import matplotlib.pyplot as plt
-    from matplotlib.widgets import Slider
-    fig.subplots_adjust(bottom=0.22)
-    ax_ch = fig.add_axes([0.13, 0.06, 0.24, 0.03])
-    ax_win_s = fig.add_axes([0.40, 0.06, 0.24, 0.03])
-    ax_pos = fig.add_axes([0.69, 0.06, 0.24, 0.03])
     duration = len(ref) / fs
-    s_ch = Slider(ax_ch, "channel", 0, ref.shape[1] - 1,
-                  valinit=args.channel, valstep=1)
-    s_win = Slider(ax_win_s, "window s", 0.5, min(10.0, duration),
-                   valinit=args.window_s)
-    s_pos = Slider(ax_pos, "position s", 0.0,
-                   max(duration - args.window_s, 0.0), valinit=0.0)
+    s_ch, s_win, s_pos = add_interactive_sliders(
+        fig, ref.shape[1], duration, args.channel, args.window_s)
 
     def refresh(_val=None):
         win_s = float(s_win.val)
