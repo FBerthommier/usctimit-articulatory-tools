@@ -29,12 +29,21 @@ explicit user validation.
 
 Manual-only items left to the user (not automatable in this campaign):
 1. visual confirmation of pellet placement on the composite frames
-   (`outputs/qualification/t4/frames/`) and of the corr_viewer sliders
-   (the window opens and stays alive; interaction was not automated);
+   (`outputs/qualification/t4/frames/`) — **confirmed clean by the user
+   on 2026-12-01**;
 2. regeneration of `docs/TUTORIAL.pdf` / `docs/TECHNICAL_MANUAL.pdf` if
    the sanitized .md changes are to be reflected in the PDFs
    (TUTORIAL.md was edited; the LaTeX source was edited too);
 3. the push decision itself (T6) and the GitHub-side checks.
+
+The corr_viewer sliders, initially left as a manual item, were later
+exercised by an automated sweep (`tools/corr_viewer_slider_test.py`):
+66 channel/window/position states driven through the widgets'
+on_changed -> refresh -> draw_state path. The sweep caught a real crash
+— any window shorter than 1.0 s (the slider's 0.5 s minimum) exceeded
+the xcorr search range and broke the redraw — fixed with a lag clamp +
+regression test (`test_local_lag_short_window`); the full sweep now
+passes (66/66, evidence PNGs in outputs/qualification/t3/slider_states/).
 
 ## T1 — full-corpus F1 load test (92 pairs, no `--limit`)
 

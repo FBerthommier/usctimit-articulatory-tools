@@ -110,6 +110,9 @@ def sliding_corr(ref, est, fs, win_samples, hop_samples):
 def local_lag(ref, est, max_lag_samples):
     """Mean per-channel xcorr lag (frames) inside the current window."""
     n = min(len(ref), len(est))
+    # the search range cannot exceed the window: the slider allows
+    # windows (0.5 s) shorter than the default max lag (1 s)
+    max_lag_samples = min(max_lag_samples, max(n - 1, 0))
     lags = []
     for c in range(ref.shape[1]):
         a = ref[:n, c] - ref[:n, c].mean()

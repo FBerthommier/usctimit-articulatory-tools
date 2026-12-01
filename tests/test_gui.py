@@ -111,6 +111,17 @@ def test_per_channel_corr_and_lag():
     assert np.allclose(series, 1.0, atol=1e-6)
 
 
+def test_local_lag_short_window():
+    """The slider's minimum window (0.5 s = 50 samples @ ~100 Hz) must not
+    crash the xcorr lag when the search range exceeds the window (caught
+    by the automated slider sweep, campaign v0.2.1)."""
+    from usc_tools.align.corr_viewer import local_lag
+    rng = np.random.default_rng(0)
+    a = rng.normal(size=(50, 3))
+    lag = local_lag(a, np.roll(a, 2, axis=0), max_lag_samples=100)
+    assert abs(lag) <= 25  # a sane lag within the clamped search range
+
+
 def test_corr_viewer_headless_export(tmp_path):
     script = REPO / "usc_tools" / "align" / "corr_viewer.py"
     prefix = tmp_path / "view"
