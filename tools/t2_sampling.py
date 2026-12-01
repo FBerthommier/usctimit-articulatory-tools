@@ -157,7 +157,15 @@ def sec_f5_sampling(root, ffmpeg):
     ok_all &= ok
     emit(f"- batch_estimEMA F5 (full): rc={p.returncode}, ESTIM: {n_est}/92 "
          f"-> {'CLEAN' if ok else 'FAIL'}")
+    emit("")
+    ok_all &= sec_cumlangue(root)
+    return ok_all
 
+
+def sec_cumlangue(root):
+    """cumlangue on the full F5 corpus (tongue matrix (7, N))."""
+    emit("## cumlangue — full F5 tongue matrix\n")
+    ok = True
     matrix = T2DIR / "cumlangue_F5" / "langue_matrix.npy"
     matrix.parent.mkdir(parents=True, exist_ok=True)
     # cumlangue writes langue_matrix.npy in its CWD (relative path kept
@@ -171,20 +179,20 @@ def sec_f5_sampling(root, ffmpeg):
                         cwd=scratch, timeout=3600)
     produced = scratch / "langue_matrix.npy"
     if produced.is_file():
-        produced.rename(matrix)
+        produced.replace(matrix)  # replace: destination may already exist
     if matrix.is_file():
         m = np.load(matrix)
         # actual full-F5 matrix measured 2026-11-28: (7, 1089) vowel
         # mid-frames (the campaign prompt's ~2300 estimate was wrong)
         shape_ok = m.ndim == 2 and m.shape[0] == 7 and 500 < m.shape[1]
-        ok_all &= shape_ok
+        ok &= shape_ok
         emit(f"- cumlangue F5: matrix {m.shape} (expect (7, >500); full F5 "
              f"= (7, 1089)) -> {'CLEAN' if shape_ok else 'FAIL'}")
     else:
-        ok_all = False
+        ok = False
         emit(f"- cumlangue F5: langue_matrix.npy missing (rc={p.returncode}) -> FAIL")
     emit("")
-    return ok_all
+    return ok
 
 
 def sec_determinism(root, console_stem):
@@ -264,6 +272,7 @@ def main():
     results = {}
     table = {
         "f5_sampling": lambda: sec_f5_sampling(root, ffmpeg),
+        "cumlangue": lambda: sec_cumlangue(root),
         "determinism": lambda: sec_determinism(root, args.console_stem),
     }
     for name in todo:
