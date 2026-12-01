@@ -1,11 +1,9 @@
 import cv2
 import numpy as np
-from moviepy.editor import AudioFileClip
 import os, sys, tempfile, traceback
 import librosa
 from scipy.spatial.distance import cdist
 from scipy.interpolate import interp1d
-from moviepy.editor import VideoFileClip
 from scipy.ndimage import gaussian_filter1d
 import shutil
 import matplotlib.pyplot as plt
@@ -90,8 +88,15 @@ def plot_time_mapping(time_map, output_path, fps_out):
 
 
 def extract_audio(input_video, output_wav):
-    video = VideoFileClip(input_video)
-    video.audio.write_audiofile(output_wav, fps=SR, nbytes=2, codec='pcm_s16le')
+    # ffmpeg direct: moviepy 1.0.3 write_audiofile corrupts the heap on
+    # Linux CI ("free(): chunks in smallbin corrupted"), same doctrine as
+    # the direct-ffmpeg muxes
+    import subprocess
+    from common.usc import find_ffmpeg
+    subprocess.run([find_ffmpeg(), "-y", "-v", "error",
+                    "-i", input_video, "-vn",
+                    "-ar", str(SR), "-ac", "1", "-c:a", "pcm_s16le",
+                    output_wav], check=True)
 
 def compute_chroma(path):
     y, _ = librosa.load(path, sr=SR)
@@ -231,11 +236,15 @@ def warp_video_opencv2(input_video, time_map, output_path, ref_audio=None, targe
         video_no_audio = output_path
         final_output = output_path.replace('.mp4', '_with_audio.mp4')
 
-        # Use MoviePy to combine audio and video
-        video_clip = VideoFileClip(video_no_audio)
-        audio_clip = AudioFileClip(ref_audio)
-        video_clip = video_clip.set_audio(audio_clip)
-        video_clip.write_videofile(final_output, codec='libx264', audio_codec='aac')
+        # mux via ffmpeg directly (same doctrine as warp_video_opencv):
+        # moviepy write_videofile is broken (decorator 5.x / heap crash)
+        import subprocess
+        from common.usc import find_ffmpeg
+        cmd = [find_ffmpeg(), "-y", "-v", "error",
+               "-i", video_no_audio, "-i", ref_audio,
+               "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+               "-c:a", "aac", "-b:a", "192k", "-shortest", final_output]
+        subprocess.run(cmd, check=True)
 
         # Delete the temporary file without audio
         if os.path.exists(video_no_audio):
