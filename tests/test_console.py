@@ -100,6 +100,14 @@ def test_align_method_dtw_on_seeded_caches(mini_corpus, tmp_path):
 # ------------------------------------------------------------- REPL e2e
 def test_cli_piped_session(mini_corpus, tmp_path):
     script = REPO / "usc_tools" / "console" / "cli.py"
+    # Seed the SUBPROCESS caches: a bare checkout (CI fast job) has no
+    # SPARC checkpoints, and without a cache the piped `invert` would
+    # attempt a real torch inversion and print no shapes. Same motif as
+    # seed_caches above, pointed at the session's outputs dir.
+    cache_dir = tmp_path / "console" / "cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(FIX_REF, cache_dir / f"f1_ema_{STEM}.npy")
+    shutil.copy2(FIX_TAR, cache_dir / f"f1_mri_{STEM}.npy")
     commands = "\n".join([
         f"load F1 --root {mini_corpus}",
         "sentences",
