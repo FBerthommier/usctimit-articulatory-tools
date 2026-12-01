@@ -32,6 +32,11 @@ jobs:
       - name: Native import probe (isolate C-extension crashes)
         run: |
           python -X faulthandler -c "import cv2; print('cv2 ok'); import librosa; print('librosa ok'); import numba; print('numba ok'); import tslearn; print('tslearn ok'); import dtw; print('dtw ok')"
+          python -X faulthandler -u usc_tools/warp/wrapvideo.py \
+            --input-video tests/usctimit_mri_f1_001_005.avi \
+            --ref-audio tests/usctimit_mri_f1_001_005.wav \
+            --output-video /tmp/warped_probe.avi --no-open \
+            || echo "PROBE: wrapvideo CLI crashed (see dump above)"
       - name: English check (docs, comments, CLI help, messages)
         run: python tools/check_english.py
       - name: Fast test suite (pytest -m "not slow")
