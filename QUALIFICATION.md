@@ -236,3 +236,30 @@ unaffected (aligned EMA = measured .mat; CTW/DTW paths compare SPARC to
 SPARC where the permutation cancels; composite rendering draws the
 measured .mat). Changing the ESTIM labelling mid-campaign would alter
 consumed artifacts and is deferred to a documented v0.2.2+ decision.
+
+## T6 - release (2026-12-01, executed after user GO)
+
+Repository created at
+https://github.com/FBerthommier/usctimit-articulatory-tools ; main
+pushed with tags v0.1.0, v0.2.0, v0.2.1.
+
+First GitHub CI runs were red, with a crash invisible on the Windows
+dev machine: on Ubuntu the committed usctimit_mri_f1_001_005_withaudio.avi
+(rawvideo bgr24 + PCM audio, the corpus avi_withaudio kind) crashed the
+fast suite test_wrapvideo_output subprocess with glibc heap corruption -
+first inside moviepy 1.0.3 audio writer, then (after moviepy was removed
+from that path) inside OpenCV ffmpeg demuxer at cv2.VideoCapture.read(),
+even on a stream-copied file. Diagnosed via a native-import probe plus a
+full-CLI faulthandler probe added to the workflow (kept as a cheap
+regression guard). Fixes, one per CI iteration:
+1. wrapvideo audio extraction/mux moved from moviepy to direct ffmpeg
+   (moviepy write path corrupts the heap on Linux);
+2. robust extraction: PATH ffmpeg, then the imageio-ffmpeg bundled
+   binary, then fall back to the reference audio as source track;
+3. warp_video_opencv reads through a clean MP4/H.264 re-encode of the
+   input (audio-free), never through the raw AVI - consistent with the
+   established corpus doctrine (avi_25Hz in, avi_withaudio never fed to
+   a renderer).
+CI green on the final commit (fast-tests 31 passed + english-check +
+lint, Python 3.11 Ubuntu); tag v0.2.1 moved onto that commit before
+anything consumed it.
