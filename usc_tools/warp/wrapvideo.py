@@ -90,15 +90,28 @@ def plot_time_mapping(time_map, output_path, fps_out):
 
 
 def extract_audio(input_video, output_wav):
-    # ffmpeg direct: moviepy 1.0.3 write_audiofile corrupts the heap on
-    # Linux CI ("free(): chunks in smallbin corrupted"), same doctrine as
-    # the direct-ffmpeg muxes
+    """ffmpeg direct (moviepy 1.0.3 corrupts the heap on Linux CI).
+
+    Tries the PATH ffmpeg, then the imageio-ffmpeg bundled binary (the
+    two builds differ in demuxing tolerance for the rawvideo+bgr24 AVIs
+    of the corpus). Returns True on success, False when no build could
+    demux an audio stream (caller decides the fallback)."""
     import subprocess
     from common.usc import find_ffmpeg
-    subprocess.run([find_ffmpeg(), "-y", "-v", "error",
-                    "-i", input_video, "-vn",
-                    "-ar", str(SR), "-ac", "1", "-c:a", "pcm_s16le",
-                    output_wav], check=True)
+    exes = [find_ffmpeg()]
+    try:
+        import imageio_ffmpeg
+        exes.append(imageio_ffmpeg.get_ffmpeg_exe())
+    except Exception:
+        pass
+    for exe in exes:
+        proc = subprocess.run([exe, "-y", "-v", "error",
+                               "-i", input_video, "-vn",
+                               "-ar", str(SR), "-ac", "1",
+                               "-c:a", "pcm_s16le", output_wav])
+        if proc.returncode == 0:
+            return True
+    return False
 
 def compute_chroma(path):
     y, _ = librosa.load(path, sr=SR)
@@ -859,7 +872,11 @@ def main():
 
             # Audio extraction
             src_wav = os.path.join(tmp_dir, "src.wav")
-            extract_audio(input_video, src_wav)
+            if not extract_audio(input_video, src_wav):
+                print("WARNING: no audio stream could be demuxed from the "
+                      "input video (ffmpeg build tolerance); using the "
+                      "reference audio as the source track")
+                shutil.copyfile(ref_audio, src_wav)
             print("Audio extracted")
 
             # chroma_src = compute_chroma(src_wav)
