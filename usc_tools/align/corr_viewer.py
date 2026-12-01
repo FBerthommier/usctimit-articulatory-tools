@@ -180,8 +180,7 @@ def draw_state(ax_tr, ax_bar, ax_win, ref, est, aligned, ref_labels,
     ax_bar.axhline(0, color="k", lw=0.5)
     ax_bar.set_title("per-channel r (whole file)", fontsize=9)
     ax_bar.set_xticks(range(len(r_all)))
-    ax_bar.set_xticklabels([l.split("-")[0] for l in ref_labels],
-                           rotation=45, fontsize=7)
+    ax_bar.set_xticklabels(ref_labels, rotation=60, fontsize=7)
 
     ax_win.cla()
     ax_win.plot(centers, series, lw=1.2, color="tab:purple")
