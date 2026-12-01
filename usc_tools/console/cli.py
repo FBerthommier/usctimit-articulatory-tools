@@ -147,6 +147,10 @@ class UscConsole(Cmd):
         except FileNotFoundError as exc:
             self._error(str(exc))
             return
+        except (ValueError, KeyError, OSError) as exc:
+            # unknown method / unreadable .mat: report and keep the REPL
+            self._error(f"cannot realign {stem} ({exc})")
+            return
         print(f"[console] mapping: {result['n_in']} -> {result['n_out']} "
               f"frames, indices in "
               f"[{result['ema_indices'].min()}, {result['ema_indices'].max()}]")

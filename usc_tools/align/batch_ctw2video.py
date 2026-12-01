@@ -436,14 +436,14 @@ vid_files = sorted(video_dir.glob("*.avi"))
 
 if not ema_files or not tar_files:
     print("❌ No file found in EMA or MRI.")
-    sys.exit(0)
+    sys.exit(1)
 
 nb_pairs = min(len(ema_files), len(tar_files))
 print(f"📂 {len(ema_files)} EMA files / {len(tar_files)} MRI files -> {nb_pairs} available pairs")
 
-if not vid_files or not tar_files:
+if not vid_files:
     print("❌ No video file found.")
-    sys.exit(0)
+    sys.exit(1)
 
 print(f"📂 {len(vid_files)} video files")
 pairs = list(zip(ema_files[:nb_pairs], tar_files[:nb_pairs]))  # [:nb_pairs] 1 pair for test
@@ -494,16 +494,19 @@ for (ref_wav_file, tar_wav_file), vid_file in zip(pairs, vid_files):
     fps = cap.get(cv2.CAP_PROP_FPS)
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-       
-    frame_indices = apply_ctw_alignment(ref_dec, tar_dec, ref_data=None, 
-                                    direction='source_to_target', interpolate=True)
 
-    # Clamp
-    frame_indices = np.clip(frame_indices, 0, n_frames-1)
+    # the re-timing contract is defined on the 25 Hz avi_25Hz videos;
+    # the ~23.18 Hz avi_withaudio must be rejected explicitly
+    if abs(fps - 25.0) > 0.5:
+        cap.release()
+        sys.exit(f"❌ The MRI video must be at 25 Hz (avi_25Hz), not "
+                 f"{fps:.2f} Hz: {vid_file}")
+
+    frame_indices = apply_ctw_alignment(ref_dec, tar_dec, ref_data=None,
+                                    direction='source_to_target', interpolate=True)
 
     if 1:
         # Reading all frames of the input video
-        # cap = cv2.VideoCapture(str(video_path))
         frames = []
         while True:
             ret, frame = cap.read()
@@ -511,6 +514,15 @@ for (ref_wav_file, tar_wav_file), vid_file in zip(pairs, vid_files):
                 break
             frames.append(frame)
         cap.release()
+        # the metadata frame count can over-report what is actually
+        # decodable: index on what was really read
+        n_read = len(frames)
+        if n_read == 0:
+            sys.exit(f"❌ No decodable frame in {vid_file}")
+        if n_read < n_frames:
+            print(f"⚠️ {vid_file.name}: {n_read} decodable frames "
+                  f"(metadata said {n_frames})")
+        frame_indices = np.clip(frame_indices, 0, n_read - 1)
 
         # Writing the output video # CTW CHANGE HERE
         video_out = video_save_dir / f"{_args.speaker}ctw" / "MP4" / f"{vid_file.stem}.mp4"

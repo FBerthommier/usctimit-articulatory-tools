@@ -215,8 +215,12 @@ class Console:
     def _invert_one(self, wav: Path, cache: Path) -> np.ndarray:
         """api.sparc_inversion numerics with the session-shared models."""
         if cache.exists():
-            print(f"[console] cache hit: {cache.name}")
-            return np.load(cache)
+            try:
+                return np.load(cache)
+            except Exception:
+                # unreadable cache (truncated/corrupt): drop it, re-invert
+                print(f"[console] cache unreadable, re-inverting: {cache.name}")
+                cache.unlink(missing_ok=True)
         self.load_models()
         feats = self._fx([str(wav)])
         ema = self._inv._extract_ema(wavs=feats.get("wav"),

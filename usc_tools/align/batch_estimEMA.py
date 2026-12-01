@@ -203,6 +203,35 @@ if _MENU_PAIR is not None:
 
 ema_files = sorted(ema_wav_dir.glob("*.wav"))
 tar_files = sorted(tar_dir.glob("*.mat"))
+
+if not ema_files or not tar_files:
+    print(f"❌ No input found ({len(ema_files)} EMA wav / {len(tar_files)} .mat) "
+          f"under {_args.speaker}: check --speaker and the corpus root.")
+    sys.exit(1)
+
+# Pre-flight: unreadable .mat or empty wav would crash the run mid-corpus
+import wave as _wave
+_bad, _empty = [], []
+for _f in tar_files[:len(ema_files)]:
+    try:
+        scipy.io.loadmat(_f)
+    except Exception as _e:
+        _bad.append((_f.name, str(_e)[:80]))
+for _f in ema_files[:len(tar_files)]:
+    try:
+        with _wave.open(str(_f), "rb") as _w:
+            if _w.getnframes() <= 0:
+                _empty.append(_f.name)
+    except Exception as _e:
+        _bad.append((_f.name, str(_e)[:80]))
+if _bad or _empty:
+    print(f"❌ {len(_bad)} unreadable / {len(_empty)} empty input(s) — nothing processed:")
+    for _n, _e in _bad:
+        print(f"   {_n}: {_e}")
+    for _n in _empty:
+        print(f"   {_n}: 0 audio frame")
+    sys.exit(1)
+
 pairs = list(zip(ema_files, tar_files))
 
 for ref_wav_file, tar_file in pairs:

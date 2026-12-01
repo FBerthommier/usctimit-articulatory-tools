@@ -77,6 +77,21 @@ def test_load_any_ema_mat_and_npy():
     assert labels2[0] == "TDX"
 
 
+def test_load_any_ema_pickled_dict_is_measured_rate(tmp_path):
+    """Pipeline dict pickles (aligned/ESTIM .npy) are measured-rate ~100 Hz,
+    not SPARC-rate 50 Hz — resampling with 50 Hz would read only half the
+    signal and collapse the correlations (campaign v0.2.1, finding F7)."""
+    from usc_tools.align.corr_viewer import load_any_ema
+    blocks = {s: np.arange(200, dtype=float).reshape(100, 2) + i
+              for i, s in enumerate(["TT", "TD", "TB", "JAW", "UL", "LL"])}
+    p = tmp_path / "aligned_dict.npy"
+    np.save(p, {"ema_blocks": blocks}, allow_pickle=True)
+    data, fs, labels = load_any_ema(p)
+    assert data.shape == (100, 12)
+    assert fs == 100.0
+    assert labels[0] == "TT-x" and labels[-1] == "LL-y"
+
+
 def test_per_channel_corr_and_lag():
     from usc_tools.align.corr_viewer import (local_lag, per_channel_corr,
                                              resample_to, sliding_corr)

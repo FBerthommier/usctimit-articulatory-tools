@@ -58,7 +58,11 @@ def load_any_ema(path):
         sensors = [s for s in USC_EMA_SENSORS if s in blocks]
         data = np.hstack([np.asarray(blocks[s])[:, :2] for s in sensors])
         labels = [f"{s}-{xy}" for s in sensors for xy in ("x", "y")]
-        return data, 50.0, labels
+        # Pipeline dict pickles hold measured-rate data (~100 Hz): the
+        # aligned .npy (save_ema_npy: warped .mat) and the batch_estimEMA
+        # outputs (50->100 Hz upsampled) — SPARC-rate arrays are the plain
+        # (L, 12) .npy handled below, not dicts
+        return data, 100.0, labels
     data = np.asarray(obj, dtype=float)
     if data.ndim != 2:
         raise ValueError(f"{path}: expected a 2-D array, got {data.shape}")

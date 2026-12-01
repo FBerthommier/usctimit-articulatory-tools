@@ -97,7 +97,7 @@ n_failed = 0
 for avi_file in sorted(avi_dir.glob("*.avi")):
     print(f"Processing: {avi_file.name}")
     fname = extract_fname_strict(avi_file.name)
-    wav_out = wav_dir / f"usctimit_mri_f1_{fname}.wav"
+    wav_out = wav_dir / f"usctimit_mri_{_a.speaker.lower()}_{fname}.wav"
 
     # If the wav already exists, skip it (or override if desired)
     if wav_out.exists():

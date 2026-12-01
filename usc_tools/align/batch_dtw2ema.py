@@ -334,19 +334,38 @@ tar_files = sorted(tar_dir.glob("*.mat"))
 
 if not ema_files or not mri_files:
     print("❌ No file found in EMA or MRI.")
-    sys.exit(0)
+    sys.exit(1)
 
 nb_pairs = min(len(ema_files), len(mri_files))
 print(f"📂 {len(ema_files)} EMA files / {len(mri_files)} MRI files -> {nb_pairs} available pairs")
 
 if not tar_files:
     print("❌ No ema file found.")
-    sys.exit(0)
+    sys.exit(1)
 
 print(f"📂 {len(tar_files)} ema files")
 
 # Parameter N (1 = single pair for testing, None = all pairs); --limit on CLI
 N = _args.limit
+if N is not None:
+    if not 1 <= N <= nb_pairs:
+        print(f"⚠️ --limit {N} is outside the {nb_pairs} available pairs; "
+              f"clamping to {min(max(N, 1), nb_pairs)}")
+    N = min(max(N, 1), nb_pairs)
+
+# Pre-flight: an unreadable .mat would crash the run mid-corpus; report
+# all of them up front and stop cleanly
+_bad_mats = []
+for _f in tar_files[:nb_pairs]:
+    try:
+        scipy.io.loadmat(_f)
+    except Exception as _e:
+        _bad_mats.append((_f.name, str(_e)[:80]))
+if _bad_mats:
+    print(f"❌ {len(_bad_mats)} unreadable .mat file(s) — nothing processed:")
+    for _n, _e in _bad_mats:
+        print(f"   {_n}: {_e}")
+    sys.exit(1)
 
 
 if N is not None:
