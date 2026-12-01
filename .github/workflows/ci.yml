@@ -37,8 +37,8 @@ jobs:
           python -X faulthandler -c "import cv2; print('cv2 ok'); import librosa; print('librosa ok'); import numba; print('numba ok'); import tslearn; print('tslearn ok'); import dtw; print('dtw ok')"
           mkdir -p /tmp/probe_cwd && cd /tmp/probe_cwd
           python -X faulthandler "$GITHUB_WORKSPACE/usc_tools/warp/wrapvideo.py" \
-            --input-video "$GITHUB_WORKSPACE/tests/usctimit_mri_f1_001_005.avi" \
-            --ref-audio "$GITHUB_WORKSPACE/tests/usctimit_mri_f1_001_005.wav" \
+            --input-video "$GITHUB_WORKSPACE/tests/usctimit_mri_f1_001_005_withaudio.avi" \
+            --ref-audio "$GITHUB_WORKSPACE/tests/usctimit_ema_f1_001_005.wav" \
             --output-video /tmp/warped_probe.avi --no-open \
             || echo "PROBE: wrapvideo CLI crashed (see dump above)"
       - name: English check (docs, comments, CLI help, messages)
