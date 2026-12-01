@@ -656,19 +656,20 @@ def warp_video_opencv(input_video, time_map, output_path, ref_audio=None, target
     print(f"Time_map: {len(time_map)} points, estimated duration: {len(time_map)/target_fps:.2f}s")
 
     # The with-audio corpus AVIs (rawvideo + PCM audio) crash OpenCV's
-    # ffmpeg demuxer on Linux inside cap.read() (glibc heap corruption).
-    # Pre-copy the video stream alone into a temp file and read from it
-    # (same doctrine as the corpus: avi_25Hz in, avi_withaudio never fed
-    # to a renderer). Falls back to the direct read when ffmpeg is
-    # unavailable.
+    # ffmpeg demuxer on Linux inside cap.read() (glibc heap corruption) —
+    # even through a stream copy, so re-encode into a clean MP4/H.264 and
+    # read from that (same doctrine as the corpus: avi_25Hz in,
+    # avi_withaudio never fed to a renderer). Falls back to the direct
+    # read when ffmpeg is unavailable.
     tmp_vid = None
     try:
         import subprocess
         from common.usc import find_ffmpeg
-        fd, tmp_vid = tempfile.mkstemp(suffix=".avi")
+        fd, tmp_vid = tempfile.mkstemp(suffix=".mp4")
         os.close(fd)
         proc = subprocess.run([find_ffmpeg(), "-y", "-v", "error",
-                               "-i", input_video, "-an", "-c:v", "copy",
+                               "-i", input_video, "-an",
+                               "-c:v", "libx264", "-pix_fmt", "yuv420p",
                                tmp_vid])
         if proc.returncode == 0 and os.path.getsize(tmp_vid) > 0:
             cap.release()
