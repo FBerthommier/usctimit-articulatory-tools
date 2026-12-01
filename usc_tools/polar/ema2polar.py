@@ -310,6 +310,7 @@ def make_transformed_signals(channel_dict, clicked_triplets, transform_fn):
     datas = [datas_dict[n] for n in names_out]
 
     signals = []
+    matched_labels = []
 
     for i, label in enumerate(names_out):
         data = datas[i]
@@ -323,8 +324,13 @@ def make_transformed_signals(channel_dict, clicked_triplets, transform_fn):
 
         pt_ellipse = np.array([transform(x, y) for x, y in data])
         signals.append(pt_ellipse)
+        matched_labels.append(label)
 
-    return np.array(signals), np.array(datas)
+    # keep pts/datas row-aligned on the matched labels only: the GIF
+    # update loop indexes both with the same i (legacy clicks files use
+    # the UL/LL naming and only match a subset of the LIP/TNG outputs)
+    kept = [names_out.index(l) for l in matched_labels]
+    return np.array(signals), np.array([datas[i] for i in kept]), matched_labels
 
 def draw_ellipse_from_three_points_direct(p1, p2, p3, theta):
     cx1 = np.array([p1, p2, p3]).T
@@ -388,7 +394,7 @@ fig, axes = plot_raw_signals_with_ellipses(channel_dict, clicked_triplets)
 
 # clicked_triplets = {'TT': (..,..,..), ...}
 # transform_fn = r2_to_complex_transform_direct
-pts, datas = make_transformed_signals(channel_dict, clicked_triplets, build_transform_trunc)
+pts, datas, matched_labels = make_transformed_signals(channel_dict, clicked_triplets, build_transform_trunc)
 
 phoneme_labels = extract_phoneme_labels_per_frame(
     trans_path=trans_path,
@@ -436,7 +442,7 @@ else:
         text_annotations.append(txt)
 
 def update(frame):
-    for i, (label, (p1, p2, p3)) in enumerate(clicked_triplets.items()):
+    for i, label in enumerate(matched_labels):
         # Point on the ellipse
         # Phase → point on the ellipse
         x_ellipse, y_ellipse = pts[i][frame % N]

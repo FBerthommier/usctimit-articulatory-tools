@@ -9,6 +9,7 @@ from moviepy.editor import AudioFileClip
 
 def interpolate_frames_linear(frames, factor=4):
     """Slows down a frame sequence by interpolating between the original frames."""
+    factor = max(int(round(factor)), 1)  # CLI --slowdown is a float
     interpolated = []
     for i in range(len(frames) - 1):
         frame1 = frames[i].astype(np.float32)
